@@ -1,3 +1,4 @@
+import { deliveryValueHtml, handleDeliveryCopy } from "../delivery-value.js";
 import {installPasswordForms, showPasswordState} from "./passwords.js";
 import { initializeApp } from "firebase/app";
 import { getToken as getAppCheckToken, initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
@@ -214,6 +215,7 @@ function createDemoAccount() {
 
 class WonderLangAccount extends HTMLElement {
   async connectedCallback() {
+    this.addEventListener("click", handleDeliveryCopy);
     if (this.initialized) return;
     this.initialized = true;
     this.innerHTML = html;
@@ -621,9 +623,8 @@ class WonderLangAccount extends HTMLElement {
         for(const key of purchase.keys||[]){
           const row=document.createElement('p');
           const label=document.createElement('span');label.textContent=[purchase.learningLanguage, purchase.delivery==='steam'?'Steam key':'itch.io'].filter(Boolean).join(' · ');row.append(label,document.createTextNode(': '));
-          const value=document.createElement(purchase.delivery==='direct'&&/^https:\/\//i.test(key)?'a':'code');value.dataset.userContent='';value.textContent=key;
-          if(value.tagName==='A'){value.textContent='Open itch.io download';value.referrerPolicy='no-referrer';value.href=key;value.target='_blank';value.rel='noopener noreferrer';}
-          row.append(value);desktopField.append(row);
+          row.insertAdjacentHTML("beforeend", deliveryValueHtml(key, purchase.delivery, escapeHtml));
+          desktopField.append(row);
         }
       }
       this.querySelector('[data-field="future-content"]').textContent = ent.futureContent ? "Included" : "Not included";

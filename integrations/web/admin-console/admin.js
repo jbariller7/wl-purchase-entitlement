@@ -1,3 +1,4 @@
+import { deliveryValueHtml, handleDeliveryCopy } from "../delivery-value.js";
 import {renderSteamAttribution,bindSteamAttribution} from './steam-attribution.js';
 import {bindManualAccess} from './manual-access.js';
 import {renderCustomerSupport, bindCustomerSupport} from './customer-support.js';
@@ -18,6 +19,7 @@ import {
 import "./admin.css";
 
 const appNode = document.querySelector("#app");
+document.addEventListener("click", handleDeliveryCopy);
 const previewHosts = new Set(["localhost", "127.0.0.1", "wl-purchase-entitlement.netlify.app", "wonderlang.app"]);
 let demo = previewHosts.has(location.hostname) && new URLSearchParams(location.search).get("demo") === "1";
 const demoProfile = new URLSearchParams(location.search).get("profile");
@@ -304,13 +306,11 @@ function renderCustomers() {
     ${canVerifyEmail ? '<div class="card-actions"><button type="button" class="button primary" data-open-customer-support="verify">Create email verification link</button></div>' : ''}
   </section>` : "";
   const desktopOrders = (c?.purchases || []).filter(order => order.delivery);
-  const downloadsPanel = desktopOrders.length ? `<section class="panel"><header><h3>PC / Mac purchases</h3></header>
+  const downloadsPanel = desktopOrders.length ? `<section class="panel desktop-deliveries"><header><h3>PC / Mac purchases</h3></header>
     ${table(["Edition", "Delivery", "Assigned to customer"], desktopOrders.map(order => {
       const edition = order.learningLanguage || ({ polyglot: "Polyglot", premium: "Premium Lifetime Pass" }[order.offer]) || "Single language";
       const steam = order.delivery === "steam";
-      const values = order.keys.map(key => !steam && /^https:\/\//i.test(key)
-        ? `<a href="${escapeHtml(key)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open itch.io download</a>`
-        : `<code>${escapeHtml(key)}</code>`).join("<br>");
+      const values = order.keys.map(key => deliveryValueHtml(key, order.delivery, escapeHtml)).join("");
       return [edition.charAt(0).toUpperCase() + edition.slice(1), steam ? "Steam key" : "itch.io download",
         values ? htmlCell(values) : order.deliveryStatus === "unavailable" ? "Delivery lookup unavailable" :
           order.deliveryStatus === "pending" ? "Awaiting assignment" : order.state];
@@ -881,11 +881,21 @@ function bindView() {
       const holder = document.createElement("div");
       holder.className = "modal-backdrop";
       const emailLabels = {sent: "Sent - accepted by the sending mail server", sending: "Sending / awaiting confirmation", uncertain: "Delivery uncertain - check Workspace logs", retryable: "Send failed - retry pending", pending: "Queued", processing: "Processing", failed: "Failed", complete: "Job completed; email receipt unavailable", not_recorded: "No confirmation-email record"};
-      holder.innerHTML = `<section class="confirm-modal form-modal" role="dialog" aria-modal="true" aria-label="Purchase details" style="max-height:85vh;overflow:auto;width:min(760px,95vw)"><h2>Purchase details</h2><p><strong>${escapeHtml(order.buyerEmail)}</strong></p>${table(["Order", "Details"], [["Product", order.product], ["Delivery", order.delivery === "steam" ? "Steam key" : order.delivery === "direct" ? "Direct download" : "Account access"], ["Learning language", order.learningLanguage || "All included languages"], ["Purchased", formatDate(order.purchasedAt)], ["Account", order.claimedByUid ? "Linked to an account" : "Not yet claimed - purchase recorded"], ["Payment", order.payment ? `${order.payment.status} - ${formatMoney(order.payment.amount, order.payment.currency)}` : "Unavailable"], ["Stripe payment", order.payment?.paymentIntentId || "-"], ["Checkout", order.sessionId]])}<h3>Assigned delivery</h3>${order.fulfillment.keys.length ? order.fulfillment.keys.map(key => `<p><code style="overflow-wrap:anywhere">${escapeHtml(key)}</code></p>`).join("") : "<p>No assignment found in the available records.</p>"}<p>Assignment record: ${escapeHtml(formatDate(order.fulfillment.recordedAt))}. This is the record timestamp, not necessarily the original allocation time.</p><h3>Confirmation email</h3>${table(["Email", "Details"], [["Status", emailLabels[order.email.state] || order.email.state], ["Sent", formatDate(order.email.sentAt)], ["Send started", formatDate(order.email.startedAt)], ["Language", order.email.locale || "-"], ["Attempts", order.email.attempts ?? "-"], ["Message ID", order.email.messageId || "-"]])}<p>Sent means the sending mail server accepted the message; inbox delivery and spam placement must be checked in Workspace email logs.</p>${order.warnings.map(w => `<p role="status">${escapeHtml(w)}</p>`).join("")}<button type="button" class="button secondary" data-close>Close</button></section>`;
+      holder.innerHTML = `<section class="confirm-modal form-modal" role="dialog" aria-modal="true" aria-label="Purchase details" style="max-height:85vh;overflow:auto;width:min(760px,95vw)"><h2>Purchase details</h2><p><strong>${escapeHtml(order.buyerEmail)}</strong></p>${table(["Order", "Details"], [["Product", order.product], ["Delivery", order.delivery === "steam" ? "Steam key" : order.delivery === "direct" ? "Direct download" : "Account access"], ["Learning language", order.learningLanguage || "All included languages"], ["Purchased", formatDate(order.purchasedAt)], ["Account", order.claimedByUid ? "Linked to an account" : "Not yet claimed - purchase recorded"], ["Payment", order.payment ? `${order.payment.status} - ${formatMoney(order.payment.amount, order.payment.currency)}` : "Unavailable"], ["Stripe payment", order.payment?.paymentIntentId || "-"], ["Checkout", order.sessionId]])}<h3>Assigned delivery</h3>${order.fulfillment.keys.length ? order.fulfillment.keys.map(key => deliveryValueHtml(key, order.delivery, escapeHtml)).join("") : "<p>No assignment found in the available records.</p>"}<p>Assignment record: ${escapeHtml(formatDate(order.fulfillment.recordedAt))}. This is the record timestamp, not necessarily the original allocation time.</p><h3>Confirmation email</h3>${table(["Email", "Details"], [["Status", emailLabels[order.email.state] || order.email.state], ["Sent", formatDate(order.email.sentAt)], ["Send started", formatDate(order.email.startedAt)], ["Language", order.email.locale || "-"], ["Attempts", order.email.attempts ?? "-"], ["Message ID", order.email.messageId || "-"]])}<p>Sent means the sending mail server accepted the message; inbox delivery and spam placement must be checked in Workspace email logs.</p>${order.warnings.map(w => `<p role="status">${escapeHtml(w)}</p>`).join("")}<button type="button" class="button secondary" data-close>Close</button></section>`;
       document.body.append(holder);
       const close = () => { holder.remove(); button.focus(); };
       holder.querySelector("[data-close]").onclick = close;
-      holder.addEventListener("keydown", event => { if (event.key === "Escape") close(); if (event.key === "Tab") { event.preventDefault(); holder.querySelector("[data-close]").focus(); } });
+      holder.addEventListener("keydown", event => {
+        if (event.key === "Escape") close();
+        if (event.key !== "Tab") return;
+        const controls = holder.querySelectorAll("a[href], button");
+        const first = controls[0], last = controls[controls.length - 1];
+        const boundary = event.shiftKey ? first : last;
+        if (document.activeElement === boundary) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+      });
       holder.querySelector("[data-close]").focus();
     } catch (error) { toast(error.message, true); }
     finally { button.disabled = false; }

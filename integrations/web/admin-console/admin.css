@@ -1,3 +1,4 @@
+@import "../delivery-value.css";
 :root {
   --ink: #18231f;
   --muted: #66716b;
@@ -308,3 +309,8 @@ td { padding: 16px 24px; border-top: 1px solid var(--line); white-space: nowrap;
 .steam-attribution .stack-form details { grid-column: 1 / -1; }
 .steam-attribution #steam-source-results { margin: 18px 0 28px; }
 @media(max-width:700px) { .steam-attribution .stack-form { grid-template-columns: 1fr; } .steam-attribution .panel { padding: 18px; } }
+
+.desktop-deliveries td { white-space: normal; }
+@media (max-width: 700px) {
+  .desktop-deliveries td, .desktop-deliveries th { padding-inline: 8px; }
+}

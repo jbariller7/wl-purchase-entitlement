@@ -1,3 +1,4 @@
+@import "../delivery-value.css";
 :root { --wl-ink: #fff; --wl-accent: #ffd400; --wl-panel: #21102f; color-scheme: dark; }
 wonderlang-account { display: block; color: var(--wl-ink); font: 16px/1.5 system-ui, sans-serif; }
 wonderlang-account [hidden] { display: none !important; }
