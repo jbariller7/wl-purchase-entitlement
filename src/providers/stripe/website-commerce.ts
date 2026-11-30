@@ -1,3 +1,4 @@
+import { isGrantEffective } from "../../domain/entitlement-projector.js";
 import {WebsiteCatalogService} from '../../catalog/website-service.js';
 import { createHash } from "node:crypto";
 import { validEnrollment,recordExperiment } from '../../analytics/website-experiments.js';
@@ -36,15 +37,51 @@ export async function claimMatchingWebsitePurchases(store:EntitlementStore,user:
 }
 export async function discoverWebsitePurchases(store:EntitlementStore,user:DecodedIdToken){
   await claimMatchingWebsitePurchases(store,user);
-  const owned=await store.firestore().collection('websiteOrders').where('claimedByUid','==',user.uid).limit(100).get();
-  const grants=await store.grantsForUid(user.uid);
-  return Promise.all(owned.docs.map(async doc=>{
-    const order=doc.data() as WebsiteOrder;
-    const grant=grants.find(g=>g.metadata?.stripeCheckoutSessionId===doc.id);
-    const allowed=grant && ['active','grace'].includes(grant.state);
-    const route=websiteDesktopRoute(order.request);
-    const keys=allowed&&route?(await websiteDelivery(store.firestore(),doc.id,order.buyerEmail,route.sheetTab)).map(k=>k.key):[];
-    return {sessionId:doc.id,offer:order.request.offer,delivery:order.request.delivery??null,mobilePlatform:order.request.offer==='premium'?'all':grant?.metadata?.primaryMobilePlatform??order.request.mobilePlatform??'later',mobileSelectionPending:false,state:grant?.state??'pending',keys,subscriptionId:grant?.providerSubscriptionId??null};
+  return ownedWebsitePurchases(store.firestore(), user.uid, await store.grantsForUid(user.uid));
+}
+
+// Both profiles read the same registered orders and existing key assignments.
+export async function ownedWebsitePurchases(db: FirebaseFirestore.Firestore, uid: string, grants: LedgerGrant[], now = new Date()) {
+  const orders = await db.collection("websiteOrders").where("claimedByUid", "==", uid).get();
+  const purchases = orders.docs.map(doc => ({id: doc.id, order: doc.data() as WebsiteOrder}));
+  const known = new Set(purchases.map(purchase => purchase.id));
+  const legacy = grants.filter(grant => grant.uid === uid && ["steam", "itch"].includes(grant.provider)
+    && grant.metadata?.stripeCheckoutSessionId === grant.providerTransactionId && !known.has(grant.providerTransactionId));
+  const historical = await Promise.all(legacy.map(async grant => {
+    const id = grant.providerTransactionId;
+    const order = (await db.collection("legacyOrders").doc(id).get()).data();
+    if (!order || (order.claimedByUid ?? order.firebaseUid) !== uid) return null;
+    const single = grant.product === "desktop_language";
+    return {
+      id, buyerEmail: order.buyerEmail as string, offer: single ? "single" : "polyglot",
+      learningLanguage: single ? String(order.productCode).toLowerCase() : null,
+      delivery: order.playMode === "STEAM" ? "steam" : "direct", mobilePlatform: null,
+      sheetTab: SHEET_TAB_BY_PRODUCT[order.productCode], grant
+    };
+  }));
+  const entries = purchases.map(({id, order}) => ({
+    id, buyerEmail: order.buyerEmail, offer: order.request.offer, learningLanguage: order.request.learningLanguage ?? null,
+    delivery: order.request.delivery ?? null, mobilePlatform: order.request.mobilePlatform ?? null,
+    sheetTab: order.request.delivery ? websiteDesktopRoute(order.request)?.sheetTab : undefined,
+    grant: grants.find(item => item.uid === uid && item.metadata?.stripeCheckoutSessionId === id)
+  }));
+  return Promise.all([...entries, ...historical.filter(row => row !== null)].map(async entry => {
+    const { id, offer, learningLanguage, delivery, grant } = entry;
+    let keys: string[] = [];
+    let deliveryStatus = "inactive";
+    if (grant && isGrantEffective(grant, now.getTime()) && entry.sheetTab) {
+      try {
+        keys = (await websiteDelivery(db, id, entry.buyerEmail, entry.sheetTab)).map(key => key.key);
+        deliveryStatus = keys.length ? "assigned" : "pending";
+      } catch {
+        deliveryStatus = "unavailable";
+      }
+    }
+    return {
+      sessionId: id, offer, learningLanguage, delivery, keys, deliveryStatus, state: grant?.state ?? "pending",
+      mobilePlatform: offer === "premium" ? "all" : grant?.metadata?.primaryMobilePlatform ?? entry.mobilePlatform ?? "later",
+      mobileSelectionPending: false, subscriptionId: grant?.providerSubscriptionId ?? null
+    };
   }));
 }
 export async function websiteSubscriptionPortal(store:EntitlementStore,user:DecodedIdToken,subscriptionId:string){

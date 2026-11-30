@@ -116,7 +116,7 @@ export async function diagnoseFirebaseAuthentication(input: {
     if (project.passwordRequired) emailIssues.push("Email authentication requires a password, so passwordless email links are disabled.");
 
     const safetyIssues: string[] = [];
-    if (!project.allowDuplicateEmails) safetyIssues.push("Duplicate provider emails are disallowed; explicit Google/Apple account linking cannot use the approved separate-account policy.");
+    if (project.allowDuplicateEmails) safetyIssues.push("Firebase allows separate accounts for the same email. Enable one account per email address.");
     if (project.userSignupDisabled) safetyIssues.push("New WonderLang account creation is disabled.");
     if (project.userDeletionDisabled) safetyIssues.push("Firebase user deletion is disabled.");
     if (!project.improvedEmailPrivacy) safetyIssues.push("Email-enumeration protection is disabled.");

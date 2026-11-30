@@ -7,7 +7,7 @@ function timestamp(value?: string): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-function isGrantEffective(grant: LedgerGrant, nowMs: number): boolean {
+export function isGrantEffective(grant: LedgerGrant, nowMs: number): boolean {
   if (grant.state === "revoked" || grant.state === "refunded" || grant.state === "pending") return false;
   const start = timestamp(grant.startsAt);
   if (start === undefined || start > nowMs || grant.state === "expired") return false;
@@ -111,7 +111,7 @@ export function projectEntitlements(
   const accessKind = hasPremiumLifetime ? "premium_lifetime"
     : hasPermanent ? "permanent"
       : hasSubscription ? "subscription"
-        : hasLegacy || chapters.size ? "legacy" : "none";
+        : hasLegacy || chapters.size ? "legacy" : pcMacAccess ? "desktop" : "none";
 
   return {
     uid,

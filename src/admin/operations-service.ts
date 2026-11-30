@@ -1,3 +1,4 @@
+import { ownedWebsitePurchases } from "../providers/stripe/website-commerce.js";
 import { LegacyKeyInventoryDiagnosticService } from "../legacy/key-inventory-diagnostic.js";
 import { randomUUID } from "node:crypto";
 import { FieldValue, type Firestore, type Query } from "firebase-admin/firestore";
@@ -409,14 +410,18 @@ export class AdminOperationsService {
       this.db.collection("accountDeletionRequests").doc(uid).get(),
       this.secondPlatformRequests.get(uid)
     ]);
+    if (user.disabled && typeof user.customClaims?.wonderlangMergedInto === "string" && user.customClaims.wonderlangMergedInto !== uid) {
+      return this.customerDetail(user.customClaims.wonderlangMergedInto);
+    }
     const stripeCustomerId = userDoc.data()?.stripeCustomerId as string | undefined;
     const paymentIntents = stripeCustomerId
       ? await stripeClient().paymentIntents.list({ customer: stripeCustomerId, limit: 20, expand: ["data.latest_charge"] })
       : undefined;
     const primaryEmail = user.email?.trim().toLowerCase();
-    const [websitePayments, unclaimed] = await Promise.all([
+    const [websitePayments, unclaimed, purchases] = await Promise.all([
       websitePaymentsForUid(this.db, uid),
       unclaimedWebsitePurchases(this.db, primaryEmail ? [primaryEmail] : []),
+      ownedWebsitePurchases(this.db, uid, grants),
     ]);
     const sourceGrantIds = new Set(entitlements.sourceGrantIds);
     return {
@@ -437,6 +442,7 @@ export class AdminOperationsService {
       })),
       legacyDiscount: discount ?? null,
       stripeCustomerId: stripeCustomerId ?? null,
+      purchases,
       unclaimedWebsitePurchases: primaryEmail ? unclaimed.get(primaryEmail) ?? [] : [],
       payments: [...(paymentIntents?.data??[]),...websitePayments].map((payment) => {
         const charge = typeof payment.latest_charge === "object" && payment.latest_charge && !("deleted" in payment.latest_charge)

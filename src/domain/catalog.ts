@@ -49,8 +49,8 @@ export const PRODUCT_CAPABILITIES: Record<
   legacy_chapter_2: { fullGame: false, allLanguages: false, cloudSave: false, chapter: 2 },
   legacy_chapter_3: { fullGame: false, allLanguages: false, cloudSave: false, chapter: 3 },
   legacy_chapter_4: { fullGame: false, allLanguages: false, cloudSave: false, chapter: 4 },
-  desktop_language: { fullGame: false, allLanguages: false, cloudSave: false },
-  desktop_polyglot: { fullGame: false, allLanguages: false, cloudSave: false },
+  desktop_language: { fullGame: false, allLanguages: false, cloudSave: false, pcMacAccess: true },
+  desktop_polyglot: { fullGame: false, allLanguages: false, cloudSave: false, pcMacAccess: true },
   desktop_lifetime: { fullGame: false, allLanguages: false, cloudSave: false, pcMacAccess: true }
 };
 

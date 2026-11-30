@@ -51,7 +51,7 @@ export interface EffectiveEntitlements {
   premiumLifetime: boolean;
   secondMobilePlatformEligible: boolean;
   chapters: number[];
-  accessKind: "premium_lifetime" | "permanent" | "subscription" | "legacy" | "none";
+  accessKind: "premium_lifetime" | "permanent" | "subscription" | "legacy" | "desktop" | "none";
   subscriptionState: "active" | "grace" | "inactive";
   subscriptionEndsAt?: string;
   graceEndsAt?: string;

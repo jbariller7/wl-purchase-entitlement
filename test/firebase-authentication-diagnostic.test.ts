@@ -33,7 +33,7 @@ function project(overrides: Partial<FirebaseAuthenticationProjectConfig> = {}): 
     firebaseSubdomain: "wonderlang-accounts",
     emailEnabled: true,
     passwordRequired: false,
-    allowDuplicateEmails: true,
+    allowDuplicateEmails: false,
     userSignupDisabled: false,
     userDeletionDisabled: false,
     improvedEmailPrivacy: true,
@@ -112,7 +112,7 @@ describe("read-only Firebase Authentication diagnostic", () => {
         project: project({
           authorizedDomains: ["wonderlang-accounts.firebaseapp.com"],
           passwordRequired: true,
-          allowDuplicateEmails: false,
+          allowDuplicateEmails: true,
           userSignupDisabled: true,
           userDeletionDisabled: true,
           improvedEmailPrivacy: false

@@ -168,8 +168,11 @@ describe("effective entitlement projection", () => {
   });
 
   it("does not grant mobile access merely for a historical desktop purchase", () => {
-    const value = projectEntitlements("user-1", [grant({ product: "desktop_lifetime" })], now);
-    expect(value).toMatchObject({ fullGame: false, cloudSave: false, accessKind: "none" });
+    for (const product of ["desktop_language", "desktop_polyglot", "desktop_lifetime"] as const) {
+      const value = projectEntitlements("user-1", [grant({ product })], now);
+      expect(value).toMatchObject({ fullGame: false, cloudSave: false, mobilePlatforms: [], pcMacAccess: true, accessKind: "desktop" });
+      expect(projectEntitlements("user-1", [grant({ product, state: "refunded" })], now).accessKind).toBe("none");
+    }
   });
 
   it("removes refunded, revoked, pending, and expired grants from effective access", () => {

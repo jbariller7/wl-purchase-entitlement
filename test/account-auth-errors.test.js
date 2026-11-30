@@ -12,7 +12,7 @@ describe("customer authentication recovery messages", () => {
     ["auth/expired-action-code", "has expired"],
     ["auth/too-many-requests", "Wait a few minutes"],
     ["auth/provider-already-linked", "already linked to your WonderLang account"],
-    ["auth/credential-already-in-use", "never merges accounts automatically"],
+    ["auth/credential-already-in-use", "Sign in with your existing method"],
     ["auth/account-exists-with-different-credential", "explicitly link this one"],
     ["auth/web-storage-unsupported", "blocks the secure storage"],
     ["auth/internal-error", "could not start in this browser"]

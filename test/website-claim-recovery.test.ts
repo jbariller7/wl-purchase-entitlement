@@ -5,7 +5,7 @@ import {discoverWebsitePurchases} from '../src/providers/stripe/website-commerce
 function fixture(owner:string,grants:any[]=[]){
  const order={claimedByUid:owner,buyerEmail:'buyer@example.com'};
  const doc={id:'cs_purchase',exists:true,data:()=>order};
- const db={collection:()=>({where:(field:string)=>({limit:()=>({get:async()=>({docs:field==='buyerEmail'?[doc]:[]})})}),doc:()=>({get:async()=>doc})})};
+ const db={collection:()=>({where:(field:string)=>({get:async()=>({docs:[]}),limit:()=>({get:async()=>({docs:field==='buyerEmail'?[doc]:[]})})}),doc:()=>({get:async()=>doc})})};
  return {firestore:()=>db,grantsForUid:async()=>grants} as any;
 }
 beforeEach(()=>{retrieve.mockReset();});

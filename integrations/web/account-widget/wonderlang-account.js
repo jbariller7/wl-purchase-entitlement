@@ -153,7 +153,7 @@ const html = `
       </section>
       <details>
         <summary>Account recovery and security</summary>
-        <p>You can recover this same account with any linked Google, Apple, or email method. Linking is always explicit; WonderLang never merges unrelated accounts merely because an unverified email matches.</p>
+        <p>You can recover this same account with any linked Google, Apple, or email method. Use the same verified email address for each sign-in method.</p>
         <button type="button" data-action="delete-account" class="wl-danger">Request account deletion</button>
         <p data-field="deletion-help">If automatic deletion is unavailable, this opens an email to support. Send the email to submit your request. Deleting your account does not automatically cancel app-store subscriptions.</p>
       </details>
@@ -591,7 +591,7 @@ class WonderLangAccount extends HTMLElement {
         : ent.accessKind === "permanent" ? "Polyglot Permanent Access"
         : ent.accessKind === "subscription" ? `Monthly full access${ent.subscriptionState === "grace" ? " · payment grace" : ""}`
         : ent.accessKind === "legacy" ? `Legacy mobile access${ent.chapters.length ? ` · chapter ${ent.chapters.join(", ")}` : ""}`
-        : "Free access";
+        : ent.accessKind === "desktop" ? "PC / Mac" : "Free access";
       this.querySelector('[data-field="access"]').textContent = access;
       this.querySelector('[data-field="cloud"]').textContent = ent.cloudSave && ent.premiumLifetime ? "Cloud save enabled" : "Cloud save requires a Premium Lifetime Pass.";
       this.querySelector('[data-field="email"]').textContent = this.account.email || "No email available";
@@ -613,11 +613,16 @@ class WonderLangAccount extends HTMLElement {
       this.querySelector('[data-field="desktop-access"]').textContent = ent.pcMacAccess ? "Included" : "Not included";
       const desktopField=this.querySelector('[data-field="desktop-access"]');
       for(const purchase of this.websitePurchases){
+        if (purchase.deliveryStatus === 'pending' || purchase.deliveryStatus === 'unavailable') {
+          const status = document.createElement('p');
+          status.textContent = purchase.deliveryStatus === 'pending' ? 'Awaiting download assignment' : 'Download lookup unavailable. Refresh your account to retry.';
+          desktopField.append(status);
+        }
         for(const key of purchase.keys||[]){
           const row=document.createElement('p');
-          const label=document.createElement('span');label.textContent=purchase.delivery==='steam'?'Steam':'itch.io';row.append(label,document.createTextNode(': '));
+          const label=document.createElement('span');label.textContent=[purchase.learningLanguage, purchase.delivery==='steam'?'Steam key':'itch.io'].filter(Boolean).join(' · ');row.append(label,document.createTextNode(': '));
           const value=document.createElement(purchase.delivery==='direct'&&/^https:\/\//i.test(key)?'a':'code');value.dataset.userContent='';value.textContent=key;
-          if(value.tagName==='A'){value.href=key;value.target='_blank';value.rel='noopener noreferrer';}
+          if(value.tagName==='A'){value.textContent='Open itch.io download';value.referrerPolicy='no-referrer';value.href=key;value.target='_blank';value.rel='noopener noreferrer';}
           row.append(value);desktopField.append(row);
         }
       }

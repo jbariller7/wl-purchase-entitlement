@@ -10,7 +10,7 @@ import type { EffectiveEntitlements, LedgerGrant, Product } from "../domain/mode
 
 export const directoryQuery = z.object({
   source: z.enum(["registered", "pending", "purchases"]).default("registered"),
-  access: z.enum(["all", "premium_lifetime", "permanent", "subscription", "legacy", "none"]).default("all"),
+  access: z.enum(["all", "premium_lifetime", "permanent", "subscription", "legacy", "desktop", "none"]).default("all"),
   cloud: z.enum(["all", "yes", "no"]).default("all"),
   platform: z.enum(["all", "android", "ios", "desktop"]).default("all"),
   status: z.enum(["all", "enabled", "disabled"]).default("all"),
@@ -42,6 +42,7 @@ export async function accountDirectory(db: Firestore, auth: Auth, f: Filters, no
     // Bound parallel reads. Compute from current grants without writing snapshots.
     for (let i = 0; i < page.users.length; i += 10) {
       const batch = await Promise.all(page.users.slice(i, i + 10).map(async user => {
+        if (user.disabled && user.customClaims?.wonderlangMergedInto) return null;
         const emails = accountEmails(user);
         // Skip expensive grant reads for identities that cannot match the text.
         if (f.q && !`${emails.join(" ")} ${user.uid} ${user.displayName || ""}`.toLowerCase().includes(f.q.toLowerCase())) return null;
