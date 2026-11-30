@@ -13,12 +13,14 @@ import { EntitlementStore } from "../infrastructure/entitlement-store.js";
 import { SHEET_TAB_BY_PRODUCT } from "../legacy/catalog.js";
 import { stripeClient } from "../providers/stripe/client.js";
 import { websitePaymentsForUid } from '../providers/stripe/website-admin-payments.js';
+import { websiteStripeClient } from "../providers/stripe/website-config.js";
 import { recordAdminAudit, type AdminActor } from "./audit.js";
 import { AccountDeletionService } from "../account-deletion/service.js";
 import { chapterMigrationTransactionId, isLegacyChapterProduct } from "../domain/legacy-chapter-migration.js";
 import { assertKnownInventoryTabs, inventoryStockPolicyFromEnvironment, inventoryThresholdFor } from "../config/inventory-policy.js";
 import { SecondPlatformRequestService } from "../premium/second-platform-request-service.js";
 import { safeErrorMessage } from "../infrastructure/safe-error.js";
+import { unclaimedWebsitePurchases } from "./purchase-details.js";
 
 const ADMIN_GRANT_PRODUCTS: Product[] = [
   "mobile_polyglot_permanent",
@@ -331,6 +333,10 @@ export class AdminOperationsService {
     if (value.startsWith("cs_")) {
       const local = await this.store.uidForCheckoutSession(value);
       if (local) return local;
+      if (/^cs_live_[A-Za-z0-9_]+$/.test(value)) {
+        const customer = await this.customerForWebsiteOrder(value);
+        if (customer) return customer;
+      }
       const session = await stripeClient().checkout.sessions.retrieve(value);
       const metadataUid = session.metadata?.wl_uid || session.client_reference_id || undefined;
       if (metadataUid) return metadataUid;
@@ -340,6 +346,14 @@ export class AdminOperationsService {
     if (value.startsWith("pi_")) {
       const local = await this.store.uidForProviderTransaction("stripe", value);
       if (local) return local;
+      if (process.env.STRIPE_LIVE_SECRET_KEY && /^pi_[A-Za-z0-9]+$/.test(value)) {
+        const sessions = await websiteStripeClient().checkout.sessions.list({ payment_intent: value, limit: 1 });
+        const session = sessions.data[0];
+        if (session?.metadata?.wl_checkout_flow === "website-session-v1") {
+          const customer = await this.customerForWebsiteOrder(session.id);
+          if (customer) return customer;
+        }
+      }
       const payment = await stripeClient().paymentIntents.retrieve(value);
       const customerId = typeof payment.customer === "string" ? payment.customer : payment.customer?.id;
       return customerId ? this.store.uidForStripeCustomer(customerId) : undefined;
@@ -371,6 +385,19 @@ export class AdminOperationsService {
     return undefined;
   }
 
+  private async customerForWebsiteOrder(sessionId: string): Promise<string | undefined> {
+    const order = (await this.db.collection("websiteOrders").doc(sessionId).get()).data();
+    if (!order) return undefined;
+    if (typeof order.claimedByUid === "string" && order.claimedByUid) return order.claimedByUid;
+    if (typeof order.buyerEmail !== "string" || !order.buyerEmail) return undefined;
+    try {
+      return (await this.auth.getUserByEmail(order.buyerEmail)).uid;
+    } catch (error) {
+      if ((error as { code?: string }).code !== "auth/user-not-found") throw error;
+      throw new HttpError(404, "This website purchase is recorded. No registered account matches its checkout email yet. Open Website purchases to review the order.");
+    }
+  }
+
   async customerDetail(uid: string): Promise<Record<string, unknown>> {
     const [user, entitlements, grants, discount, userDoc, cloudProfiles, deletionRequest, secondMobilePlatformRequest] = await Promise.all([
       this.auth.getUser(uid),
@@ -386,7 +413,11 @@ export class AdminOperationsService {
     const paymentIntents = stripeCustomerId
       ? await stripeClient().paymentIntents.list({ customer: stripeCustomerId, limit: 20, expand: ["data.latest_charge"] })
       : undefined;
-    const websitePayments=await websitePaymentsForUid(this.db,uid);
+    const primaryEmail = user.email?.trim().toLowerCase();
+    const [websitePayments, unclaimed] = await Promise.all([
+      websitePaymentsForUid(this.db, uid),
+      unclaimedWebsitePurchases(this.db, primaryEmail ? [primaryEmail] : []),
+    ]);
     const sourceGrantIds = new Set(entitlements.sourceGrantIds);
     return {
       user: publicUser(user),
@@ -406,6 +437,7 @@ export class AdminOperationsService {
       })),
       legacyDiscount: discount ?? null,
       stripeCustomerId: stripeCustomerId ?? null,
+      unclaimedWebsitePurchases: primaryEmail ? unclaimed.get(primaryEmail) ?? [] : [],
       payments: [...(paymentIntents?.data??[]),...websitePayments].map((payment) => {
         const charge = typeof payment.latest_charge === "object" && payment.latest_charge && !("deleted" in payment.latest_charge)
           ? payment.latest_charge

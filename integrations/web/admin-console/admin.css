@@ -269,7 +269,10 @@ td { padding: 16px 24px; border-top: 1px solid var(--line); white-space: nowrap;
 .customer-tool summary small { display: block; margin-top: 6px; font-size: 12px; line-height: 1.5; color: var(--muted); font-weight: 400; }
 .customer-tool-icon { display: grid; place-items: center; flex: 0 0 42px; height: 42px; border-radius: 12px; background: #edf5ef; color: var(--green); font-size: 26px; }
 .customer-tool details[open] > summary { border-bottom: 1px solid var(--line); background: #f7faf7; }
-.customer-tool-heading { padding: 20px 24px 0; margin: 0; font-size: 17px; }
+.customer-unclaimed { margin-bottom: 18px; }
+#customer-recovery-form > p { margin: 0; color: var(--muted); line-height: 1.5; }
+#customer-recovery-form [data-ownership-check] { display: flex; gap: 10px; }
+#customer-recovery-form [data-ownership-check] input { flex: 0 0 18px; }
 .customer-tool details > p { padding: 0 24px; line-height: 1.65; color: var(--muted); font-size: 13px; }
 .customers-page .stack-form label { font-size: 13px; line-height: 1.5; }
 .customers-page .stack-form label:has(input[type=checkbox]) { display: flex; align-items: flex-start; gap: 10px; font-weight: 500; color: var(--ink); }

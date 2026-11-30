@@ -12,6 +12,36 @@ export const PURCHASE_LABELS: Record<string, string> = {
   mobile_monthly: 'Mobile monthly subscription'
 };
 
+export async function unclaimedWebsitePurchases(db: Firestore, emails: string[]) {
+  const buyers = [...new Set(emails.map(email => email.trim().toLowerCase()).filter(Boolean))];
+  const queries = [];
+  // The single-field index covers legacy orders with no claimedByUid field.
+  for (let start = 0; start < buyers.length; start += 30) {
+    queries.push(db.collection('websiteOrders').where('buyerEmail', 'in', buyers.slice(start, start + 30))
+      .select('buyerEmail', 'claimedByUid', 'request.offer', 'sourceEventCreated', 'createdAt').get());
+  }
+  const byEmail = new Map<string, Array<{ sessionId: string; product: string; purchasedAt: string | null }>>();
+  for (const snapshot of await Promise.all(queries)) {
+    for (const doc of snapshot.docs) {
+      const order = doc.data();
+      if (order.claimedByUid || typeof order.buyerEmail !== 'string') continue;
+      const purchases = byEmail.get(order.buyerEmail) ?? [];
+      purchases.push({
+        sessionId: doc.id,
+        product: PURCHASE_LABELS[order.request?.offer] ?? 'Website purchase',
+        purchasedAt: purchaseDate(order),
+      });
+      byEmail.set(order.buyerEmail, purchases);
+    }
+  }
+  for (const purchases of byEmail.values()) purchases.sort((a, b) => (b.purchasedAt ?? '').localeCompare(a.purchasedAt ?? ''));
+  return byEmail;
+}
+
+function purchaseDate(order: FirebaseFirestore.DocumentData) {
+  return Number.isFinite(order.sourceEventCreated) ? new Date(order.sourceEventCreated * 1000).toISOString() : order.createdAt ?? null;
+}
+
 /** Admin-only, explicit allowlist: never return claim tokens or attribution data. */
 export async function purchaseDetails(db: Firestore, sessionId: string) {
   const order = (await db.collection('websiteOrders').doc(sessionId).get()).data();
@@ -44,7 +74,7 @@ export async function purchaseDetails(db: Firestore, sessionId: string) {
   return {
     sessionId, buyerEmail: order.buyerEmail, product: PURCHASE_LABELS[order.request?.offer] ?? 'Unknown product',
     delivery: order.request?.delivery ?? null, learningLanguage: order.request?.learningLanguage ?? null,
-    purchasedAt: Number.isFinite(order.sourceEventCreated) ? new Date(order.sourceEventCreated * 1000).toISOString() : order.createdAt ?? null,
+    purchasedAt: purchaseDate(order),
     claimedByUid: order.claimedByUid ?? null, payment, warnings,
     fulfillment: {keys, recordedAt: fulfillment?.createdAt ?? null},
     email: {state: email?.state ?? job?.state ?? 'not_recorded', sentAt: email?.sentAt ?? null,

@@ -39,11 +39,26 @@ describe("account directory", () => {
   it("paginates Auth users including users without a Firestore account, with no private auth fields", async () => {
     const listUsers = vi.fn().mockResolvedValue({ users: [{ uid: "u", email: "someone@example.com", displayName: "Someone", disabled: false, emailVerified: true, passwordHash: "SECRET", customClaims: { admin: true }, metadata: { creationTime: "date" } }], pageToken: "next" });
     vi.spyOn(EntitlementStore.prototype, "grantsForUid").mockResolvedValue([premium]);
-    const result = await accountDirectory({} as Firestore, { listUsers } as unknown as Auth, directoryQuery.parse({ cursor: "previous" }), now);
+    const query = { where: () => query, select: () => query, get: async () => ({ docs: [] }) };
+    const result = await accountDirectory({ collection: () => query } as unknown as Firestore, { listUsers } as unknown as Auth, directoryQuery.parse({ cursor: "previous" }), now);
     expect(listUsers).toHaveBeenCalledWith(100, "previous");
     expect(result.rows).toHaveLength(1);
     expect(result.nextCursor).toBe("next");
     expect(JSON.stringify(result)).not.toMatch(/SECRET|passwordHash|customClaims|private-transaction|sourceGrantIds/);
+  });
+  it("distinguishes unclaimed website purchases from registered account entitlements", async () => {
+    vi.spyOn(EntitlementStore.prototype, "grantsForUid").mockResolvedValue([]);
+    const buyerEmail = "buyer@example.com";
+    const auth = { listUsers: async () => ({ users: [{ uid: "buyer", email: buyerEmail, emailVerified: false, disabled: false, metadata: {} }] }) } as unknown as Auth;
+    const order = { buyerEmail, request: { offer: "premium" }, sourceEventCreated: now.getTime() / 1000, claimHash: "SECRET" };
+    const query = {
+      where: vi.fn(() => query), select: () => query,
+      get: async () => ({ docs: [{ id: "unclaimed", data: () => order }, { id: "claimed", data: () => ({ ...order, claimedByUid: "another" }) }] }),
+    };
+    const result = await accountDirectory({ collection: () => query } as unknown as Firestore, auth, directoryQuery.parse({ q: buyerEmail }), now);
+    expect(query.where).toHaveBeenCalledExactlyOnceWith("buyerEmail", "in", [buyerEmail]);
+    expect(result.rows[0]).toMatchObject({ uid: "buyer", emailVerified: false, unclaimedPurchaseCount: 1, entitlements: { accessKind: "none" } });
+    expect(JSON.stringify(result)).not.toContain("SECRET");
   });
   it("expires access at read time and retains pagination when a filtered page is empty", async () => {
     vi.spyOn(EntitlementStore.prototype, "grantsForUid").mockResolvedValue([{ ...premium, endsAt: "2026-09-20T00:00:00Z" }]);

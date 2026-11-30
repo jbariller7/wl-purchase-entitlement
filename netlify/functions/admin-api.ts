@@ -1,4 +1,5 @@
 import { purchaseDetails } from "../../src/admin/purchase-details.js";
+import { issueCustomerEmailVerification } from "../../src/admin/customer-email-verification.js";
 import {PasswordRecoveryService} from "../../src/identity/password-recovery.js";
 import {EntitlementStore} from '../../src/infrastructure/entitlement-store.js';
 import { ReviewerAccounts } from "../../src/admin/reviewer-accounts.js";
@@ -174,6 +175,10 @@ async function dispatch(event: HandlerEvent): Promise<HandlerResponse> {
     const input = body(z.object({email:z.string().trim().email(), reason,
       ownershipVerified:z.literal(true)}).strict(), event);
     return json(201, await new PasswordRecoveryService(db, firebaseAuth()).issue({...input,actor,now}));
+  }
+  if (event.httpMethod === "POST" && path === "/v1/customer-email-verification") {
+    const input = body(z.object({ email: z.string().trim().email().max(254), reason }).strict(), event);
+    return json(201, await issueCustomerEmailVerification(db, firebaseAuth(), { ...input, actor, now }));
   }
   const operations = new AdminOperationsService(db, firebaseAuth());
   const billing = new AdminBillingService(db);

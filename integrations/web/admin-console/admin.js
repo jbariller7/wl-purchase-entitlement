@@ -1,5 +1,6 @@
 import {renderSteamAttribution,bindSteamAttribution} from './steam-attribution.js';
 import {bindManualAccess} from './manual-access.js';
+import {renderCustomerSupport, bindCustomerSupport} from './customer-support.js';
 import websiteDefaultPrices from '../../../catalog/website-prices.json';
 import {hasDirectoryFilters, searchDirectory} from './directory-search.js';
 import {currencyFractionDigits} from '../../../src/domain/regional-pricing.ts';
@@ -72,6 +73,18 @@ const demoCustomer = {
   } : null,
   secondMobilePlatformRequest: demoSecondPlatformRequest
 };
+
+const demoUnclaimedPurchase = {
+  sessionId: "cs_live_demo_unclaimed", product: "Premium Lifetime Pass", purchasedAt: "2026-11-17T23:35:00.000Z",
+};
+if (demo && demoProfile === "purchase-claim") {
+  Object.assign(demoCustomer.user, { email: "buyer@example.com", emailVerified: false, providers: ["password"] });
+  Object.assign(demoCustomer, {
+    grants: [], providerIdentities: [], payments: [], cloudSaveProfiles: [], subscription: null, secondMobilePlatformRequest: null,
+    unclaimedWebsitePurchases: [demoUnclaimedPurchase],
+  });
+  syncDemoCustomerEntitlements();
+}
 
 function syncDemoCustomerEntitlements() {
   const active = demoCustomer.grants.filter((grant) => grant.state === "active" || grant.state === "grace");
@@ -210,23 +223,33 @@ const directory = { filters: { source: "registered", access: "all", cloud: "all"
 function directorySelect(name, label, values) {
   return `<label>${label}<select name="${name}">${values.map(([value, text]) => `<option value="${value}" ${directory.filters[name] === value ? "selected" : ""}>${text}</option>`).join("")}</select></label>`;
 }
+const accessLabels = { premium_lifetime: "Premium Lifetime", permanent: "Permanent", subscription: "Monthly", legacy: "Legacy", none: "No active access" };
+const accessLabel = kind => accessLabels[kind] || accessLabels.none;
+
+function directoryAccess(row) {
+  const active = accessLabel(row.entitlements.accessKind);
+  if (!row.unclaimedPurchaseCount) return active;
+  const pending = row.unclaimedPurchaseCount === 1 ? "Purchase awaiting claim" : `${row.unclaimedPurchaseCount} purchases awaiting claim`;
+  if (row.entitlements.accessKind === "none") return pending;
+  return htmlCell(`${escapeHtml(active)}<br><small>${escapeHtml(pending)}</small>`);
+}
+
 function renderDirectory() {
   const result = directory.result || { rows: [], scanned: 0 };
   const visibleRows = result.completeSearch ? result.rows.slice(directory.resultPage * 100, (directory.resultPage + 1) * 100) : result.rows;
   const pending = directory.filters.source === "pending";
   const purchases = directory.filters.source === "purchases";
-  const labels = { premium_lifetime: "Premium Lifetime", permanent: "Permanent", subscription: "Monthly", legacy: "Legacy", none: "No game entitlement" };
   return `<section id="customer-directory" class="panel form-panel customer-directory"><header><div><p class="section-kicker">ACCOUNT DIRECTORY</p><h3>${purchases ? "Website purchasers" : pending ? "Pending grants" : "Registered accounts"}</h3></div></header>
   <form id="directory-filters" class="stack-form"><label>Search part of an email, name or UID<input name="q" type="search" value="${escapeHtml(directory.filters.q)}" placeholder="e.g. gmail, Alice, or part of an account ID"></label>
   <div class="customer-filter-grid">
   ${directorySelect("source", "List", [["registered", "Registered accounts"], ["pending", "Pending first sign-in"], ["purchases", "Website purchases (all buyers)"]])}
-  ${directorySelect("access", "Access", [["all", "All access types"], ...Object.entries(labels)])}
+  ${directorySelect("access", "Access", [["all", "All access types"], ...Object.entries(accessLabels)])}
   ${directorySelect("cloud", "Cloud saves", [["all", "All"], ["yes", "Included"], ["no", "Not included"]])}
   ${directorySelect("platform", "Platform", [["all", "All"], ["android", "Android"], ["ios", "iOS"], ["desktop", "PC / Mac"]])}
   ${directorySelect("status", "Account status", [["all", "All"], ["enabled", "Enabled"], ["disabled", "Disabled"]])}
   </div><button class="button primary">Apply filters / Refresh</button></form>
-  <p class="panel-copy">${purchases ? "Every recorded website checkout, including buyers who have not signed in. Unclaimed rows show the purchased product, not active account access; payment eligibility is verified with Stripe when claimed. A buyer with multiple orders appears once per order." : pending ? "These imported grants are waiting for the exact verified email to sign in. Access shown is what the pending grant provides; it is not an active account or a sent invitation." : "Access is calculated from current grants, including expiry. Open an account to review or change its access."}</p>
-  ${table(purchases ? ["Email", "Purchased product", "Action", "Status"] : ["Email", "Name", "Access", "Platforms", "Cloud saves", "Status", "Last sign-in", "Action"], visibleRows.map(row => purchases ? [row.email || "Email unavailable", (row.purchase?.productLabel || row.purchase?.offer || "Unknown product") + (row.purchase?.delivery === "steam" ? " - Steam" : row.purchase?.delivery === "direct" ? " - Direct download" : ""), htmlCell(`<button class="text-button" data-purchase-open="${escapeHtml(row.purchase.sessionId)}">View purchase</button>`), row.purchase?.claimed ? "Claimed" : "Unclaimed purchase"] : [row.email || "Email unavailable", row.name || "—", purchases ? (row.purchase?.productLabel || row.purchase?.offer || "Unknown product") + (row.purchase?.delivery === "steam" ? " - Steam" : row.purchase?.delivery === "direct" ? " - Direct download" : "") : labels[row.entitlements.accessKind] || row.entitlements.accessKind, [...row.entitlements.mobilePlatforms, ...(row.entitlements.pcMacAccess ? ["PC / Mac"] : [])].join(", ") || "—", row.entitlements.cloudSave ? "Included" : "No", purchases ? row.purchase?.claimed ? "Claimed" : "Unclaimed purchase" : pending ? "Pending sign-in" : row.disabled ? "Disabled" : "Enabled", formatDate(row.lastSignInAt), purchases ? htmlCell(`<button class="text-button" data-purchase-open="${escapeHtml(row.purchase.sessionId)}">View purchase</button>`) : row.uid ? htmlCell(`<button class="text-button" data-directory-open="${escapeHtml(row.uid)}">Open account</button>`) :
+  <p class="panel-copy">${purchases ? "Every recorded website checkout, including buyers who have not signed in. Unclaimed rows show the purchased product, not active account access; payment eligibility is verified with Stripe when claimed. A buyer with multiple orders appears once per order." : pending ? "These imported grants are waiting for the exact verified email to sign in. Access shown is what the pending grant provides; it is not an active account or a sent invitation." : "Open an account to review active access and any website purchases awaiting claim."}</p>
+  ${table(purchases ? ["Email", "Purchased product", "Action", "Status"] : ["Email", "Name", "Access", "Platforms", "Cloud saves", "Status", "Last sign-in", "Action"], visibleRows.map(row => purchases ? [row.email || "Email unavailable", (row.purchase?.productLabel || row.purchase?.offer || "Unknown product") + (row.purchase?.delivery === "steam" ? " - Steam" : row.purchase?.delivery === "direct" ? " - Direct download" : ""), htmlCell(`<button class="text-button" data-purchase-open="${escapeHtml(row.purchase.sessionId)}">View purchase</button>`), row.purchase?.claimed ? "Claimed" : "Unclaimed purchase"] : [row.email || "Email unavailable", row.name || "—", directoryAccess(row), [...row.entitlements.mobilePlatforms, ...(row.entitlements.pcMacAccess ? ["PC / Mac"] : [])].join(", ") || "—", row.entitlements.cloudSave ? "Included" : "No", pending ? "Pending sign-in" : row.disabled ? "Disabled" : row.unclaimedPurchaseCount && !row.emailVerified ? "Email verification needed" : "Enabled", formatDate(row.lastSignInAt), row.uid ? htmlCell(`<button class="text-button" data-directory-open="${escapeHtml(row.uid)}">Open account</button>`) :
     pending && row.hasPendingLifetimePass && row.email
       ? htmlCell(`<button class="text-button" data-revoke-pending-lifetime="${escapeHtml(row.email)}">Revoke Lifetime Pass</button>`)
       : "Awaiting sign-in"]))}
@@ -263,6 +286,23 @@ function renderOverview(data) {
 
 function renderCustomers() {
   const c = state.customer;
+  const canVerifyEmail = Boolean(c && !c.user.disabled && !c.user.emailVerified
+    && (Object.hasOwn(c.user, "primaryEmail") ? c.user.primaryEmail : c.user.email));
+  const unclaimed = c?.unclaimedWebsitePurchases || [];
+  const unclaimedPanel = unclaimed.length ? `<section class="panel customer-unclaimed">
+    <header><h3>Website purchases awaiting claim</h3></header>
+    <p class="panel-copy">${canVerifyEmail
+      ? "These purchases match the account email. The customer needs to verify that address, then refresh their account to claim eligible purchases."
+      : c.user.disabled
+        ? "These purchases match the account email. The account is currently disabled."
+        : "These purchases match the account email. Ask the customer to refresh their account to claim eligible purchases."}</p>
+    ${table(["Purchased product", "Purchased", "Action"], unclaimed.map(purchase => [
+      purchase.product,
+      formatDate(purchase.purchasedAt),
+      htmlCell(`<button type="button" class="text-button" data-purchase-open="${escapeHtml(purchase.sessionId)}">View purchase</button>`),
+    ]))}
+    ${canVerifyEmail ? '<div class="card-actions"><button type="button" class="button primary" data-open-customer-support="verify">Create email verification link</button></div>' : ''}
+  </section>` : "";
   const openRequestRows = (state.secondPlatformRequests || []).map((request) => [
     request.email,
     request.requestedPlatform === "ios" ? "iOS" : "Android",
@@ -289,8 +329,8 @@ function renderCustomers() {
   const requestPanel = secondPlatformRequest ? `<section class="alert ${secondPlatformRequest.state === "approved" ? "success" : secondPlatformRequest.state === "declined" || secondPlatformRequest.state === "canceled" ? "warning" : "neutral"}"><div><strong>Premium ${secondPlatformRequest.requestedPlatform === "ios" ? "iOS" : "Android"} request · ${escapeHtml(secondPlatformRequest.state)}</strong><span>Submitted ${formatDate(secondPlatformRequest.submittedAt)} · request revision ${Number(secondPlatformRequest.revision || 0)}. Approval grants permanent access without taking a payment.</span></div>${requestActionable ? `<div class="card-actions"><button class="button primary" data-second-platform-decision="approve" data-request-uid="${escapeHtml(c.user.uid)}">Approve</button><button class="button danger" data-second-platform-decision="decline" data-request-uid="${escapeHtml(c.user.uid)}">Decline</button></div>` : ""}</section>` : "";
   const identityRepairPanel = c && !(Object.hasOwn(c.user, "primaryEmail") ? c.user.primaryEmail : c.user.email) && (c.user.providers || []).some((provider) => provider === "google.com" || provider === "apple.com") ? `<section class="panel form-panel"><header><div><p class="section-kicker">IDENTITY REPAIR</p><h3>Restore a missing provider email</h3></div><span class="state-pill">Audit required</span></header><p class="panel-copy">Use only after the player confirms the exact Google or Apple account. The repaired email remains unverified until the player signs in again, and all existing sessions are revoked.</p><form id="email-repair-form" class="stack-form"><label>Confirmed account email<input type="email" name="email" required autocomplete="off"></label><label>Audit reason<textarea name="reason" minlength="10" maxlength="500" required placeholder="Why is this identity repair authorized?"></textarea></label><button class="button primary">Repair email and revoke sessions</button></form></section>` : "";
   const purchaseRepairPanel = c ? `<section class="panel form-panel"><header><div><p class="section-kicker">PURCHASE RECOVERY</p><h3>Link a paid website purchase</h3></div></header><p class="panel-copy">Verifies the original Stripe payment against this account’s verified email. Restores a missing Gmail address from its authenticated Google identity when possible. Does not merge accounts, create a manual grant, or resend purchase emails.</p><form id="purchase-recovery-form" class="stack-form"><label>Stripe Checkout Session ID<input name="sessionId" required pattern="cs_live_[A-Za-z0-9_]+" autocomplete="off"></label><label>Recovery reason<textarea name="reason" minlength="10" maxlength="500" required></textarea></label><button class="button primary">Verify and link purchase</button></form></section>` : "";
-  const detail = c ? `${c.deletionRequest?.state === "scheduled" ? `<section class="alert warning"><div><strong>Account deletion scheduled</strong><span>Profile and cloud saves will be purged after ${formatDate(c.deletionRequest.deleteAfter)} unless support cancels during recovery.</span></div><button class="button secondary" data-customer-action="cancel-deletion">Cancel deletion</button></section>` : ""}${requestPanel}${identityRepairPanel}${purchaseRepairPanel}<section class="customer-grid"><article class="panel detail-card"><header><div><p class="section-kicker">ACCOUNT</p><h3>${escapeHtml(c.user.email || c.user.uid)}</h3></div><span class="state-pill">${c.user.disabled ? "Disabled" : "Enabled"}</span></header><dl class="definition-grid"><div><dt>Firebase UID</dt><dd>${escapeHtml(c.user.uid)}</dd></div><div><dt>Login providers</dt><dd>${escapeHtml((c.user.providers || []).join(", ") || "None")}</dd></div><div><dt>Email verified</dt><dd>${c.user.emailVerified ? "Yes" : "No"}</dd></div><div><dt>Last sign-in</dt><dd>${formatDate(c.user.lastSignInAt)}</dd></div></dl><div class="card-actions"><button class="button secondary" data-customer-action="sessions">Revoke sessions</button><button class="button danger" data-customer-action="access">${c.user.disabled ? "Enable account" : "Disable account"}</button></div></article>
-    <article class="panel detail-card"><header><div><p class="section-kicker">EFFECTIVE ACCESS</p><h3>${escapeHtml(c.entitlements.accessKind || "None")}</h3></div></header><dl class="definition-grid"><div><dt>Products</dt><dd>${escapeHtml((c.effectiveProducts || []).join(", ") || "None")}</dd></div><div><dt>Current mobile platforms</dt><dd>${escapeHtml((c.entitlements.mobilePlatforms || []).join(", ") || "None")}</dd></div><div><dt>Permanent mobile platforms</dt><dd>${escapeHtml((c.entitlements.permanentMobilePlatforms || []).join(", ") || "None")}</dd></div><div><dt>PC / Mac</dt><dd>${c.entitlements.pcMacAccess ? "Included" : "Not included"}</dd></div><div><dt>Future content</dt><dd>${c.entitlements.futureContent ? "Included" : "Not included"}</dd></div><div><dt>Second mobile platform</dt><dd>${c.entitlements.secondMobilePlatformEligible ? ((c.entitlements.permanentMobilePlatforms || []).length > 1 ? "Granted" : "Eligible on request") : "Not included"}</dd></div><div><dt>Subscription</dt><dd>${escapeHtml(sub ? `${sub.phase} · ${sub.provider}` : "None")}</dd></div><div><dt>Renews / ends</dt><dd>${formatDate(sub?.renewsAt || sub?.endsAt || sub?.graceEndsAt)}</dd></div><div><dt>Cloud saves</dt><dd>${c.entitlements.cloudSave ? "Allowed" : "Retained, access inactive"}</dd></div></dl></article></section>
+  const detail = c ? `${c.deletionRequest?.state === "scheduled" ? `<section class="alert warning"><div><strong>Account deletion scheduled</strong><span>Profile and cloud saves will be purged after ${formatDate(c.deletionRequest.deleteAfter)} unless support cancels during recovery.</span></div><button class="button secondary" data-customer-action="cancel-deletion">Cancel deletion</button></section>` : ""}${requestPanel}${unclaimedPanel}${identityRepairPanel}${purchaseRepairPanel}<section class="customer-grid"><article class="panel detail-card"><header><div><p class="section-kicker">ACCOUNT</p><h3>${escapeHtml(c.user.email || c.user.uid)}</h3></div><span class="state-pill">${c.user.disabled ? "Disabled" : "Enabled"}</span></header><dl class="definition-grid"><div><dt>Firebase UID</dt><dd>${escapeHtml(c.user.uid)}</dd></div><div><dt>Login providers</dt><dd>${escapeHtml((c.user.providers || []).join(", ") || "None")}</dd></div><div><dt>Email verified</dt><dd>${c.user.emailVerified ? "Yes" : "No"}</dd></div><div><dt>Last sign-in</dt><dd>${formatDate(c.user.lastSignInAt)}</dd></div></dl><div class="card-actions"><button class="button secondary" data-customer-action="sessions">Revoke sessions</button><button class="button danger" data-customer-action="access">${c.user.disabled ? "Enable account" : "Disable account"}</button></div></article>
+    <article class="panel detail-card"><header><div><p class="section-kicker">EFFECTIVE ACCESS</p><h3>${escapeHtml(accessLabel(c.entitlements.accessKind))}</h3></div></header><dl class="definition-grid"><div><dt>Products</dt><dd>${escapeHtml((c.effectiveProducts || []).join(", ") || "None")}</dd></div><div><dt>Current mobile platforms</dt><dd>${escapeHtml((c.entitlements.mobilePlatforms || []).join(", ") || "None")}</dd></div><div><dt>Permanent mobile platforms</dt><dd>${escapeHtml((c.entitlements.permanentMobilePlatforms || []).join(", ") || "None")}</dd></div><div><dt>PC / Mac</dt><dd>${c.entitlements.pcMacAccess ? "Included" : "Not included"}</dd></div><div><dt>Future content</dt><dd>${c.entitlements.futureContent ? "Included" : "Not included"}</dd></div><div><dt>Second mobile platform</dt><dd>${c.entitlements.secondMobilePlatformEligible ? ((c.entitlements.permanentMobilePlatforms || []).length > 1 ? "Granted" : "Eligible on request") : "Not included"}</dd></div><div><dt>Subscription</dt><dd>${escapeHtml(sub ? `${sub.phase} · ${sub.provider}` : "None")}</dd></div><div><dt>Renews / ends</dt><dd>${formatDate(sub?.renewsAt || sub?.endsAt || sub?.graceEndsAt)}</dd></div><div><dt>Cloud saves</dt><dd>${c.entitlements.cloudSave ? "Allowed" : "Retained, access inactive"}</dd></div></dl></article></section>
     <section class="split-grid"><article class="panel form-panel"><header><div><p class="section-kicker">MANUAL ACCESS</p><h3>Grant an entitlement</h3></div></header><form id="grant-form" class="stack-form"><label>Product<select name="product"><option value="mobile_polyglot_permanent">Polyglot Permanent Access</option><option value="premium_lifetime_pass">Premium Lifetime Pass</option></select></label><label>Mobile platform<select name="mobilePlatform"><option value="android">Android</option><option value="ios">iOS</option></select></label><label>Optional expiry<input type="datetime-local" name="endsAt"></label><label>Audit reason<textarea name="reason" minlength="10" required placeholder="Why is this grant authorized?"></textarea></label><button class="button primary">Grant access</button></form></article>
     <article class="panel"><header><div><p class="section-kicker">GRANTS</p><h3>Access ledger</h3></div></header>${table(["Product", "Source", "State", "Started", "Action"], (c.grants || []).map((g) => [g.product, g.provider, g.state, formatDate(g.startsAt), g.provider === "admin" && g.state === "active" && !g.metadata?.migration ? htmlCell(`<button class="text-button" data-revoke-grant="${escapeHtml(g.id)}">Revoke</button>`) : "—"]))}</article></section>
     <section class="panel"><header><div><p class="section-kicker">PROVIDER IDENTITIES</p><h3>Verified purchase links</h3></div></header>${table(["Provider", "Product", "Customer", "Transaction", "Subscription", "State"], providerRows)}</section>
@@ -298,16 +338,8 @@ function renderCustomers() {
     <section class="panel spaced"><header><div><p class="section-kicker">CLOUD SAVE PROFILES</p><h3>Complete player workspaces</h3></div></header><p class="panel-copy">Each profile is one atomic bundle containing global.rmmzsave and every save slot. The current version plus three previous versions are retained. Download and restore actions require a support reason and are recorded in Admin Audit.</p>${table(["Profile", "Updated", "Bytes", "SHA-256", "Revision history", "Action"], cloudProfileRows)}</section>` : empty("Search an exact email, Firebase UID, Stripe ID, or provider transaction to inspect an account.");
   return `<div class="customers-page">${pageIntro("CUSTOMER SUPPORT", "Customers", "Find an account, manage access, or help a player sign in.")}
   <div class="customer-tools">
-  <section class="panel customer-tool"><details id="customer-recovery"><summary><span class="customer-tool-icon" aria-hidden="true">↗</span><span><strong>Help a customer sign in</strong><small>Create a password recovery link · no email delivery needed</small></span></summary><h3 class="customer-tool-heading">Customer password recovery</h3>
-    <p>After verifying the customer's identity and ownership of the email or purchase, create a single-use link valid for 30 minutes. Share it privately with that customer. It lets them choose a password, verifies their email for purchase claiming, and signs out previous sessions. A new link replaces the previous one.</p>
-    <form id="customer-recovery-form" class="stack-form">
-      <label>Customer email<input name="email" type="email" required autocomplete="off" value="${escapeHtml(c?.user?.email || "")}"></label>
-      <label>How did you verify ownership?<textarea name="reason" required minlength="10" maxlength="500"></textarea></label>
-      <label><input name="ownershipVerified" type="checkbox" required> I verified this customer's identity and ownership of this email or purchase.</label>
-      <button class="button primary" type="submit">Create recovery link</button>
-    </form><div id="customer-recovery-result" role="status" aria-live="polite"></div>
-  </details></section>
-  <section class="panel customer-tool"><details><summary><span class="customer-tool-icon" aria-hidden="true">+</span><span><strong>Create account and grant access</strong><small>Add a customer, assign access, and optionally send an email</small></span></summary><p class="panel-copy">Add a customer by email, even if they have never signed in. Existing accounts are reused. The customer can sign in at wonderlang.app/account/ with this email. You can email a Lifetime Pass confirmation with or without a Steam key or download link.</p><form id="create-customer-form" class="stack-form"><label>Email address<input type="email" name="email" maxlength="254" autocomplete="off" required></label><label>Entitlement<select name="product"><option value="mobile_polyglot_permanent">Polyglot Permanent Access</option><option value="premium_lifetime_pass">Premium Lifetime Pass</option></select></label><label>First mobile platform<select name="mobilePlatform"><option value="android">Android</option><option value="ios">iOS</option></select></label><label>Optional expiry<input type="datetime-local" name="endsAt"></label><label>Audit reason<textarea name="reason" minlength="10" maxlength="500" required placeholder="Why is this access being granted?"></textarea></label><label data-desktop-delivery hidden>Desktop delivery<select name="delivery"><option value="none">Account access only (no key or download link)</option><option value="steam">Assign a Polyglot Steam key</option><option value="direct">Assign a private PC/Mac download link</option></select></label><label><input type="checkbox" name="sendEmail"> Send the standard confirmation email</label><label data-email-language hidden>Email language<select name="locale"><option value="en">English</option><option value="fr">French</option><option value="de">German</option><option value="es">Spanish</option><option value="es-MX">Spanish (Mexico)</option><option value="pt-BR">Portuguese (Brazil)</option><option value="pt-PT">Portuguese (Portugal)</option><option value="it">Italian</option><option value="nl">Dutch</option><option value="sv">Swedish</option><option value="pl">Polish</option><option value="uk">Ukrainian</option><option value="ru">Russian</option><option value="id">Indonesian</option><option value="ko">Korean</option><option value="ja">Japanese</option><option value="zh-CN">Chinese (Simplified)</option><option value="zh-TW">Chinese (Traditional)</option><option value="ar">Arabic</option><option value="hy">Armenian</option></select></label><button type="submit" class="button primary">Create account and grant access</button><div role="status" aria-live="polite" id="create-customer-status"></div></form></details></section></div>${renderDirectory()}${openRequestRows.length ? requestQueue : ""}<details class="panel customer-exact-search"><summary>Look up an exact account or payment ID</summary><form id="customer-search" class="search-bar"><input name="q" type="search" required aria-label="Exact account or payment lookup" placeholder="Exact email, UID, payment or store transaction ID" value="${escapeHtml(c?.user?.email || "")}"><button class="button primary">Find account</button></form></details><div id="customer-detail">${c ? `<div class="customer-detail-heading"><div><p class="section-kicker">SELECTED CUSTOMER</p><h2>${escapeHtml(c.user.email || c.user.uid)}</h2></div><div class="card-actions"><button class="button secondary" data-open-password-recovery>Help with sign-in</button><a class="button secondary" href="#customer-directory">Back to list</a></div></div>` : ""}${detail}</div></div>`;
+  ${renderCustomerSupport(c?.user?.primaryEmail || c?.user?.email, escapeHtml)}
+  <section class="panel customer-tool"><details><summary><span class="customer-tool-icon" aria-hidden="true">+</span><span><strong>Create account and grant access</strong><small>Add a customer, assign access, and optionally send an email</small></span></summary><p class="panel-copy">Add a customer by email, even if they have never signed in. Existing accounts are reused. The customer can sign in at wonderlang.app/account/ with this email. You can email a Lifetime Pass confirmation with or without a Steam key or download link.</p><form id="create-customer-form" class="stack-form"><label>Email address<input type="email" name="email" maxlength="254" autocomplete="off" required></label><label>Entitlement<select name="product"><option value="mobile_polyglot_permanent">Polyglot Permanent Access</option><option value="premium_lifetime_pass">Premium Lifetime Pass</option></select></label><label>First mobile platform<select name="mobilePlatform"><option value="android">Android</option><option value="ios">iOS</option></select></label><label>Optional expiry<input type="datetime-local" name="endsAt"></label><label>Audit reason<textarea name="reason" minlength="10" maxlength="500" required placeholder="Why is this access being granted?"></textarea></label><label data-desktop-delivery hidden>Desktop delivery<select name="delivery"><option value="none">Account access only (no key or download link)</option><option value="steam">Assign a Polyglot Steam key</option><option value="direct">Assign a private PC/Mac download link</option></select></label><label><input type="checkbox" name="sendEmail"> Send the standard confirmation email</label><label data-email-language hidden>Email language<select name="locale"><option value="en">English</option><option value="fr">French</option><option value="de">German</option><option value="es">Spanish</option><option value="es-MX">Spanish (Mexico)</option><option value="pt-BR">Portuguese (Brazil)</option><option value="pt-PT">Portuguese (Portugal)</option><option value="it">Italian</option><option value="nl">Dutch</option><option value="sv">Swedish</option><option value="pl">Polish</option><option value="uk">Ukrainian</option><option value="ru">Russian</option><option value="id">Indonesian</option><option value="ko">Korean</option><option value="ja">Japanese</option><option value="zh-CN">Chinese (Simplified)</option><option value="zh-TW">Chinese (Traditional)</option><option value="ar">Arabic</option><option value="hy">Armenian</option></select></label><button type="submit" class="button primary">Create account and grant access</button><div role="status" aria-live="polite" id="create-customer-status"></div></form></details></section></div>${renderDirectory()}${openRequestRows.length ? requestQueue : ""}<details class="panel customer-exact-search"><summary>Look up an exact account or payment ID</summary><form id="customer-search" class="search-bar"><input name="q" type="search" required aria-label="Exact account or payment lookup" placeholder="Exact email, UID, payment or store transaction ID" value="${escapeHtml(c?.user?.email || "")}"><button class="button primary">Find account</button></form></details><div id="customer-detail">${c ? `<div class="customer-detail-heading"><div><p class="section-kicker">SELECTED CUSTOMER</p><h2>${escapeHtml(c.user.email || c.user.uid)}</h2></div><div class="card-actions"><button class="button secondary" data-open-customer-support="${c.user.emailVerified || !canVerifyEmail ? 'password' : 'verify'}">Help with sign-in or verification</button><a class="button secondary" href="#customer-directory">Back to list</a></div></div>` : ""}${detail}</div></div>`;
 }
 
 function renderBilling(data) {
@@ -419,6 +451,19 @@ async function api(path, options = {}) {
   return body;
 }
 function demoApi(path, options) {
+  if (path === "/admin-api/v1/customer-email-verification" || path === "/admin-api/v1/customer-password-recovery") {
+    if (demoProfile !== "purchase-claim") throw Error("Customer support links are unavailable in this demo profile.");
+    const password = path.endsWith("password-recovery");
+    return { email: options.body.email, link: `https://example.invalid/${password ? "password-recovery" : "verify-email"}`,
+      ...(password ? { expiresAt: new Date(Date.now() + 30 * 60_000).toISOString() } : {}) };
+  }
+  if (path === `/admin-api/v1/website-purchases/${demoUnclaimedPurchase.sessionId}` && demoProfile === "purchase-claim") {
+    return {
+      ...demoUnclaimedPurchase, buyerEmail: demoCustomer.user.email, delivery: "steam", claimedByUid: null,
+      payment: { status: "paid", amount: 6995, currency: "eur", paymentIntentId: "pi_demo_unclaimed" },
+      fulfillment: { keys: [], recordedAt: null }, email: { state: "sent", sentAt: demoUnclaimedPurchase.purchasedAt }, warnings: [],
+    };
+  }
   if(path==="/.netlify/functions/steam-attribution-admin") {if(options.method==="POST")throw Error("Steam reconciliation requires an authenticated production admin.");return {clicks:[],reports:[],allocations:[],truncated:false};}
   if(path.startsWith('/admin-api/v1/beyond-vip'))return {reservations:[],nextCursor:null};
   if(path.startsWith('/admin-api/v1/contacts'))return {messages:[],nextCursor:null};
@@ -427,8 +472,14 @@ function demoApi(path, options) {
   if (path.startsWith("/admin-api/v1/customers?")) {
     const f = new URLSearchParams(path.split("?")[1]);
     const pending = f.get("source") === "pending";
-    const row = { uid: pending ? null : demoCustomer.user.uid, email: pending ? "invited@example.com" : demoCustomer.user.email, disabled: false, lastSignInAt: pending ? null : demoCustomer.user.lastSignInAt, entitlements: demoCustomer.entitlements };
-    const match = (!f.get("q") || row.email.toLowerCase().includes(f.get("q").toLowerCase())) && (f.get("access") === "all" || f.get("access") === row.entitlements.accessKind) && (f.get("cloud") !== "no") && f.get("status") !== "disabled";
+    const row = { uid: pending ? null : demoCustomer.user.uid, email: pending ? "invited@example.com" : demoCustomer.user.email, disabled: false, lastSignInAt: pending ? null : demoCustomer.user.lastSignInAt, entitlements: demoCustomer.entitlements, emailVerified: demoCustomer.user.emailVerified,
+      unclaimedPurchaseCount: pending ? 0 : demoCustomer.unclaimedWebsitePurchases?.length ?? 0 };
+    if (f.get("source") === "purchases") {
+      if (!row.unclaimedPurchaseCount) return { rows: [], scanned: 0, nextCursor: null };
+      row.purchase = { sessionId: demoUnclaimedPurchase.sessionId, productLabel: demoUnclaimedPurchase.product, delivery: "steam", claimed: false };
+      row.uid = null;
+    }
+    const match = (!f.get("q") || row.email.toLowerCase().includes(f.get("q").toLowerCase())) && (f.get("access") === "all" || f.get("access") === row.entitlements.accessKind) && (f.get("cloud") === "all" || (f.get("cloud") === "yes") === row.entitlements.cloudSave) && f.get("status") !== "disabled";
     return { rows: match ? [row] : [], scanned: 1, nextCursor: null };
   }
   const method = options.method || "GET";
@@ -894,30 +945,7 @@ function bindView() {
   }));
   document.querySelector("#purchase-recovery-form")?.addEventListener("submit", async (event) => { event.preventDefault(); const button = event.currentTarget.querySelector("button"); if (button.disabled) return; button.disabled = true; const form = new FormData(event.currentTarget); try { if (await mutate(`/admin-api/v1/customers/${state.customer.user.uid}/reconcile-website-purchase`, { sessionId: form.get("sessionId"), reason: form.get("reason") }, "Original Stripe purchase linked and recorded in Admin Audit.")) { state.customer = await api(`/admin-api/v1/customers/${state.customer.user.uid}`); await loadView("customers"); } } finally { button.disabled = false; } });
   document.querySelector("#email-repair-form")?.addEventListener("submit", async (event) => { event.preventDefault(); const f = new FormData(event.currentTarget); const body = { email: f.get("email"), reason: f.get("reason") }; if (await mutate(`/admin-api/v1/customers/${state.customer.user.uid}/repair-email`, body, "Email repaired. Existing sessions were revoked; the player must sign in again.")) { state.customer = await api(`/admin-api/v1/customers/${state.customer.user.uid}`); loadView("customers"); } });
-  document.querySelector("[data-open-password-recovery]")?.addEventListener("click", () => {
-    const panel=document.querySelector("#customer-recovery"); panel.open=true; panel.scrollIntoView({block:"start",behavior:"smooth"}); panel.querySelector("input[name=email]").focus({preventScroll:true});
-  });
-  document.querySelector("#customer-recovery-form")?.addEventListener("submit", async event => {
-    event.preventDefault();
-    const form = event.currentTarget, button = form.querySelector("button"), result = document.querySelector("#customer-recovery-result");
-    if (button.disabled) return;
-    button.disabled = true;
-    result.textContent = "Creating recovery link…";
-    try {
-      if (demo) throw Error("Customer recovery is unavailable in the demo.");
-      const fields = new FormData(form);
-      const response = await api("/admin-api/v1/customer-password-recovery",{method:"POST",body:{
-        email:fields.get("email"),reason:fields.get("reason"),ownershipVerified:fields.get("ownershipVerified")==="on"
-      }});
-      result.innerHTML = `<p>Recovery link created. Share it privately with <strong>${escapeHtml(fields.get("email"))}</strong>. Expires ${escapeHtml(new Date(response.expiresAt).toLocaleString())}.</p><label>Recovery link<input data-recovery-link readonly></label><button type="button" class="button secondary" data-copy-recovery>Copy link</button><p data-copy-status></p>`;
-      result.querySelector("[data-recovery-link]").value = response.link;
-      result.querySelector("[data-copy-recovery]").addEventListener("click", async () => {
-        try {await navigator.clipboard.writeText(response.link); result.querySelector("[data-copy-status]").textContent="Link copied.";}
-        catch {result.querySelector("[data-recovery-link]").select(); result.querySelector("[data-copy-status]").textContent="Select and copy the link above.";}
-      });
-    } catch(error) {result.textContent = error.message;}
-    finally {button.disabled = false;}
-  });
+  bindCustomerSupport({api, escapeHtml});
   bindManualAccess({api,demo,onCustomer:customer=>{state.customer=customer;}});
   document.querySelector("#grant-form")?.addEventListener("submit", async (event) => { event.preventDefault(); const f = new FormData(event.currentTarget); const body = { product: f.get("product"), reason: f.get("reason"), mobilePlatform: f.get("mobilePlatform"), ...(f.get("endsAt") ? { endsAt: new Date(f.get("endsAt")).toISOString() } : {}) }; if (await mutate(`/admin-api/v1/customers/${state.customer.user.uid}/grants`, body, "Access granted.")) { state.customer = await api(`/admin-api/v1/customers/${state.customer.user.uid}`); loadView("customers"); } });
   document.querySelectorAll("[data-revoke-grant]").forEach((b) => b.addEventListener("click", async () => { const r = await reason("Why are you revoking this manual grant?"); if (r && await mutate(`/admin-api/v1/grants/${b.dataset.revokeGrant}/revoke`, { reason: r }, "Grant revoked.")) { state.customer = await api(`/admin-api/v1/customers/${state.customer.user.uid}`); loadView("customers"); } }));
