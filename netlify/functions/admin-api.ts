@@ -11,7 +11,7 @@ import {websiteStripeClient} from '../../src/providers/stripe/website-config.js'
 import {listContacts} from '../../src/contact/service.js';
 import {recordAdminAudit} from '../../src/admin/audit.js';
 import {orderEmailStatus,testOrderEmail} from '../../src/email/admin.js';
-import { DiscountLinks, discountLinkSchema } from "../../src/providers/stripe/discount-links.js";
+import { DiscountLinks, discountLinkSchema, websiteSaleEditSchema } from "../../src/providers/stripe/discount-links.js";
 import type { Config } from "@netlify/functions";
 import { withLambda } from "@netlify/aws-lambda-compat";
 import type { HandlerEvent, HandlerResponse, LambdaHandler } from "@netlify/aws-lambda-compat";
@@ -195,9 +195,12 @@ async function dispatch(event: HandlerEvent): Promise<HandlerResponse> {
     if(event.httpMethod==='GET')return json(200,await experimentReport(db,event.queryStringParameters?.id));
     if(event.httpMethod==='POST')return json(200,await controlExperiment(db,body(experimentControl,event),actor.uid));
   }
-  const discountAction = path.match(/^\/v1\/discount-links\/([0-9a-f-]+)\/(active|provision|website-sale)$/i);
+  const discountAction = path.match(/^\/v1\/discount-links\/([0-9a-f-]+)\/(active|provision|website-sale|edit-website-sale)$/i);
   if (event.httpMethod === "POST" && discountAction) {
     const discounts = new DiscountLinks(db);
+    if (discountAction[2] === "edit-website-sale") {
+      return json(200, await discounts.editWebsiteSale(discountAction[1]!, websiteSaleEditSchema.parse(body(websiteSaleEditSchema, event)), actor, now));
+    }
     if (discountAction[2] === "website-sale") return json(200, await discounts.setWebsiteSale(discountAction[1]!, body(z.object({enabled:z.boolean()}).strict(), event).enabled, actor, now));
     if (discountAction[2] === "provision") return json(200, await discounts.provision(discountAction[1]!, actor, now));
     return json(200, await discounts.setActive(discountAction[1]!, body(z.object({active:z.boolean()}).strict(), event).active, actor, now));

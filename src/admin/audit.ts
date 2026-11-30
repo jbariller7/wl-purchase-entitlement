@@ -1,4 +1,4 @@
-import type { Firestore } from "firebase-admin/firestore";
+import type { Firestore, Transaction } from "firebase-admin/firestore";
 
 export interface AdminActor {
   uid: string;
@@ -14,9 +14,10 @@ export async function recordAdminAudit(input: {
   summary: string;
   metadata?: Record<string, unknown>;
   now: Date;
+  transaction?: Transaction;
 }): Promise<string> {
   const ref = input.db.collection("adminAudit").doc();
-  await ref.create({
+  const entry = {
     id: ref.id,
     actorUid: input.actor.uid,
     actorEmail: input.actor.email,
@@ -26,6 +27,8 @@ export async function recordAdminAudit(input: {
     summary: input.summary,
     ...(input.metadata ? { metadata: input.metadata } : {}),
     createdAt: input.now.toISOString()
-  });
+  };
+  if (input.transaction) input.transaction.create(ref, entry);
+  else await ref.create(entry);
   return ref.id;
 }

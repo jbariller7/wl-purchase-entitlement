@@ -131,6 +131,73 @@ describe('discount campaigns',()=>{
   await f.service.setActive(id,true,actor,now);
   expect(await f.service.saleCampaigns(now)).toHaveLength(2);
  });
+ it('extends a published sale in place and prepares Stripe coupons for the new deadline',async()=>{
+  const f=fixture();
+  const sale=discountLinkSchema.parse({...input,channel:'website',offers:['premium','polyglot'],percentOffByOffer:{premium:25,polyglot:40}});
+  const created=await f.service.create(sale,actor,now);
+  await f.service.setWebsiteSale(id,true,actor,now);
+  const expiresAt='2026-10-14T10:00:00.000Z';
+  const edited=await f.service.editWebsiteSale(id,{sale:{...sale,expiresAt},expectedUpdatedAt:created.updatedAt},actor,now);
+  expect(edited).toMatchObject({id,expiresAt,active:true,ready:true,url:created.url,createdAt:created.createdAt});
+  expect(edited.couponId).not.toBe(created.couponId);
+  expect(f.stripe.coupons.create.mock.calls.slice(2).map(([params])=>params)).toEqual([
+   expect.objectContaining({percent_off:25,redeem_by:Date.parse(expiresAt)/1000}),
+   expect.objectContaining({percent_off:40,redeem_by:Date.parse(expiresAt)/1000}),
+  ]);
+  expect((await f.service.saleCampaigns(new Date(input.expiresAt!))).map(c=>[c.offer,c.couponId])).toEqual([
+   ['premium',edited.couponIds!.premium],['polyglot',edited.couponIds!.polyglot],
+  ]);
+  expect((await f.service.list()).saleSelections).toEqual({premium:id,polyglot:id});
+  expect([...f.records.values()].find(row=>row.action==='discount-link.edit-website-sale')).toMatchObject({targetId:id,metadata:{previousExpiry:input.expiresAt,expiresAt}});
+ });
+ it('shortens open checkout deadlines and leaves newly added products unpublished',async()=>{
+  const f=fixture();
+  const sale=discountLinkSchema.parse({...input,channel:'website',offers:['premium','polyglot'],expiresAt:null});
+  const created=await f.service.create(sale,actor,now);
+  await f.service.setWebsiteSale(id,true,actor,now);
+  for(const offer of ['premium','polyglot'] as const){
+   await f.service.registerSession(discountForOffer(created,offer),{id:'cs_'+offer,status:'open',expires_at:now.getTime()/1000+3600} as Stripe.Checkout.Session,now);
+  }
+  const expiresAt='2026-09-23T10:15:00.000Z';
+  const edit={...sale,offers:['premium','single'] as ('premium'|'single')[],expiresAt};
+  const updated=await f.service.editWebsiteSale(id,{sale:edit,expectedUpdatedAt:created.updatedAt},actor,now);
+  expect((await f.service.saleCampaigns(now)).map(c=>c.offer)).toEqual(['premium']);
+  expect(f.records.get('websiteDiscountSessions/cs_premium')).toMatchObject({closeAfter:expiresAt});
+  await f.service.closeDueSessions(new Date(Date.parse(updated.updatedAt)));
+  expect(f.stripe.checkout.sessions.expire).toHaveBeenCalledExactlyOnceWith('cs_polyglot');
+  await f.service.closeDueSessions(new Date(expiresAt));
+  expect(f.stripe.checkout.sessions.expire).toHaveBeenLastCalledWith('cs_premium');
+  await expect(f.service.registerSession(created,{id:'cs_stale_terms',status:'open',expires_at:now.getTime()/1000+3600} as Stripe.Checkout.Session,now)).rejects.toThrow('sale has changed');
+  expect(f.stripe.checkout.sessions.expire).toHaveBeenLastCalledWith('cs_stale_terms');
+ });
+ it('keeps the original public sale if Stripe preparation fails and rejects stale or newsletter edits',async()=>{
+  const f=fixture();
+  const sale=discountLinkSchema.parse({...input,channel:'website'});
+  const created=await f.service.create(sale,actor,now);
+  await f.service.setWebsiteSale(id,true,actor,now);
+  const edit={sale:{...sale,percentOff:35,expiresAt:null},expectedUpdatedAt:created.updatedAt};
+  f.stripe.coupons.create.mockRejectedValueOnce(Error('temporary Stripe error'));
+  f.stripe.coupons.retrieve.mockRejectedValueOnce(Error('coupon not found'));
+  await expect(f.service.editWebsiteSale(id,edit,actor,now)).rejects.toThrow('temporary Stripe error');
+  expect(await f.service.saleCampaigns(now)).toEqual([expect.objectContaining({percentOff:25,couponId:created.couponId})]);
+  const updated=await f.service.editWebsiteSale(id,edit,actor,now);
+  expect(f.stripe.coupons.create.mock.calls[1]).toEqual(f.stripe.coupons.create.mock.calls[2]);
+  expect(updated).toMatchObject({percentOff:35,expiresAt:null});
+  expect(f.stripe.coupons.create.mock.calls[2]![0]).not.toHaveProperty('redeem_by');
+  await expect(f.service.editWebsiteSale(id,edit,actor,now)).rejects.toThrow('changed while you were editing');
+  f.records.set('websiteDiscountLinks/'+id,link);
+  await expect(f.service.editWebsiteSale(id,edit,actor,now)).rejects.toThrow('Only the selected website sale');
+ });
+ it('retains an already issued checkout deadline when the published sale is extended',async()=>{
+  const f=fixture(),sale=discountLinkSchema.parse({...input,channel:'website',expiresAt:'2026-09-23T10:15:00.000Z'});
+  const created=await f.service.create(sale,actor,now);
+  await f.service.setWebsiteSale(id,true,actor,now);
+  const session={id:'cs_before_extension',status:'open',expires_at:now.getTime()/1000+1800} as Stripe.Checkout.Session;
+  await f.service.registerSession(created,session,now);
+  const extended=await f.service.editWebsiteSale(id,{sale:{...sale,expiresAt:null},expectedUpdatedAt:created.updatedAt},actor,now);
+  await f.service.registerSession(extended,session,new Date('2026-09-23T10:05:00.000Z'));
+  expect(f.records.get('websiteDiscountSessions/'+session.id).closeAfter).toBe(sale.expiresAt);
+ });
  it('selects demo sales per product and falls back after deactivation or expiry',async()=>{
   const f=fixture();f.records.set('websiteDiscountLinks/'+id,{...link,channel:"website"});
   await f.service.setWebsiteSale(id,true,actor,now);
