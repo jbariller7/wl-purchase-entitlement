@@ -33,13 +33,34 @@ describe("customer support", () => {
   });
 
   it("declines verification for a missing, disabled, or already verified account", async () => {
-    const auth = { getUserByEmail: vi.fn(), generateEmailVerificationLink: vi.fn() };
+    const auth = { getUserByEmail: vi.fn(), listUsers: vi.fn().mockResolvedValue({users:[]}), generateEmailVerificationLink: vi.fn() };
     const issue = () => issueCustomerEmailVerification({} as Firestore, auth as unknown as Auth, input);
     auth.getUserByEmail.mockRejectedValueOnce({ code: "auth/user-not-found" });
     await expect(issue()).rejects.toMatchObject({ status: 404 });
     auth.getUserByEmail.mockResolvedValueOnce({ ...user, disabled: true }).mockResolvedValueOnce({ ...user, emailVerified: true });
     await expect(issue()).rejects.toThrow("disabled");
     await expect(issue()).rejects.toThrow("already verified");
+    expect(auth.generateEmailVerificationLink).not.toHaveBeenCalled();
+  });
+
+  it("issues verification for an existing provider-only account without verifying it or creating another user", async () => {
+    const provider = { uid: "google-id", providerId: "google.com", email };
+    const legacy = { ...user, email: undefined, providerData: [provider] };
+    const auth = {
+      getUserByEmail: vi.fn().mockRejectedValue({ code: "auth/user-not-found" }),
+      listUsers: vi.fn().mockResolvedValue({ users: [legacy] }), getUser: vi.fn().mockResolvedValue(legacy),
+      updateUser: vi.fn(), generateEmailVerificationLink: vi.fn().mockResolvedValue("private-link")
+    };
+    const create = vi.fn(), db = { collection: () => ({ doc: () => ({ id: "audit", create }) }) };
+    const issue = () => issueCustomerEmailVerification(db as unknown as Firestore, auth as unknown as Auth, input);
+    expect(await issue()).toEqual({ email, link: "private-link" });
+    expect(auth.updateUser).toHaveBeenCalledExactlyOnceWith(user.uid, { email, emailVerified: false });
+    expect(JSON.stringify(create.mock.calls)).not.toContain("private-link");
+    auth.generateEmailVerificationLink.mockClear();
+    auth.updateUser.mockRejectedValueOnce({code: "auth/email-already-exists"});
+    await expect(issue()).rejects.toMatchObject({status: 409});
+    auth.getUser.mockResolvedValueOnce({...legacy, email: "other@example.com"});
+    await expect(issue()).rejects.toMatchObject({status: 409});
     expect(auth.generateEmailVerificationLink).not.toHaveBeenCalled();
   });
 

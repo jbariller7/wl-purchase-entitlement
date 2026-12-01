@@ -417,10 +417,10 @@ export class AdminOperationsService {
     const paymentIntents = stripeCustomerId
       ? await stripeClient().paymentIntents.list({ customer: stripeCustomerId, limit: 20, expand: ["data.latest_charge"] })
       : undefined;
-    const primaryEmail = user.email?.trim().toLowerCase();
+    const purchaseEmail = accountEmails(user)[0];
     const [websitePayments, unclaimed, purchases] = await Promise.all([
       websitePaymentsForUid(this.db, uid),
-      unclaimedWebsitePurchases(this.db, primaryEmail ? [primaryEmail] : []),
+      unclaimedWebsitePurchases(this.db, purchaseEmail ? [purchaseEmail] : []),
       ownedWebsitePurchases(this.db, uid, grants),
     ]);
     const sourceGrantIds = new Set(entitlements.sourceGrantIds);
@@ -443,7 +443,7 @@ export class AdminOperationsService {
       legacyDiscount: discount ?? null,
       stripeCustomerId: stripeCustomerId ?? null,
       purchases,
-      unclaimedWebsitePurchases: primaryEmail ? unclaimed.get(primaryEmail) ?? [] : [],
+      unclaimedWebsitePurchases: purchaseEmail ? unclaimed.get(purchaseEmail) ?? [] : [],
       payments: [...(paymentIntents?.data??[]),...websitePayments].map((payment) => {
         const charge = typeof payment.latest_charge === "object" && payment.latest_charge && !("deleted" in payment.latest_charge)
           ? payment.latest_charge

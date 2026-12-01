@@ -48,13 +48,13 @@ export async function accountDirectory(db: Firestore, auth: Auth, f: Filters, no
         if (f.q && !`${emails.join(" ")} ${user.uid} ${user.displayName || ""}`.toLowerCase().includes(f.q.toLowerCase())) return null;
         const entitlements = projectEntitlements(user.uid, await store.grantsForUid(user.uid), now, 0);
         const row = { uid: user.uid, email: emails[0] || null, emails, name: user.displayName || null, disabled: user.disabled, entitlements };
-        return matchesDirectory(row, f) ? { ...row, primaryEmail: user.email?.trim().toLowerCase(), entitlements: summary(entitlements), emailVerified: user.emailVerified, createdAt: user.metadata.creationTime, lastSignInAt: user.metadata.lastSignInTime || null } : null;
+        return matchesDirectory(row, f) ? { ...row, entitlements: summary(entitlements), emailVerified: user.emailVerified, createdAt: user.metadata.creationTime, lastSignInAt: user.metadata.lastSignInTime || null } : null;
       }));
       matched.push(...batch.filter(row => row !== null));
     }
-    const unclaimed = await unclaimedWebsitePurchases(db, matched.flatMap(row => row.primaryEmail ? [row.primaryEmail] : []));
-    rows.push(...matched.map(({ primaryEmail, ...row }) => ({
-      ...row, unclaimedPurchaseCount: primaryEmail ? unclaimed.get(primaryEmail)?.length ?? 0 : 0,
+    const unclaimed = await unclaimedWebsitePurchases(db, matched.flatMap(row => row.email ? [row.email] : []));
+    rows.push(...matched.map(row => ({
+      ...row, unclaimedPurchaseCount: row.email ? unclaimed.get(row.email)?.length ?? 0 : 0,
     })));
   } else if (f.source === "purchases") {
     let query = db.collection("websiteOrders").orderBy(FieldPath.documentId()).limit(101);

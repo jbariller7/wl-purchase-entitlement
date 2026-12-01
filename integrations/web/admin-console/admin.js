@@ -289,7 +289,7 @@ function renderOverview(data) {
 function renderCustomers() {
   const c = state.customer;
   const canVerifyEmail = Boolean(c && !c.user.disabled && !c.user.emailVerified
-    && (Object.hasOwn(c.user, "primaryEmail") ? c.user.primaryEmail : c.user.email));
+    && c.user.email);
   const unclaimed = c?.unclaimedWebsitePurchases || [];
   const unclaimedPanel = unclaimed.length ? `<section class="panel customer-unclaimed">
     <header><h3>Website purchases awaiting claim</h3></header>

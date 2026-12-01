@@ -13,8 +13,9 @@ describe("account directory", () => {
   it("shows and searches the provider email when Firebase has no primary email", async () => {
     vi.spyOn(EntitlementStore.prototype, "grantsForUid").mockResolvedValue([]);
     const auth={listUsers:async()=>({users:[{uid:"google-account",emailVerified:false,disabled:false,metadata:{},providerData:[{providerId:"google.com",uid:"google-subject",email:"Buyer@gmail.com"}]}]})} as unknown as Auth;
-    const result=await accountDirectory({} as Firestore,auth,directoryQuery.parse({q:"buyer@gmail"}),now);
-    expect(result.rows[0]).toMatchObject({uid:"google-account",email:"buyer@gmail.com",emailVerified:false});
+    const query = { where: () => query, select: () => query, get: async () => ({ docs: [{id:"order", data:()=>({buyerEmail:"buyer@gmail.com",request:{offer:"mobile_permanent"}})}] }) };
+    const result=await accountDirectory({collection:()=>query} as unknown as Firestore,auth,directoryQuery.parse({q:"buyer@gmail"}),now);
+    expect(result.rows[0]).toMatchObject({uid:"google-account",email:"buyer@gmail.com",emailVerified:false,unclaimedPurchaseCount:1});
   });
   it("includes unclaimed website buyers without exposing checkout secrets or pretending they have an account", async () => {
     const data={buyerEmail:"paid@example.com",sourceEventCreated:Math.floor(now.getTime()/1000),request:{offer:"premium"},claimHash:"SECRET",conversionTokenHash:"SECRET",createdAt:now.toISOString()};
