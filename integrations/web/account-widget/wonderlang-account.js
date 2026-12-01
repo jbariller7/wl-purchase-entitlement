@@ -586,6 +586,7 @@ class WonderLangAccount extends HTMLElement {
       // A delivery/claim retry must not prevent account sign-in from rendering.
       this.websitePurchases=[];
       this.account = await this.request("/api/v1/me");
+      this.querySelector("[data-password-verification]").hidden = this.account.emailVerified === true;
       if(!demoMode && this.account.emailVerified){try{this.websitePurchases=(await this.request('/api/v1/website/purchases',{method:'POST',body:{}})).purchases||[];}catch(error){purchaseError=error;}}
       const ent = this.account.entitlements;
       void this.loadCloudProfiles();

@@ -12,6 +12,13 @@ export const PURCHASE_LABELS: Record<string, string> = {
   mobile_monthly: 'Mobile monthly subscription'
 };
 
+export async function missingAccountForBuyer(db: Firestore, email: string): Promise<HttpError> {
+  const orders = await db.collection("websiteOrders").where("buyerEmail", "==", email).limit(1).select().get();
+  return orders.empty
+    ? new HttpError(404, "No sign-in account or website order matches this email. Check the email on the receipt.")
+    : new HttpError(409, "Website purchase found. The buyer has no matching sign-in account yet. Choose Recover password to create a setup link for their checkout email.");
+}
+
 export async function unclaimedWebsitePurchases(db: Firestore, emails: string[]) {
   const buyers = [...new Set(emails.map(email => email.trim().toLowerCase()).filter(Boolean))];
   const queries = [];

@@ -34,9 +34,13 @@ describe("customer support", () => {
 
   it("declines verification for a missing, disabled, or already verified account", async () => {
     const auth = { getUserByEmail: vi.fn(), listUsers: vi.fn().mockResolvedValue({users:[]}), generateEmailVerificationLink: vi.fn() };
-    const issue = () => issueCustomerEmailVerification({} as Firestore, auth as unknown as Auth, input);
+    const get = vi.fn().mockResolvedValueOnce({empty:true}).mockResolvedValueOnce({empty:false});
+    const db = {collection: () => ({where: () => ({limit: () => ({select: () => ({get})})})})};
+    const issue = () => issueCustomerEmailVerification(db as unknown as Firestore, auth as unknown as Auth, input);
     auth.getUserByEmail.mockRejectedValueOnce({ code: "auth/user-not-found" });
     await expect(issue()).rejects.toMatchObject({ status: 404 });
+    auth.getUserByEmail.mockRejectedValueOnce({ code: "auth/user-not-found" });
+    await expect(issue()).rejects.toThrow("Website purchase found");
     auth.getUserByEmail.mockResolvedValueOnce({ ...user, disabled: true }).mockResolvedValueOnce({ ...user, emailVerified: true });
     await expect(issue()).rejects.toThrow("disabled");
     await expect(issue()).rejects.toThrow("already verified");

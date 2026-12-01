@@ -5,6 +5,7 @@ import { FieldValue, type Firestore, type Query } from "firebase-admin/firestore
 import type { Auth, UserRecord } from "firebase-admin/auth";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { accountEmails, restoreAccountEmail } from "../identity/account-email.js";
+import { findExistingCustomer } from "./create-customer.js";
 import { claimWebsiteOrder } from "../providers/stripe/website-commerce.js";
 import type { LedgerGrant, Product, Provider } from "../domain/model.js";
 import { summarizeSubscription } from "../domain/account-summary.js";
@@ -21,7 +22,7 @@ import { chapterMigrationTransactionId, isLegacyChapterProduct } from "../domain
 import { assertKnownInventoryTabs, inventoryStockPolicyFromEnvironment, inventoryThresholdFor } from "../config/inventory-policy.js";
 import { SecondPlatformRequestService } from "../premium/second-platform-request-service.js";
 import { safeErrorMessage } from "../infrastructure/safe-error.js";
-import { unclaimedWebsitePurchases } from "./purchase-details.js";
+import { missingAccountForBuyer, unclaimedWebsitePurchases } from "./purchase-details.js";
 
 const ADMIN_GRANT_PRODUCTS: Product[] = [
   "mobile_polyglot_permanent",
@@ -297,26 +298,9 @@ export class AdminOperationsService {
     if (!value) throw new HttpError(400, "Enter an exact email, Firebase UID, Stripe ID, or provider transaction ID.");
 
     if (value.includes("@")) {
-      try { return this.customerDetail((await this.auth.getUserByEmail(value.toLowerCase())).uid); }
-      catch (error) {
-        if ((error as { code?: string }).code === "auth/user-not-found") {
-          // Firebase getUserByEmail only searches the primary email. Separate
-          // provider accounts may expose the address only in providerData.
-          let cursor: string | undefined;
-          const matches = new Set<string>();
-          for (let page = 0; page < 10; page++) {
-            const result = await this.auth.listUsers(1000, cursor);
-            for (const user of result.users) if (accountEmails(user).includes(value.toLowerCase())) matches.add(user.uid);
-            cursor = result.pageToken;
-            if (!cursor) break;
-          }
-          if (cursor) throw new HttpError(409, "Use the account directory to search this provider email; the lookup limit was reached.");
-          if (matches.size > 1) throw new HttpError(409, "Multiple accounts use this provider email. Search the account directory and select the correct UID.");
-          if (matches.size === 1) return this.customerDetail([...matches][0]!);
-          throw new HttpError(404, "No WonderLang account uses that exact email address.");
-        }
-        throw error;
-      }
+      const customer = await findExistingCustomer(this.auth, value);
+      if (customer) return this.customerDetail(customer.uid);
+      throw await missingAccountForBuyer(this.db, value.toLowerCase());
     }
 
     try { return this.customerDetail((await this.auth.getUser(value)).uid); }
@@ -391,12 +375,9 @@ export class AdminOperationsService {
     if (!order) return undefined;
     if (typeof order.claimedByUid === "string" && order.claimedByUid) return order.claimedByUid;
     if (typeof order.buyerEmail !== "string" || !order.buyerEmail) return undefined;
-    try {
-      return (await this.auth.getUserByEmail(order.buyerEmail)).uid;
-    } catch (error) {
-      if ((error as { code?: string }).code !== "auth/user-not-found") throw error;
-      throw new HttpError(404, "This website purchase is recorded. No registered account matches its checkout email yet. Open Website purchases to review the order.");
-    }
+    const customer = await findExistingCustomer(this.auth, order.buyerEmail);
+    if (customer) return customer.uid;
+    throw new HttpError(404, "This website purchase is recorded. Use Recover password with the checkout email to help the buyer set up their account.");
   }
 
   async customerDetail(uid: string): Promise<Record<string, unknown>> {

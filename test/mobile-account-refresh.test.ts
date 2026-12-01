@@ -9,7 +9,7 @@ vi.mock('../src/admin/import-service.js', () => ({AdminImportService: class {cla
 vi.mock('../src/premium/second-platform-request-service.js', () => ({SecondPlatformRequestService: class {get = async () => null;}}));
 vi.mock('../src/providers/stripe/website-commerce.js', () => ({claimMatchingWebsitePurchases: m.claim}));
 vi.mock('../src/infrastructure/firebase.js', () => ({
-  firebaseAppCheck: () => ({}), firebaseAuth: () => ({getUser: async () => m.authUser}), firebaseStorage: vi.fn(),
+  firebaseAppCheck: () => ({}), firebaseAuth: () => ({getUser: async () => m.authUser, getUserByEmail: async () => {throw Object.assign(new Error(),{code:"auth/user-not-found"});}}), firebaseStorage: vi.fn(),
   firestore: () => ({collection: () => ({doc: () => ({collection: () => ({get: async () => ({docs: []})})})})})
 }));
 vi.mock('../src/infrastructure/entitlement-store.js', () => ({EntitlementStore: class {

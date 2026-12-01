@@ -2,6 +2,15 @@ import type { Auth, DecodedIdToken, UserRecord } from "firebase-admin/auth";
 
 const normalized = (value: string | undefined | null) => value?.trim().toLowerCase() || null;
 
+export async function primaryEmailBelongsElsewhere(auth: Auth, uid: string, email: string): Promise<boolean> {
+  try {
+    return (await auth.getUserByEmail(email)).uid !== uid;
+  } catch (error) {
+    if ((error as { code?: string }).code === "auth/user-not-found") return false;
+    throw error;
+  }
+}
+
 /** Display/search only. A provider email alone is not proof of verification. */
 export function accountEmails(user: Pick<UserRecord, "email" | "providerData">): string[] {
   return [...new Set([user.email, ...(user.providerData ?? []).map(p => p.email)]
@@ -49,5 +58,6 @@ export async function resolveAccountIdentity(token: DecodedIdToken, auth: Auth):
   // invalidate sessions. Explicit administrator recovery may persist it.
   const email = original.email && original.emailVerified ? original.email : authoritativeGoogleEmail(original);
   if (!email) return token;
+  if (!original.email && await primaryEmailBelongsElsewhere(auth, original.uid, email)) return token;
   return { ...token, email, email_verified: true };
 }

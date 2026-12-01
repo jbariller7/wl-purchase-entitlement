@@ -4,18 +4,24 @@ import { accountEmails, authoritativeGoogleEmail, resolveAccountIdentity, restor
 
 const record = (email = "buyer@gmail.com", overrides = {}) => ({ uid: "u", disabled: false, emailVerified: false, providerData: [{ providerId: "google.com", uid: "google-subject", email }], ...overrides }) as UserRecord;
 const token = (overrides = {}) => ({ uid: "u", firebase: { sign_in_provider: "google.com" }, ...overrides }) as DecodedIdToken;
+const getUserByEmail = vi.fn().mockRejectedValue({code:"auth/user-not-found"});
 describe("separate-provider account email", () => {
   it("recovers the Gmail identity for an authenticated account without modifying credentials", async () => {
     const getUser = vi.fn().mockResolvedValue(record());
     const updateUser = vi.fn();
-    const result = await resolveAccountIdentity(token(), { getUser, updateUser } as unknown as Auth);
+    const result = await resolveAccountIdentity(token(), { getUser, updateUser, getUserByEmail } as unknown as Auth);
     expect(result).toMatchObject({ uid: "u", email: "buyer@gmail.com", email_verified: true });
     expect(getUser).toHaveBeenCalledWith("u");
     expect(updateUser).not.toHaveBeenCalled();
   });
   it("supports the same account through the desktop custom-token handoff", async () => {
     const identity = token({ firebase: { sign_in_provider: "custom" } });
-    expect(await resolveAccountIdentity(identity, { getUser: async () => record() } as unknown as Auth)).toMatchObject({email: "buyer@gmail.com", email_verified: true});
+    expect(await resolveAccountIdentity(identity, { getUser: async () => record(), getUserByEmail } as unknown as Auth)).toMatchObject({email: "buyer@gmail.com", email_verified: true});
+  });
+  it("keeps a historical Google duplicate from claiming the primary owner's orders", async () => {
+    const identity = token();
+    const auth = {getUser: async () => record(), getUserByEmail: async () => ({uid:"other"})};
+    expect(await resolveAccountIdentity(identity, auth as unknown as Auth)).toBe(identity);
   });
   it("does not trust third-party email domains, conflicting identities, disabled accounts or other providers", async () => {
     for (const user of [record("buyer@example.com"), record("buyer@gmail.com.evil.test"), record("buyer@gmail.com", {email: "someone@gmail.com"}), record("buyer@gmail.com", {disabled: true}), record("buyer@gmail.com", {providerData:[{providerId:"facebook.com", uid:"sub", email:"buyer@gmail.com"}]}), record("buyer@gmail.com", {providerData:[{providerId:"google.com", email:"buyer@gmail.com"}]})]) {

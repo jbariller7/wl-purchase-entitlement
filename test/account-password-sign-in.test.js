@@ -1,10 +1,10 @@
 import {beforeEach,expect,it,vi} from "vitest";
 const auth=vi.hoisted(()=>({
  signInWithEmailAndPassword:vi.fn(),createUserWithEmailAndPassword:vi.fn(),updatePassword:vi.fn(),
- validatePassword:vi.fn(),sendEmailVerification:vi.fn(),sendPasswordResetEmail:vi.fn(),reload:vi.fn()
+ validatePassword:vi.fn(),sendEmailVerification:vi.fn(),sendPasswordResetEmail:vi.fn(),reload:vi.fn(),verifyBeforeUpdateEmail:vi.fn()
 }));
 vi.mock("firebase/auth",()=>auth);
-import {performPassword} from "../integrations/web/account-widget/passwords.js";
+import {performPassword,requestVerification} from "../integrations/web/account-widget/passwords.js";
 import {passwordText} from "../integrations/web/account-widget/password-text.js";
 import {languages,translateSummary} from "../integrations/web/account-widget/account-languages.js";
 function setup(values={email:" buyer@example.com ",password:"New-long-password12",confirm:"New-long-password12"}) {
@@ -63,6 +63,29 @@ it("covers every customer password string in all supported languages",()=>{
    expect(values).toHaveLength(passwordText.en.length);
    values.forEach((value,index)=>{expect(value.trim()).not.toBe("");expect(translateSummary(passwordText.en[index],locale)).toBe(value);});
  }
+});
+
+it("can verify the provider address on the signed-in UID even with no primary email",async()=>{
+ const {host,user}=setup();
+ host.request.mockResolvedValue({delivery:"verify_address",email:"buyer@hotmail.com"});
+ await requestVerification(host);
+ expect(auth.verifyBeforeUpdateEmail).toHaveBeenCalledWith(user,"buyer@hotmail.com",{url:"https://wonderlang.app/account/"});
+ expect(auth.sendEmailVerification).not.toHaveBeenCalled();
+});
+it("can verify a chosen mailbox when the provider supplied no single address",async()=>{
+ const {host,user}=setup();
+ host.request.mockResolvedValue({delivery:"verify_address",email:null});
+ host.confirmEmailForLink=vi.fn().mockResolvedValue("chosen@example.com");
+ await requestVerification(host);
+ expect(auth.verifyBeforeUpdateEmail).toHaveBeenCalledWith(user,"chosen@example.com",expect.anything());
+});
+it("respects verification sent by the order mailer and offers Firebase delivery on relay failure",async()=>{
+ const {host,user}=setup();
+ host.request.mockResolvedValueOnce({delivery:"sent"}).mockResolvedValueOnce({delivery:"firebase"});
+ await requestVerification(host);
+ expect(auth.sendEmailVerification).not.toHaveBeenCalled();
+ await requestVerification(host);
+ expect(auth.sendEmailVerification).toHaveBeenCalledWith(user,expect.anything());
 });
 
 it("requests password setup through the server for any sign-in provider",async()=>{

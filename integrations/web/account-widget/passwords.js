@@ -1,7 +1,7 @@
 import setupCopy from "../../../catalog/password-setup-locales.json";
 import {
   createUserWithEmailAndPassword, sendEmailVerification,
-  signInWithEmailAndPassword, updatePassword, validatePassword, reload
+  signInWithEmailAndPassword, updatePassword, validatePassword, reload, verifyBeforeUpdateEmail
 } from "firebase/auth";
 
 const passwordFields = `
@@ -73,9 +73,13 @@ export function installPasswordForms(host, demo) {
     event.currentTarget.disabled = true;
     try {
       host.auth.languageCode = host.lang || "en";
-      await sendEmailVerification(host.auth.currentUser,{url:location.origin+"/account/"});
-      host.status("Verify your email to claim purchases. Open the verification email, then refresh your account here.");
-    } catch {host.status("Unable to complete this request. Try again or contact support.");}
+      await requestVerification(host);
+    } catch (error) {
+      const message = error.code === "auth/email-already-in-use"
+        ? "This email already has an account. Sign in, reset your password, or contact support."
+        : "Unable to complete this request. Try again or contact support.";
+      host.status(message);
+    }
     finally {host.querySelector("[data-password-verify]").disabled = false;}
   });
   host.querySelector("[data-password-refresh]").addEventListener("click", async () => {
@@ -87,6 +91,36 @@ export function installPasswordForms(host, demo) {
       await host.renderUser(host.auth.currentUser);
     } catch {host.status("Unable to complete this request. Try again or contact support.");}
   });
+}
+
+export async function requestVerification(host) {
+  const user = host.auth.currentUser;
+  const settings = {url:location.origin + "/account/"};
+  const result = await host.request("/api/v1/me/verification-email", {method:"POST", body:{locale:host.lang || "en"}});
+  if (host.auth.currentUser?.uid !== user.uid) return;
+  if (result.delivery === "already_verified") {
+    await reload(user);
+    await user.getIdToken(true);
+    await host.renderUser(user);
+    return;
+  }
+  if (result.delivery === "existing_account") {
+    host.status("This email already has an account. Sign in, reset your password, or contact support.");
+    return;
+  }
+  if (result.delivery === "verify_address") {
+    const email = result.email || await host.confirmEmailForLink({
+      copy:"Verify your email to claim purchases. Open the verification email, then refresh your account here.",
+      submitLabel:"Send verification email",
+    });
+    if (!email || host.auth.currentUser?.uid !== user.uid) return;
+    await verifyBeforeUpdateEmail(user, email, settings);
+  } else if (result.delivery === "firebase") {
+    await sendEmailVerification(user, settings);
+  } else if (result.delivery !== "sent") {
+    throw new Error("Unrecognized verification response");
+  }
+  host.status("Verify your email to claim purchases. Open the verification email, then refresh your account here.");
 }
 
 export function showPasswordState(host, user) {

@@ -1,5 +1,6 @@
 import { ReviewerAccounts } from "../../src/admin/reviewer-accounts.js";
 import { resolveAccountIdentity } from "../../src/identity/account-email.js";
+import { requestAccountVerification } from "../../src/email/account-verification.js";
 import type { Config } from "@netlify/functions";
 import { withLambda } from "@netlify/aws-lambda-compat";
 import type { HandlerEvent, HandlerResponse, LambdaHandler } from "@netlify/aws-lambda-compat";
@@ -142,6 +143,7 @@ function withCors(event: HandlerEvent, response: HandlerResponse): HandlerRespon
 }
 
 function userRateLimitPolicy(method: string, path: string): RateLimitPolicy {
+  if (path === "/v1/me/verification-email") return { action: "verification-email", limit: 3, windowSeconds: 3600 };
   if (path === "/v1/reviewer/mobile-link" || path === "/v1/me/mobile-sign-in-link") return { action: "reviewer-mobile-link", limit: 10, windowSeconds: 10 * 60 };
   if (path === "/v1/checkout") return { action: "checkout", limit: 8, windowSeconds: 10 * 60 };
   if (path === "/v1/billing-portal") return { action: "billing-portal", limit: 10, windowSeconds: 10 * 60 };
@@ -289,6 +291,12 @@ async function dispatch(event: HandlerEvent): Promise<HandlerResponse> {
     policy: userRateLimitPolicy(event.httpMethod, path),
     now
   });
+
+  if (event.httpMethod === "POST" && path === "/v1/me/verification-email") {
+    const input = z.object({ locale: z.string().max(16).default("en") }).strict().safeParse(parseJsonBody(event.body));
+    if (!input.success) throw new HttpError(400, "Invalid verification request.");
+    return json(200, await requestAccountVerification(firebaseAuth(), user.uid, input.data.locale));
+  }
 
   if (event.httpMethod === "POST" && path === "/v1/me/mobile-sign-in-link") {
     requireVerifiedEmail(user);

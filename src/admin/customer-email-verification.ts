@@ -2,6 +2,7 @@ import type { Auth } from "firebase-admin/auth";
 import type { Firestore } from "firebase-admin/firestore";
 import { HttpError } from "../http/auth.js";
 import { findExistingCustomer } from "./create-customer.js";
+import { missingAccountForBuyer } from "./purchase-details.js";
 import { recordAdminAudit, type AdminActor } from "./audit.js";
 
 export async function issueCustomerEmailVerification(
@@ -11,7 +12,7 @@ export async function issueCustomerEmailVerification(
 ) {
   const email = input.email.trim().toLowerCase();
   let user = await findExistingCustomer(auth, email);
-  if (!user) throw new HttpError(404, "No sign-in account matches this email. You can still look up the order under Website purchases.");
+  if (!user) throw await missingAccountForBuyer(db, email);
   // Re-read legacy records before attaching the exact provider address.
   if (!user.email) user = await auth.getUser(user.uid);
   if (user.disabled) throw new HttpError(409, "This account is disabled. Review it before creating a verification link.");
