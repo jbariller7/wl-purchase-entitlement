@@ -16,13 +16,24 @@
       const link = box.querySelector('a');
       link.textContent = `WonderLang Beyond · ${copy.campaignLive}`;
       link.style.cssText = 'color:#075843;font-weight:700;text-decoration:underline;font-size:18px';
-      const description = document.createElement('p');
-      description.innerHTML = copy.campaignRogue;
-      description.style.cssText = 'margin:8px auto;max-width:760px;font-size:15px;line-height:1.55';
       const deadline = document.createElement('p');
       deadline.textContent = copy.campaignDeadline;
       deadline.style.cssText = 'margin:6px 0;font-size:13px';
-      box.append(description, deadline);
+      box.append(deadline);
+      // Keep the original game's hero compact; explain the DLC in the existing
+      // Beyond section, using the same manually authored selected-language copy.
+      const section = document.getElementById('Beyond');
+      const columns = section?.querySelectorAll('.ml-column');
+      const column = columns?.[columns.length - 1];
+      if (column) {
+        const headings = column.querySelectorAll('h2');
+        if (headings[1]) headings[1].textContent = copy.campaignLive;
+        const paragraphs = column.querySelectorAll('p');
+        if (paragraphs[1]) paragraphs[1].innerHTML = copy.campaignRogue;
+        if (paragraphs[2]) paragraphs[2].textContent = copy.campaignDeadline;
+        const action = column.querySelector('a[href*="kickstarter.com/projects/jonathan-wonderlang/"]');
+        if (action) action.textContent = copy.campaignBack;
+      }
       box.lang = lang;
       box.dir = lang === 'ar' ? 'rtl' : 'ltr';
     } catch { /* The English linked notice remains useful if localization is unavailable. */ }
