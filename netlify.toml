@@ -9,6 +9,12 @@
   # Access tokens and all other secrets remain scanned.
   SECRETS_SCAN_OMIT_KEYS = "META_PIXEL_ID,TIKTOK_PIXEL_ID"
 
+# Public localized campaign copy consumed by the separate MailerLite website.
+[[headers]]
+  for = "/campaign-notice/*.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "https://wonderlang.net"
+
 # Preview deployments must never send order emails or create device-login sessions.
 [context.deploy-preview.environment]
   ORDER_EMAILS_ENABLED = "false"
