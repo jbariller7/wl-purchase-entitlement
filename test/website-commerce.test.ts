@@ -4,7 +4,7 @@ import type Stripe from 'stripe';
 import {createHash} from 'node:crypto';
 const api=vi.hoisted(()=>({prices:{retrieve:vi.fn()},checkout:{sessions:{create:vi.fn(),retrieve:vi.fn(),listLineItems:vi.fn()}}}));
 vi.mock('../src/providers/stripe/website-config.js',()=>({websiteStripeClient:()=>api,websiteStripeConfiguration:()=>({origin:'https://wonderlang.app'}),websitePriceId:()=> 'price_approved'}));
-import {startWebsiteCheckout,recordWebsitePayment} from '../src/providers/stripe/website-commerce.js';
+import {startWebsiteCheckout,recordWebsitePayment,websiteDesktopRoute} from '../src/providers/stripe/website-commerce.js';
 function database(){
  const docs=new Map<string,any>();
  const db:any={collection:(name:string)=>({doc:(id:string)=>{
@@ -25,6 +25,11 @@ beforeEach(()=>{
  api.checkout.sessions.create.mockResolvedValue({id:'cs_live_new',url:'https://checkout.stripe.com/c/pay/cs_live_new'});
 });
 describe('website checkout runtime',()=>{
+ it.each([['arabic','Arabic'],['russian','Russian']] as const)('uses the right inventory for %s Steam or itch.io', (learningLanguage,productCode) => {
+  const single={...request,offer:'single' as const,mobilePlatform:undefined,learningLanguage};
+  expect(websiteDesktopRoute(single)).toMatchObject({productCode,sheetTab:`${productCode} Steam`});
+  expect(websiteDesktopRoute({...single,delivery:'direct'})).toMatchObject({productCode:'POLY_ITCH',sheetTab:'Polyglot Itch'});
+ });
  it('checks publication and selects the coupon for a secondary product in a shared sale',async()=>{
   const {store,docs}=database(),campaignId='550e8400-e29b-41d4-a716-446655440001';
   docs.set('websiteDiscountLinks/'+campaignId,{id:campaignId,channel:'website',offer:'single',offers:['single','premium'],name:'Shared sale',percentOff:20,duration:'once',locale:'en',currency:'USD',couponId:'coupon_single',couponIds:{single:'coupon_single',premium:'coupon_premium'},active:true,ready:true});

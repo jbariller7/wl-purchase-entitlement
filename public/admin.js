@@ -34,7 +34,7 @@
  <label>Default checkout language<select name="locale">${Qt(Object.fromEntries(t.locales.map(s=>[s,ps[s]||s])))}</select></label>
  <label>Default currency (buyers can change it)<select name="currency">${Qt(Object.fromEntries(t.currencies.map(s=>[s,s])))}</select></label>
  <label data-discount-desktop>Delivery<select name="delivery"><option value="">Buyer chooses</option><option value="steam">Steam key</option><option value="direct">Direct download</option></select></label>
- <label data-discount-single>Learning language<select name="learningLanguage"><option value="">Buyer chooses</option>${Qt({french:"French",spanish:"Spanish",german:"German",italian:"Italian",portuguese:"Portuguese",korean:"Korean",japanese:"Japanese",mandarin:"Mandarin",english:"English"})}</select></label>
+ <label data-discount-single>Learning language<select name="learningLanguage"><option value="">Buyer chooses</option>${Qt({french:"French",spanish:"Spanish",german:"German",italian:"Italian",portuguese:"Portuguese",korean:"Korean",japanese:"Japanese",mandarin:"Mandarin",english:"English",arabic:"Arabic",russian:"Russian"})}</select></label>
  <label data-discount-mobile>Mobile platform<select name="mobilePlatform"><option value="android">Android</option></select></label>
  <label data-discount-monthly>Mobile Monthly discount duration<select name="duration"><option value="once">First payment</option><option value="repeating">A number of months</option><option value="forever">Every payment</option></select></label>
  <label data-discount-months>Number of months<input name="durationMonths" type="number" min="1" max="36" step="1" value="3"></label>

@@ -1,7 +1,7 @@
 import catalog from '../../catalog/website-checkout-locales.json' with {type:'json'};
 import mobile from '../../catalog/website-mobile-locales.json' with {type:'json'};
 import adventurerText from '../../catalog/website-adventurer-locales.json' with {type:'json'};
-import {ADVENTURER_NAME} from '../domain/website-offers.js';
+import {ADVENTURER_NAME,websiteLearningLanguages} from '../domain/website-offers.js';
 import {emailCopy, emailLocale} from './copy.js';
 import {webCopy} from './web-copy.js';
 import {pdfCopy, freePdfLinks} from './pdf-copy.js';
@@ -36,7 +36,7 @@ export function renderConfirmation(input:Confirmation,channel:'email'|'web'='ema
  const description=offer==='adventurer'?adventurerText[locale]:isMobile?m[offer==='mobile_monthly'?2:3]!:p[`${offer as 'single'|'polyglot'|'premium'}Description`];
  const amount=new Intl.NumberFormat(locale,{style:'currency',currency:input.currency.toUpperCase()}).format(stripeMajorValue(input.currency,input.amount));
  const paragraphs=[c[1],product,description,...(input.omitAmount?[]:[`${c[2]}: ${amount}`]),`${c[3]}: ${input.reference}`];
- if(learningLanguage){const index=['french','spanish','german','italian','portuguese','korean','japanese','mandarin','english'].indexOf(learningLanguage);paragraphs.push(`${p.language}: ${p.languages[index]}`);}
+ if(learningLanguage){const index=websiteLearningLanguages.indexOf(learningLanguage);paragraphs.push(`${p.language}: ${p.languages[index]}`);}
  if(isMobile)paragraphs.push(`${m[4]}: ${mobilePlatform==='ios'?'iOS':'Android'}`);
  const account=`https://wonderlang.app/account/?lang=${encodeURIComponent(locale)}`;
  const parts=paragraphs.map(v=>`<p>${escape(v)}</p>`);

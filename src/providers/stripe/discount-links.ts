@@ -9,7 +9,7 @@ import { recordAdminAudit, type AdminActor } from "../../admin/audit.js";
 import { websiteStripeClient, websiteStripeConfiguration, websitePriceId } from "./website-config.js";
 import type { WebsiteSessionRequest } from "./website-session.js";
 import { WebsiteCatalogService } from "../../catalog/website-service.js";
-import { ADVENTURER_NAME } from "../../domain/website-offers.js";
+import { ADVENTURER_NAME, websiteLearningLanguages } from "../../domain/website-offers.js";
 
 export const discountOffers = { single: "Single language · PC/Mac", polyglot: "Polyglot · PC/Mac", adventurer: ADVENTURER_NAME, premium: "Premium Lifetime Pass", mobile_monthly: "Mobile Monthly", mobile_permanent: "Mobile Permanent" };
 const offerSchema=z.enum(["single", "polyglot", "adventurer", "premium", "mobile_monthly", "mobile_permanent"]);
@@ -24,7 +24,7 @@ export const discountLinkSchema = z.object({
   percentOffByOffer: z.object({single:percentSchema,polyglot:percentSchema,adventurer:percentSchema,premium:percentSchema,mobile_monthly:percentSchema,mobile_permanent:percentSchema}).partial().strict().optional(),
   locale: z.string().refine(s => Object.hasOwn(locales,s)), currency: z.string().refine(s => Object.hasOwn(prices,s)),
   delivery: z.enum(["steam", "direct"]).optional(),
-  learningLanguage: z.enum(["french","spanish","german","italian","portuguese","korean","japanese","mandarin","english"]).optional(),
+  learningLanguage: z.enum(websiteLearningLanguages).optional(),
   mobilePlatform: z.enum(["android", "ios"]).optional(),
   duration: z.enum(["once", "forever", "repeating"]).default("once"), durationMonths: z.number().int().min(1).max(36).optional(),
   expiresAt: z.string().datetime().nullable().default(null)

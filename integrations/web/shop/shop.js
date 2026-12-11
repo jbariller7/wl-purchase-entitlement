@@ -8,7 +8,7 @@ import mobile from '../../../catalog/website-mobile-locales.json';
 import discountText from '../../../catalog/website-discount-locales.json';
 import adventurerText from '../../../catalog/website-adventurer-locales.json';
 import adventurerStatus from '../../../catalog/website-adventurer-status.json';
-import {ADVENTURER_NAME} from '../../../src/domain/website-offers.ts';
+import {ADVENTURER_NAME,websiteLearningLanguages} from '../../../src/domain/website-offers.ts';
 import {metaAttribution,browserMetaAttribution,addAttribution,marketingAllowed} from './checkout-attribution.js';
 import {ensureShopMetaContext} from './shop-meta-context.js';
 import {REGIONAL_PRICES,stripeMinorAmount,currencyFractionDigits} from '../../../src/domain/regional-pricing.ts';
@@ -131,7 +131,7 @@ function render(){
  if(campaign&&isMonthly){const terms=document.createElement('p');terms.textContent=discountText[lang][campaign.duration==='once'?1:campaign.duration==='forever'?2:3].replace('{MONTHS}',String(campaign.durationMonths));card.append(terms);}
  function update(){const params=new URLSearchParams({offer,lang,currency,...options});if(/^[a-f0-9]{64}$/.test(query.get('experimentToken')||''))params.set('experimentToken',query.get('experimentToken'));if(campaign)params.set('campaign',campaign.id);addAttribution(params,metaContext);for(const key of ['ttclid','gclid','gbraid','wbraid']){const value=query.get(key);if(value&&value.length<=255)params.set(key,value)}buy.href='/shop/checkout/?'+params}
  function choice(key,label,values){const wrapper=document.createElement('label'),text=document.createElement('span'),select=document.createElement('select');text.textContent=label;for(const [value,name]of values)select.add(new Option(name,value));if(campaign?.[key])options[key]=campaign[key];if(options[key])select.value=options[key];select.disabled=Boolean(campaign?.[key]);options[key]=select.value;select.onchange=()=>{options[key]=select.value;update()};wrapper.append(text,select);card.append(wrapper)}
- if(offer==='single')choice('learningLanguage',l.language,['french','spanish','german','italian','portuguese','korean','japanese','mandarin','english'].map((x,i)=>[x,l.languages[i]]));
+ if(offer==='single')choice('learningLanguage',l.language,websiteLearningLanguages.map((x,i)=>[x,l.languages[i]]));
  if(!isMobile)choice('delivery',l.delivery,[['steam',l.steam],['direct',l.direct]]);
  if(isMobile)choice('mobilePlatform',mobile[lang][4],[['android','Android']]);
  if(isMonthly){const trial=document.createElement('p');trial.textContent=mobile[lang][7];card.append(trial)}

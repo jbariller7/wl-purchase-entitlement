@@ -9,7 +9,7 @@ import { websiteStripeClient as stripeClient, websiteStripeConfiguration, websit
 import { HttpError, requireVerifiedEmail } from "../../http/auth.js";
 import type { EntitlementStore } from "../../infrastructure/entitlement-store.js";
 import type { LedgerGrant, LegacyOrder } from "../../domain/model.js";
-import { SHEET_TAB_BY_PRODUCT, routePremiumDesktopAccess } from "../../legacy/catalog.js";
+import { SHEET_TAB_BY_PRODUCT, routePremiumDesktopAccess, singleLanguageProductCode } from "../../legacy/catalog.js";
 import {websiteDelivery} from '../../legacy/website-delivery.js';
 import { websiteSessionSchema, websiteSessionParams, websiteAttribution, assertWebsitePrice, type WebsiteSessionRequest } from "./website-session.js";
 import { DiscountLinks, assertDiscountAvailable, applyDiscountToSession, discountForOffer } from "./discount-links.js";
@@ -196,8 +196,7 @@ export function websiteDesktopRoute(r:WebsiteSessionRequest){
   if(r.offer.startsWith('mobile_'))return undefined;
   if(!r.delivery)throw new Error('Missing desktop delivery.');
   if(r.offer!=='single'||r.delivery==='direct')return routePremiumDesktopAccess(r.delivery);
-  const names:Record<string,string>={french:'French',spanish:'Spanish',german:'German',italian:'Italian',portuguese:'Portuguese',korean:'Korean',japanese:'Japanese',mandarin:'Mandarin',english:'English'};
-  const productCode=names[r.learningLanguage??''];if(!productCode)throw new Error('Unknown learning language.');
+  const productCode=singleLanguageProductCode(r.learningLanguage??'');if(!productCode)throw new Error('Unknown learning language.');
   return {productCode,playMode:'STEAM' as const,sheetTab:SHEET_TAB_BY_PRODUCT[productCode]!,quantity:1};
 }
 export async function recordWebsitePayment(store:EntitlementStore,session:Stripe.Checkout.Session,event:Stripe.Event){

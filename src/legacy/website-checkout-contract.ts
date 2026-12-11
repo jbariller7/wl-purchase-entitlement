@@ -1,3 +1,5 @@
+import { websiteLearningLanguages } from "../domain/website-offers.js";
+
 /** Stable machine values are independent of translated labels. This contract
  * does not activate payment links or grant entitlements by email/URL alone. */
 export type WebsiteOffer = "single" | "polyglot" | "premium";
@@ -13,7 +15,7 @@ export const WEBSITE_BASE_LANGUAGE_LOCALES: Readonly<Record<string, string>> = {
   NL: "nl", ZH: "zh-CN", ZH_trad: "zh-TW", ZH_hir: "zh-CN", ID: "id",
   AR: "ar", AR_hir: "ar", PL: "pl", UK: "uk", RU: "ru", SV: "sv", HY: "hy"
 };
-const learningLanguages = new Set(["french", "spanish", "german", "italian", "portuguese", "korean", "japanese", "mandarin", "english"]);
+const learningLanguages = new Set<string>(websiteLearningLanguages);
 export function parseRegisteredWebsiteCheckout(input: {
   paymentLinkId: string;
   priceId: string;

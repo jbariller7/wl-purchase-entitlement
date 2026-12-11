@@ -35,8 +35,14 @@ const LANGUAGE_TO_PRODUCT: Record<string, string> = {
   japanese: "Japanese",
   mandarin: "Mandarin",
   chinese: "Mandarin",
-  english: "English"
+  english: "English",
+  arabic: "Arabic",
+  russian: "Russian"
 };
+
+export function singleLanguageProductCode(language: string): string | undefined {
+  return Object.hasOwn(LANGUAGE_TO_PRODUCT, language) ? LANGUAGE_TO_PRODUCT[language] : undefined;
+}
 
 export const SHEET_TAB_BY_PRODUCT: Record<string, string> = {
   French: "French Steam",
@@ -48,6 +54,8 @@ export const SHEET_TAB_BY_PRODUCT: Record<string, string> = {
   Japanese: "Japanese Steam",
   Mandarin: "Mandarin Steam",
   English: "English Steam",
+  Arabic: "Arabic Steam",
+  Russian: "Russian Steam",
   POLY_STEAM: "Polyglot Steam",
   POLY_ITCH: "Polyglot Itch"
 };

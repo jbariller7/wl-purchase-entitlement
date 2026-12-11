@@ -6,6 +6,7 @@ import mobileText from "../../../catalog/website-mobile-locales.json" with { typ
 import adventurerText from "../../../catalog/website-adventurer-locales.json" with { type: "json" };
 import { stripeMinorAmount } from "../../domain/regional-pricing.js";
 import { REGIONAL_PRICES } from "../../domain/regional-pricing.js";
+import { websiteLearningLanguages } from "../../domain/website-offers.js";
 
 export const websiteSessionSchema = z.object({
   offer: z.enum(["single", "polyglot", "adventurer", "premium", "mobile_monthly", "mobile_permanent"]),
@@ -23,7 +24,7 @@ export const websiteSessionSchema = z.object({
     ttp: z.string().max(255).optional()
   }).strict().optional(),
   delivery: z.enum(["steam", "direct"]).optional(),
-  learningLanguage: z.enum(["french","spanish","german","italian","portuguese","korean","japanese","mandarin","english"]).optional(),
+  learningLanguage: z.enum(websiteLearningLanguages).optional(),
   mobilePlatform: z.enum(["android", "ios", "later"]).optional()
 }).strict().superRefine((r,ctx)=>{
   const issue=(message:string)=>ctx.addIssue({code:"custom",message});
@@ -39,7 +40,6 @@ export type WebsiteSessionRequest = z.infer<typeof websiteSessionSchema>;
 export function websiteAttribution(request: WebsiteSessionRequest): Record<string,string> {
   return Object.fromEntries(Object.entries(request.attribution??{}).filter((entry): entry is [string,string] => typeof entry[1]==='string' && entry[1].length>0));
 }
-const languageValues=["french","spanish","german","italian","portuguese","korean","japanese","mandarin","english"];
 export function websiteSessionParams(request: WebsiteSessionRequest, priceId: string, origin: string): Stripe.Checkout.SessionCreateParams {
   const l=locales[request.locale as keyof typeof locales];
   if (!l || !/^price_/.test(priceId)) throw new Error("Invalid website checkout configuration.");
@@ -55,7 +55,7 @@ export function websiteSessionParams(request: WebsiteSessionRequest, priceId: st
   // Render the same allowlisted selections carried in metadata; no extra questions.
   const selections:string[]=[];
   if(request.delivery)selections.push(`${l.delivery}: ${l[request.delivery]}`);
-  if(request.offer==="single" && request.learningLanguage)selections.push(`${l.language}: ${l.languages[languageValues.indexOf(request.learningLanguage)]}`);
+  if(request.offer==="single" && request.learningLanguage)selections.push(`${l.language}: ${l.languages[websiteLearningLanguages.indexOf(request.learningLanguage)]}`);
   if(request.offer.startsWith("mobile_")){
     const platform=request.mobilePlatform??"later";
     selections.push(`${m[4]}: ${platform==="ios"?"iOS":"Android"}`);

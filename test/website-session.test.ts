@@ -7,6 +7,12 @@ const checkoutMessage=(result:ReturnType<typeof websiteSessionParams>)=>{
 };
 const common={locale:'en',currency:'USD',requestId:'550e8400-e29b-41d4-a716-446655440000'};
 describe('guest website selections',()=>{
+ it.each([['arabic','Arabe'],['russian','Russe']])('shows and preserves %s in single-language Stripe Checkout', (learningLanguage, name) => {
+  const request=websiteSessionSchema.parse({...common,locale:'fr',offer:'single',learningLanguage,delivery:'steam'});
+  const params=websiteSessionParams(request,'price_approved','https://wonderlang.app');
+  expect(params.metadata?.wl_learning_language).toBe(learningLanguage);
+  expect(checkoutMessage(params)).toContain(name);
+ });
  it('displays the selected options in French without extra checkout fields',()=>{
   const params=(options:object)=>websiteSessionParams(websiteSessionSchema.parse({...common,locale:'fr',...options}),'price_approved','https://example.com');
   const premium=params({offer:'premium',delivery:'steam',mobilePlatform:'android'});

@@ -10,3 +10,8 @@ export const websiteOfferProducts = {
 } as const satisfies Record<string, Product>;
 
 export const ADVENTURER_NAME = "Multiplatform Adventurer";
+
+// Keep this order aligned with the language labels in website-checkout-locales.json.
+export const websiteLearningLanguages = [
+  "french", "spanish", "german", "italian", "portuguese", "korean", "japanese", "mandarin", "english", "arabic", "russian",
+] as const;
