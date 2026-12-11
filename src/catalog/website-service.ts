@@ -64,7 +64,7 @@ export class WebsiteCatalogService {
   const adventurerPriceId = typeof adventurer?.stripePriceId === 'string' && /^price_/.test(adventurer.stripePriceId) ? adventurer.stripePriceId as string : null;
   const adventurerPrices = adventurerRegionalPrices(Object.fromEntries(Object.entries(prices).map(([code, values])=>[code,values[1]!])));
   return {revision:Number(stored?.revision??0),prices,priceIds,adventurerPrices,adventurerPriceId,
-   adventurerAvailable: Boolean(adventurerPriceId && process.env.WEBSITE_ADVENTURER_ENABLED === 'true')};
+   adventurerAvailable: Boolean(adventurerPriceId && process.env.WEBSITE_ADVENTURER_ENABLED !== 'false')};
  }
  async status(){
   const c=await this.get();

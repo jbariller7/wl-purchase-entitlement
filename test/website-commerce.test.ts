@@ -101,6 +101,25 @@ describe('website checkout runtime',()=>{
   const quote=docs.get(`websiteCheckoutRequests/${request.requestId}`);
   expect(quote.claimHash).not.toBe(secret);expect(quote.sessionId).toBe('cs_live_new');
  });
+ it('opens Multiplatform checkout with a configured price unless explicitly disabled',async()=>{
+  const {store,docs}=database();
+  const selection={...request,offer:'adventurer' as const,mobilePlatform:undefined};
+  vi.stubEnv('WEBSITE_ADVENTURER_ENABLED',undefined);
+  try{
+   await expect(startWebsiteCheckout(store,selection,secret)).rejects.toThrow('not available');
+   docs.set('configuration/websiteCatalog',{offers:{adventurer:{stripePriceId:'price_adventurer'}}});
+   vi.stubEnv('WEBSITE_ADVENTURER_ENABLED','false');
+   await expect(startWebsiteCheckout(store,selection,secret)).rejects.toThrow('not available');
+   expect(api.prices.retrieve).not.toHaveBeenCalled();
+   vi.stubEnv('WEBSITE_ADVENTURER_ENABLED',undefined);
+   api.prices.retrieve.mockResolvedValueOnce({active:true,livemode:true,type:'one_time',currency_options:{eur:{tax_behavior:'inclusive',unit_amount:3990}}});
+   await expect(startWebsiteCheckout(store,selection,secret)).resolves.toMatchObject({sessionId:'cs_live_new'});
+   expect(api.checkout.sessions.create).toHaveBeenCalledWith(expect.objectContaining({
+    line_items:[{price:'price_adventurer',quantity:1}],
+    metadata:expect.objectContaining({wl_website_offer:'adventurer',wl_desktop_delivery:'steam'})
+   }),expect.anything());
+  }finally{vi.unstubAllEnvs();}
+ });
  it('does not create a second checkout when the first was already paid',async()=>{
   const {store}=database();await startWebsiteCheckout(store,request,secret);
   api.checkout.sessions.retrieve.mockResolvedValue({id:'cs_live_new',status:'complete'});

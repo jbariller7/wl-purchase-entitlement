@@ -27,7 +27,7 @@ describe('guest website selections',()=>{
  });
  it('includes applicable options across every locale within Stripe text limits',()=>{
   for(const [locale,l] of Object.entries(locales)){
-   for(const offer of ['single','polyglot','premium','mobile_monthly','mobile_permanent']){
+   for(const offer of ['single','polyglot','adventurer','premium','mobile_monthly','mobile_permanent']){
     const mobile=offer.startsWith('mobile_');
     const input=websiteSessionSchema.parse({...common,locale,offer,...(!mobile?{delivery:'direct'}:{}),...(offer==='single'?{learningLanguage:'mandarin'}:{}),...((mobile||offer==='premium')?{mobilePlatform:mobile?'ios':'later'}:{})});
     const result=websiteSessionParams(input,'price_approved','https://example.com');
