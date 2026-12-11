@@ -47,6 +47,7 @@ export function projectEntitlements(
   const mobilePlatforms = new Set<MobilePlatform>();
   const permanentMobilePlatforms = new Set<MobilePlatform>();
   let hasPremiumLifetime = false;
+  let hasMultiplatformAdventurer = false;
   let hasPermanent = false;
   let hasSubscription = false;
   let hasLegacy = false;
@@ -59,10 +60,13 @@ export function projectEntitlements(
     if (!capability.fullGame && !capability.chapter && !capability.pcMacAccess) continue;
     sourceGrantIds.push(grant.id);
     if (capability.chapter) chapters.add(capability.chapter);
-    if (grant.product === "premium_lifetime_pass" || grant.product === "mobile_full_lifetime") {
-      hasPremiumLifetime = true;
-      // Premium includes both platforms, including existing grants that once
-      // recorded a first platform or an unresolved 'choose later' selection.
+    if (["premium_lifetime_pass", "mobile_full_lifetime", "multiplatform_adventurer"].includes(grant.product)) {
+      if (grant.product === "multiplatform_adventurer") {
+        hasPermanent = true;
+        hasMultiplatformAdventurer = true;
+      } else {
+        hasPremiumLifetime = true;
+      }
       mobilePlatforms.add("android");
       mobilePlatforms.add("ios");
       permanentMobilePlatforms.add("android");
@@ -126,6 +130,7 @@ export function projectEntitlements(
     pcMacAccess,
     futureContent,
     premiumLifetime: hasPremiumLifetime,
+    ...(hasMultiplatformAdventurer ? { multiplatformAdventurer: true } : {}),
     secondMobilePlatformEligible,
     chapters: [...chapters].sort((a, b) => a - b),
     accessKind,

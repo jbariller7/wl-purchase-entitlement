@@ -1,5 +1,6 @@
 import prices from '../../../catalog/website-prices.json';
-import {REGIONAL_PRICES,stripeMinorAmount,currencyFractionDigits} from '../../../src/domain/regional-pricing.ts';
+import {ADVENTURER_NAME} from '../../../src/domain/website-offers.ts';
+import {REGIONAL_PRICES,adventurerRegionalPrices,stripeMinorAmount,currencyFractionDigits} from '../../../src/domain/regional-pricing.ts';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let currentData;
 const linkOffers=link=>link.offers||[link.offer];
@@ -13,7 +14,7 @@ function localDateTime(iso){
 const languageNames={en:'English',fr:'Français',de:'Deutsch',es:'Español','es-MX':'Español (Latinoamérica)','pt-BR':'Português (Brasil)','pt-PT':'Português (Portugal)',it:'Italiano',nl:'Nederlands',sv:'Svenska',pl:'Polski',uk:'Українська',ru:'Русский',id:'Bahasa Indonesia',ko:'한국어',ja:'日本語','zh-CN':'简体中文','zh-TW':'繁體中文',ar:'العربية',hy:'Հայերեն'};
 const demoLinks=[];const saleSelections={};
 export function demoDiscountLinks(path,options={}){
- const data={links:demoLinks,saleSelections,offers:{single:'Single language · PC/Mac',polyglot:'Polyglot · PC/Mac',premium:'Premium Lifetime Pass',mobile_monthly:'Mobile Monthly',mobile_permanent:'Mobile Permanent'},locales:Object.keys(languageNames),currencies:Object.keys(prices)};
+ const data={links:demoLinks,saleSelections,offers:{single:'Single language · PC/Mac',polyglot:'Polyglot · PC/Mac',premium:'Premium Lifetime Pass',adventurer:ADVENTURER_NAME,mobile_monthly:'Mobile Monthly',mobile_permanent:'Mobile Permanent'},locales:Object.keys(languageNames),currencies:Object.keys(prices),adventurerPrices:adventurerRegionalPrices(Object.fromEntries(Object.entries(prices).map(([code,amounts])=>[code,amounts[1]])))};
  if((options.method||'GET')==='GET')return data;
  if(path.endsWith('/edit-website-sale')){
   const {sale,expectedUpdatedAt}=options.body;
@@ -34,6 +35,7 @@ export function demoDiscountLinks(path,options={}){
 export function renderDiscountLinks(data,salesMode=false){
  data={...data,salesMode,links:data.links.filter(link=>(link.channel||'newsletter')===(salesMode?'website':'newsletter'))};
  currentData=data;
+ const disabledOffer=offer=>offer==='adventurer' && data.adventurerConfigured===false;
  const expiryField='<label>End date and time (your local time, optional)<input name="expiresAt" type="datetime-local"></label>';
  const rows=data.links.map(link=>{
   const expired=link.expiresAt&&Date.parse(link.expiresAt)<=Date.now();
@@ -47,8 +49,9 @@ export function renderDiscountLinks(data,salesMode=false){
  <label>Campaign name (shown to buyers)<input name="name" required maxlength="40" placeholder="${salesMode?'Autumn sale':'Autumn newsletter'}"></label>
  ${salesMode?expiryField:''}
  ${salesMode?'<details id="sale-edit-options" hidden><summary>Products and checkout settings</summary></details><div id="sale-form-options">':''}
- ${salesMode?`<fieldset class="sale-product-picker"><legend>Products (select one or more)</legend>${Object.entries(data.offers).map(([offer,name],i)=>`<div class="sale-product-discount"><label><input type="checkbox" name="offers" value="${esc(offer)}" ${i===0?'checked':''}> ${esc(name)}</label><label>Discount (%)<input name="percentOff_${esc(offer)}" type="number" min="1" max="100" step="1" value="20" required aria-label="Discount percentage for ${esc(name)}" ${i===0?'':'disabled'}></label></div>`).join('')}<button class="text-button" type="button" id="sale-select-all">Select all products</button></fieldset>`:`<label>Product<select name="offer">${options(data.offers)}</select></label>`}
+ ${salesMode?`<fieldset class="sale-product-picker"><legend>Products (select one or more)</legend>${Object.entries(data.offers).map(([offer,name],i)=>`<div class="sale-product-discount"><label><input type="checkbox" name="offers" value="${esc(offer)}" ${i===0?'checked':''} ${disabledOffer(offer)?'disabled':''}> ${esc(name)}${disabledOffer(offer)?' (Stripe setup required)':''}</label><label>Discount (%)<input name="percentOff_${esc(offer)}" type="number" min="1" max="100" step="1" value="20" required aria-label="Discount percentage for ${esc(name)}" ${i===0?'':'disabled'}></label></div>`).join('')}<button class="text-button" type="button" id="sale-select-all">Select all products</button></fieldset>`:`<label>Product<select name="offer">${options(Object.fromEntries(Object.entries(data.offers).filter(([offer])=>!disabledOffer(offer))))}</select></label>`}
  ${salesMode?'':'<label>Discount (%)<input name="percentOff" type="number" min="1" max="100" step="1" value="20" required></label>'}
+ ${data.adventurerAvailable===false?'<p class="panel-copy">Adventurer discounts apply once Adventurer checkout opens.</p>':''}
  <label>Default checkout language<select name="locale">${options(Object.fromEntries(data.locales.map(l=>[l,languageNames[l]||l])))}</select></label>
  <label>Default currency (buyers can change it)<select name="currency">${options(Object.fromEntries(data.currencies.map(c=>[c,c])))}</select></label>
  <label data-discount-desktop>Delivery<select name="delivery"><option value="">Buyer chooses</option><option value="steam">Steam key</option><option value="direct">Direct download</option></select></label>
@@ -91,9 +94,9 @@ export function bindDiscountLinks({api,toast,reload}){
   for(const [selector,visible]of [['[data-discount-desktop]',desktop],['[data-discount-single]',offers.includes('single')],['[data-discount-mobile]',mobile],['[data-discount-monthly]',monthly],['[data-discount-months]',monthly&&form.elements.duration.value==='repeating']]){const node=form.querySelector(selector);node.hidden=!visible;node.style.display=visible?"":"none";node.querySelectorAll('input,select').forEach(input=>input.disabled=!visible);}
   if(currentData.salesMode)form.querySelectorAll('[name=offers]').forEach(input=>{form.elements['percentOff_'+input.value].disabled=!input.checked;});
   const format=(minor,c)=>new Intl.NumberFormat(undefined,{style:'currency',currency:c}).format(minor/10**currencyFractionDigits(c));
-  document.getElementById('discount-price-preview').innerHTML=`<table><thead><tr><th>Product</th><th>Currency</th><th>Normal</th><th>Discounted</th></tr></thead><tbody>${offers.flatMap(offer=>currentData.currencies.map(c=>{const percent=selectedPercent(offer);const amount=offer==='mobile_monthly'?REGIONAL_PRICES.monthly[c]:prices[c][offer==='single'?0:offer==='premium'?2:1];const minor=stripeMinorAmount(c,amount);return `<tr><td>${esc(currentData.offers[offer])}</td><td>${c}</td><td>${format(minor,c)}</td><td>${format(Math.max(0,minor-Math.round(minor*percent/100)),c)}</td></tr>`;})).join('')}</tbody></table><p>Indicative totals; Stripe determines final rounding. Very large non-zero discounts are subject to Stripe’s minimum charge amounts. Subscription duration is shown above.</p>`;
+  document.getElementById('discount-price-preview').innerHTML=`<table><thead><tr><th>Product</th><th>Currency</th><th>Normal</th><th>Discounted</th></tr></thead><tbody>${offers.flatMap(offer=>currentData.currencies.map(c=>{const percent=selectedPercent(offer);const amount=offer==='adventurer'?currentData.adventurerPrices[c]:offer==='mobile_monthly'?REGIONAL_PRICES.monthly[c]:(offer==='mobile_permanent'?prices:currentData.prices||prices)[c][offer==='single'?0:offer==='premium'?2:1];const minor=stripeMinorAmount(c,amount);return `<tr><td>${esc(currentData.offers[offer])}</td><td>${c}</td><td>${format(minor,c)}</td><td>${format(Math.max(0,minor-Math.round(minor*percent/100)),c)}</td></tr>`;})).join('')}</tbody></table><p>Indicative totals; Stripe determines final rounding. Very large non-zero discounts are subject to Stripe’s minimum charge amounts. Subscription duration is shown above.</p>`;
  }
- form.querySelector('#sale-select-all')?.addEventListener('click',()=>{form.querySelectorAll('[name=offers]').forEach(input=>input.checked=true);requestId=crypto.randomUUID();update()});
+ form.querySelector('#sale-select-all')?.addEventListener('click',()=>{form.querySelectorAll('[name=offers]:enabled').forEach(input=>input.checked=true);requestId=crypto.randomUUID();update()});
  form.addEventListener('input',update);form.addEventListener('change',()=>{requestId=crypto.randomUUID();update()});update();
  function showForm(link=null,button=null){
   form.reset();

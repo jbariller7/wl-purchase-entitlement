@@ -7,10 +7,11 @@ import { EntitlementStore } from "../infrastructure/entitlement-store.js";
 import { projectEntitlements } from "../domain/entitlement-projector.js";
 import { PRODUCT_CAPABILITIES } from "../domain/catalog.js";
 import type { EffectiveEntitlements, LedgerGrant, Product } from "../domain/model.js";
+import { websiteOfferProducts } from "../domain/website-offers.js";
 
 export const directoryQuery = z.object({
   source: z.enum(["registered", "pending", "purchases"]).default("registered"),
-  access: z.enum(["all", "premium_lifetime", "permanent", "subscription", "legacy", "desktop", "none"]).default("all"),
+  access: z.enum(["all", "premium_lifetime", "adventurer", "permanent", "subscription", "legacy", "desktop", "none"]).default("all"),
   cloud: z.enum(["all", "yes", "no"]).default("all"),
   platform: z.enum(["all", "android", "ios", "desktop"]).default("all"),
   status: z.enum(["all", "enabled", "disabled"]).default("all"),
@@ -21,13 +22,14 @@ type Filters = z.infer<typeof directoryQuery>;
 export function matchesDirectory(row: { email: string | null; emails?: string[]; uid: string | null; name?: string | null; disabled: boolean; entitlements: EffectiveEntitlements }, f: Filters) {
   const e = row.entitlements;
   return (!f.q || `${row.email || ""} ${(row.emails || []).join(" ")} ${row.uid || ""} ${row.name || ""}`.toLowerCase().includes(f.q.toLowerCase())) &&
-    (f.access === "all" || e.accessKind === f.access) &&
+    (f.access === "all" || (f.access === "adventurer" ? e.multiplatformAdventurer === true : e.accessKind === f.access)) &&
     (f.cloud === "all" || e.cloudSave === (f.cloud === "yes")) &&
     (f.platform === "all" || (f.platform === "desktop" ? e.pcMacAccess : e.mobilePlatforms.includes(f.platform))) &&
     (f.status === "all" || row.disabled === (f.status === "disabled"));
 }
 function summary(e: EffectiveEntitlements) {
-  return { accessKind: e.accessKind, cloudSave: e.cloudSave, mobilePlatforms: e.mobilePlatforms, pcMacAccess: e.pcMacAccess, subscriptionState: e.subscriptionState };
+  return { accessKind: e.accessKind, cloudSave: e.cloudSave, mobilePlatforms: e.mobilePlatforms, pcMacAccess: e.pcMacAccess, subscriptionState: e.subscriptionState,
+    ...(e.multiplatformAdventurer ? {multiplatformAdventurer:true} : {}) };
 }
 export async function accountDirectory(db: Firestore, auth: Auth, f: Filters, now = new Date()) {
   const store = new EntitlementStore(db);
@@ -63,7 +65,7 @@ export async function accountDirectory(db: Firestore, auth: Auth, f: Filters, no
     const docs = page.docs.slice(0, 100);
     scanned = docs.length;
     nextCursor = page.docs.length > 100 ? docs.at(-1)!.id : null;
-    const products: Record<string, Product> = { premium: "premium_lifetime_pass", mobile_permanent: "mobile_polyglot_permanent", mobile_monthly: "mobile_full_monthly", single: "desktop_language", polyglot: "desktop_polyglot" };
+    const products: Record<string, Product> = websiteOfferProducts;
     for (let i = 0; i < docs.length; i += 10) {
       const batch = await Promise.all(docs.slice(i, i + 10).map(async doc => {
       const data = doc.data();
@@ -74,7 +76,7 @@ export async function accountDirectory(db: Firestore, auth: Auth, f: Filters, no
       const grants: LedgerGrant[] = uid ? await store.grantsForUid(uid) : [{ id: "pending-purchase", uid: "pending", provider: "stripe", providerTransactionId: doc.id, product, state: "active", startsAt: new Date(data.sourceEventCreated * 1000).toISOString(), metadata: { mobilePlatform: data.request.mobilePlatform || null } }];
       const entitlements = projectEntitlements(uid || "pending", grants, now, 0);
       // Purchase filters describe this order, not unrelated account grants.
-      entitlements.pcMacAccess = ["single", "polyglot", "premium"].includes(data.request.offer);
+      entitlements.pcMacAccess = Boolean(PRODUCT_CAPABILITIES[product].pcMacAccess);
       const row = { uid, email: typeof data.buyerEmail === "string" ? data.buyerEmail : null, name: account?.displayName || null, disabled: account?.disabled || false, entitlements };
       return matchesDirectory(row, f) ? { ...row, entitlements: summary(entitlements), emailVerified: account?.emailVerified || false, createdAt: data.createdAt || null, lastSignInAt: account?.metadata.lastSignInTime || null, purchase: { sessionId: doc.id, offer: data.request.offer, productLabel: PURCHASE_LABELS[data.request.offer], delivery: data.request.delivery || null, claimed: Boolean(uid) } } : null;
       }));

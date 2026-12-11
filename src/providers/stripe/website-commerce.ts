@@ -1,5 +1,6 @@
 import { isGrantEffective } from "../../domain/entitlement-projector.js";
-import {WebsiteCatalogService} from '../../catalog/website-service.js';
+import {WebsiteCatalogService, type DesktopKind} from '../../catalog/website-service.js';
+import {websiteOfferProducts} from '../../domain/website-offers.js';
 import { createHash } from "node:crypto";
 import { validEnrollment,recordExperiment } from '../../analytics/website-experiments.js';
 import type Stripe from "stripe";
@@ -79,7 +80,7 @@ export async function ownedWebsitePurchases(db: FirebaseFirestore.Firestore, uid
     }
     return {
       sessionId: id, offer, learningLanguage, delivery, keys, deliveryStatus, state: grant?.state ?? "pending",
-      mobilePlatform: offer === "premium" ? "all" : grant?.metadata?.primaryMobilePlatform ?? entry.mobilePlatform ?? "later",
+      mobilePlatform: offer === "premium" || offer === "adventurer" ? "all" : grant?.metadata?.primaryMobilePlatform ?? entry.mobilePlatform ?? "later",
       mobileSelectionPending: false, subscriptionId: grant?.providerSubscriptionId ?? null
     };
   }));
@@ -133,14 +134,16 @@ export async function startWebsiteCheckout(store:EntitlementStore,request:Websit
   if(request.offer.startsWith('mobile_') && request.mobilePlatform==='ios')throw new HttpError(410,'This mobile platform is not available for purchase yet.');
   if(!/^[A-Za-z0-9_-]{43}$/.test(claimSecret))throw new HttpError(400,'Invalid purchase recovery secret.');
   const liveCatalog=request.offer.startsWith('mobile_')?null:await new WebsiteCatalogService(store.firestore()).get();
-  const priceId=request.offer.startsWith('mobile_')?websitePriceId(request.offer):liveCatalog!.priceIds[request.offer as 'single'|'polyglot'|'premium'];
+  if(request.offer==='adventurer' && !liveCatalog?.adventurerAvailable)throw new HttpError(410,'Multiplatform Adventurer is not available for purchase yet.');
+  const priceId=request.offer==='adventurer'?liveCatalog!.adventurerPriceId:
+    request.offer==='mobile_monthly'||request.offer==='mobile_permanent'?websitePriceId(request.offer):liveCatalog!.priceIds[request.offer as DesktopKind];
   if(!priceId)throw new HttpError(503,'This website offer is not configured.');
   const stripe=stripeClient(),origin=websiteStripeConfiguration().origin;
   const campaigns=request.campaignId?new DiscountLinks(store.firestore(),stripe,origin):null;
   const campaign=campaigns?discountForOffer(await campaigns.get(request.campaignId!),request.offer):null;
   if(campaign) {assertDiscountAvailable(campaign,new Date(),request);await campaigns!.assertPublished(campaign);}
   const price=await stripe.prices.retrieve(priceId,{expand:['currency_options']});
-  assertWebsitePrice(price,request,true,liveCatalog?.prices);
+  assertWebsitePrice(price,request,true,liveCatalog?.prices,liveCatalog?.adventurerPrices);
   const enrollment=request.experimentToken?await validEnrollment(store.firestore(),request.experimentToken):null;
   const conversionToken=digest('wonderlang-conversion-v1:'+claimSecret);
   const quote:Quote={request,priceId,claimHash:digest(claimSecret),conversionTokenHash:digest(conversionToken),createdAt:new Date().toISOString(),...(request.experimentToken?{experimentToken:enrollment?.events?.exposure?request.experimentToken:null}:{})};
@@ -248,14 +251,14 @@ export async function claimWebsiteOrder(store:EntitlementStore,user:DecodedIdTok
   if(!transactionId)throw new Error('Purchase transaction is missing.');
   // Reserve the order once. A failed later write can retry only for this same UID.
   await store.firestore().runTransaction(async tx=>{const current=await tx.get(ref);const claimed=current.data()?.claimedByUid;if(claimed&&claimed!==user.uid)throw new HttpError(409,'This purchase is already attached to another account.');tx.update(ref,{claimedByUid:user.uid,claimedAt:new Date().toISOString()});});
-  const product:LedgerGrant['product']=request.offer==='premium'?'premium_lifetime_pass':request.offer==='mobile_monthly'?'mobile_full_monthly':request.offer==='mobile_permanent'?'mobile_polyglot_permanent':request.offer==='single'?'desktop_language':'desktop_polyglot';
+  const product=websiteOfferProducts[request.offer];
   const periodEnd=subscription?Math.max(...subscription.items.data.map(x=>x.current_period_end)):undefined;
   const state:LedgerGrant['state']=subscription&&!['active','trialing'].includes(subscription.status)?'expired':'active';
   const route=websiteDesktopRoute(request);
   // Ordinary mobile purchases retain their platform; Premium includes both.
   const metadata:NonNullable<LedgerGrant['metadata']>={websiteCheckout:true,stripeCheckoutSessionId:session.id,...(route?{productCode:route.productCode}:{}),...(request.learningLanguage?{learningLanguage:request.learningLanguage}:{})};
   if(subscription)Object.assign(metadata,{stripeStatus:subscription.status,cancelAtPeriodEnd:subscription.cancel_at_period_end,...(subscription.trial_end?{trialEndsAt:new Date(subscription.trial_end*1000).toISOString()}: {})});
-  if(request.offer==='premium')metadata.mobileSelectionPending=false;
+  if(request.offer==='premium'||request.offer==='adventurer')metadata.mobileSelectionPending=false;
   else if(request.mobilePlatform&&request.mobilePlatform!=='later')metadata.mobilePlatform=request.mobilePlatform;
   await store.upsertGrant({id:'',uid:user.uid,provider:'stripe',providerTransactionId:transactionId,...(id(session.customer)?{providerCustomerId:id(session.customer)!}:{}),...(subscription?{providerSubscriptionId:subscription.id}:{}),product,state,startsAt:new Date(order.sourceEventCreated*1000).toISOString(),...(periodEnd?{currentPeriodEndsAt:new Date(periodEnd*1000).toISOString(),endsAt:new Date(periodEnd*1000).toISOString()}:{}),metadata}, {id:order.sourceEventId,created:order.sourceEventCreated});
   if(route)await store.firestore().collection('legacyOrders').doc(sessionId).set({firebaseUid:user.uid},{merge:true});

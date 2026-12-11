@@ -627,7 +627,7 @@ class WonderLangAccountManager(
         }
         fullGameEntitled = entitlements.optBoolean("fullGame", false) && androidGranted
         cloudSaveEntitled = entitlements.optBoolean("cloudSave", false) &&
-            entitlements.optBoolean("premiumLifetime", false) && androidGranted
+            hasPermanentCloudPlan(entitlements) && androidGranted
         val verifiedAtWallMs = parseIsoTimestamp(entitlements.optString("computedAt"))
             ?: System.currentTimeMillis()
         entitlementVerifiedAtWallMs = verifiedAtWallMs
@@ -770,8 +770,11 @@ class WonderLangAccountManager(
         else -> 0L
     }
 
+    private fun hasPermanentCloudPlan(entitlements: JSONObject): Boolean =
+        entitlements.optBoolean("premiumLifetime", false) || entitlements.optBoolean("multiplatformAdventurer", false)
+
     private fun offlineCloudSaveLeaseMaximumAge(entitlements: JSONObject): Long = when {
-        entitlements.optBoolean("premiumLifetime", false) -> OFFLINE_PERMANENT_MAX_AGE_MS
+        hasPermanentCloudPlan(entitlements) -> OFFLINE_PERMANENT_MAX_AGE_MS
         hasActiveSubscriptionEntitlement(entitlements) -> OFFLINE_SUBSCRIPTION_MAX_AGE_MS
         else -> 0L
     }
@@ -790,7 +793,7 @@ class WonderLangAccountManager(
         val maximumAgeMs = offlineCloudSaveLeaseMaximumAge(entitlements)
         if (maximumAgeMs <= 0L) return 0L
         var expiry = verifiedAtWallMs + maximumAgeMs
-        if (!entitlements.optBoolean("premiumLifetime", false)) {
+        if (!hasPermanentCloudPlan(entitlements)) {
             subscriptionProviderExpiry(entitlements)?.let { expiry = minOf(expiry, it) }
         }
         return expiry

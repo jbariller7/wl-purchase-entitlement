@@ -58,3 +58,11 @@ export function stripeMajorAmount(currency: string, minorAmount: number): string
 export function stripeMajorValue(currency: string, minorAmount: number): number {
   return Number(stripeMajorAmount(currency, minorAmount));
 }
+
+export function adventurerRegionalPrices(polyglot:Record<string,string>) {
+  return Object.fromEntries(Object.entries(polyglot).map(([code, amount]) => {
+    const increment = code === "KWD" ? 10 : 1;
+    const rounded = Math.round(stripeMinorAmount(code, amount) * 1177 / (1000 * increment)) * increment;
+    return [code, code === "EUR" ? "39.90" : stripeMajorAmount(code, rounded)];
+  }));
+}

@@ -24,6 +24,7 @@ export const PRODUCT_CAPABILITIES: Record<
   apple_sandbox_cloud: { fullGame: false, allLanguages: false, cloudSave: true },
   mobile_full_monthly: { fullGame: true, allLanguages: true, cloudSave: false },
   mobile_polyglot_permanent: { fullGame: true, allLanguages: true, cloudSave: false },
+  multiplatform_adventurer: { fullGame: true, allLanguages: true, cloudSave: true, pcMacAccess: true },
   premium_lifetime_pass: {
     fullGame: true,
     allLanguages: true,

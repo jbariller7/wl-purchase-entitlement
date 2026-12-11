@@ -4,6 +4,7 @@ export type Product =
   | "apple_sandbox_cloud"
   | "mobile_full_monthly"
   | "mobile_polyglot_permanent"
+  | "multiplatform_adventurer"
   | "premium_lifetime_pass"
   // Deprecated pre-split website lifetime identifier. Existing ledger rows keep
   // their original product while receiving Premium Lifetime Pass capabilities.
@@ -49,6 +50,7 @@ export interface EffectiveEntitlements {
   pcMacAccess: boolean;
   futureContent: boolean;
   premiumLifetime: boolean;
+  multiplatformAdventurer?: boolean;
   secondMobilePlatformEligible: boolean;
   chapters: number[];
   accessKind: "premium_lifetime" | "permanent" | "subscription" | "legacy" | "desktop" | "none";

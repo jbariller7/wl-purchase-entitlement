@@ -9,7 +9,7 @@ function fixture(offer = 'mobile_permanent', owner?: string) {
   const order: any = {buyerEmail: 'buyer@example.com', request: {offer, mobilePlatform: 'android'}, sourceEventId: 'evt_paid', sourceEventCreated: 1790239902, ...(owner ? {claimedByUid: owner} : {})};
   const grants: any[] = [];
   const doc = {id: 'cs_purchase', exists: true, data: () => order};
-  const ref = {get: async () => doc};
+  const ref = {get: async () => doc, set:vi.fn()};
   const where = vi.fn((field, _op, value) => ({limit: () => ({get: async () => ({docs: order[field] === value ? [doc] : []})})}));
   const db = {collection: () => ({where, doc: () => ref}), runTransaction: async (fn: any) => fn({get: () => ref.get(), update: (_ref: any, patch: any) => Object.assign(order, patch)})};
   const upsertGrant = vi.fn(async (grant: any) => {grants.push({...grant, id: 'grant_paid'});});
@@ -21,6 +21,20 @@ beforeEach(() => {
   retrieve.mockResolvedValue({id: 'cs_purchase', payment_status: 'paid', payment_intent: {id: 'pi_paid', latest_charge: {refunded: false, disputed: false}}});
 });
 describe('mobile account refresh claims website purchases', () => {
+  it.each(['steam','direct'])('claims Adventurer with %s delivery, permanent mobile and cloud access, and no future content', async delivery => {
+    const f=fixture('adventurer');
+    f.order.request={offer:'adventurer',delivery};
+    await claimMatchingWebsitePurchases(f.store,user);
+    expect(f.grants[0]).toMatchObject({product:'multiplatform_adventurer',metadata:{
+      productCode:delivery==='steam'?'POLY_STEAM':'POLY_ITCH',
+    }});
+    const now=new Date('2026-09-24T12:00:00Z');
+    expect(projectEntitlements(user.uid,f.grants,now)).toMatchObject({
+      accessKind:'permanent',multiplatformAdventurer:true,pcMacAccess:true,cloudSave:true,
+      fullGame:true,allLanguages:true,premiumLifetime:false,futureContent:false,permanentMobilePlatforms:['android','ios'],
+    });
+    expect(projectEntitlements(user.uid,[{...f.grants[0],state:'refunded'}],now)).toMatchObject({cloudSave:false,fullGame:false,pcMacAccess:false});
+  });
   it('claims a verified email match and unlocks only the purchased platform; refresh does not duplicate it', async () => {
     const f = fixture();
     await claimMatchingWebsitePurchases(f.store, user);

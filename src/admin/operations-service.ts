@@ -26,7 +26,8 @@ import { missingAccountForBuyer, unclaimedWebsitePurchases } from "./purchase-de
 
 const ADMIN_GRANT_PRODUCTS: Product[] = [
   "mobile_polyglot_permanent",
-  "premium_lifetime_pass"
+  "premium_lifetime_pass",
+  "multiplatform_adventurer"
 ];
 const CLEANUP_JOB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CLOUD_PROFILE_ID = /^(?:default|[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;

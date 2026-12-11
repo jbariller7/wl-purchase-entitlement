@@ -2,7 +2,7 @@ import {describe,it,expect,vi} from 'vitest';
 import {WebsiteCatalogService,proposedWebsitePrices,desktopKinds} from '../src/catalog/website-service.js';
 import {assertWebsitePrice} from '../src/providers/stripe/website-session.js';
 import defaults from '../catalog/website-prices.json' with {type:'json'};
-import {stripeMinorAmount} from '../src/domain/regional-pricing.js';
+import {adventurerRegionalPrices,stripeMinorAmount} from '../src/domain/regional-pricing.js';
 
 function fixture(){
  let data:any;
@@ -12,6 +12,19 @@ function fixture(){
  return {service:new WebsiteCatalogService(db,stripe),stripe,getData:()=>data,setData:(v:any)=>{data=v}};
 }
 describe('live website price editor',()=>{
+ it('sets EUR Adventurer to €39.90 and rounds other live Polyglot prices in Stripe units',()=>{
+  expect(adventurerRegionalPrices({USD:'34.99',EUR:'33.90',JPY:'3600',KWD:'5.20'}))
+   .toEqual({USD:'41.18',EUR:'39.90',JPY:'4237',KWD:'6.120'});
+ });
+ it('changes the configured Adventurer price in the same revision as Polyglot',async()=>{
+  const f=fixture();
+  f.setData({revision:2,offers:{adventurer:{stripePriceId:'price_adventurer'}}});
+  f.stripe.prices.create.mockResolvedValueOnce({id:'price_polyglot_update'}).mockResolvedValueOnce({id:'price_adventurer_update'});
+  const updated=await f.service.changePrice({kind:'polyglot',currency:'USD',unitAmount:3499,expectedRevision:2,actorUid:'admin',now:new Date()});
+  expect(updated.adventurer).toMatchObject({stripePriceId:'price_adventurer_update',regionalPrices:{USD:'41.18',EUR:'39.90'}});
+  expect(f.stripe.prices.create.mock.calls[1][0]).toMatchObject({unit_amount:4118,currency_options:{eur:{unit_amount:3990}}});
+  expect(f.getData().offers).toMatchObject({polyglot:{stripePriceId:'price_polyglot_update'},adventurer:{stripePriceId:'price_adventurer_update'}});
+ });
  it('rounds percentages for decimal and zero-decimal currencies without changing other products',()=>{
   const table={USD:['19.99','31.99','59.99'],JPY:['1999','3999','7999']};
   expect(proposedWebsitePrices(table,'single',{percentChange:-10})).toEqual({USD:'17.99',JPY:'1799'});

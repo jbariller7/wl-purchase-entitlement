@@ -17,4 +17,4 @@ export function websiteStripeClient(){
  client??=new Stripe(websiteStripeConfiguration().secret,{apiVersion:'2025-08-27.basil'});
  return client;
 }
-export function websitePriceId(offer:WebsiteSessionRequest['offer']){return prices.prices[offer];}
+export function websitePriceId(offer:Exclude<WebsiteSessionRequest['offer'], "adventurer">){return prices.prices[offer];}

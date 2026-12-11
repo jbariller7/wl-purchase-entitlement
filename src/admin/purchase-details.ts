@@ -5,10 +5,11 @@ import { websiteStripeClient } from '../providers/stripe/website-config.js';
 import { websiteDesktopRoute } from '../providers/stripe/website-commerce.js';
 import { websiteSessionSchema } from '../providers/stripe/website-session.js';
 import { websiteDelivery } from '../legacy/website-delivery.js';
+import { ADVENTURER_NAME } from '../domain/website-offers.js';
 
 export const PURCHASE_LABELS: Record<string, string> = {
   single: 'Single language — PC/Mac', polyglot: 'Polyglot — PC/Mac',
-  premium: 'Premium Lifetime Pass', mobile_permanent: 'Polyglot — Mobile permanent',
+  premium: 'Premium Lifetime Pass', adventurer: ADVENTURER_NAME, mobile_permanent: 'Polyglot — Mobile permanent',
   mobile_monthly: 'Mobile monthly subscription'
 };
 

@@ -8,3 +8,10 @@
 .sale-countdown{display:flex;gap:8px;direction:ltr}.countdown-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:58px;padding:8px 10px;background:#fff;border:1px solid #d5c5ee;border-radius:10px;box-shadow:0 2px 5px #6745c40d}.countdown-number{font-size:1.65rem;font-weight:800;line-height:1.15;color:#6745c4}.countdown-unit{font-size:.7rem;font-weight:600;margin-top:4px;color:#6745c4}@media(max-width:420px){.sale-banner{padding:12px 8px;gap:12px}.sale-countdown{gap:5px}.countdown-cell{min-width:42px;padding:7px}.countdown-number{font-size:1.4rem}}
 
 .shop-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;margin-bottom:24px;direction:ltr}.shop-toolbar #platform-tabs{grid-column:2;grid-row:1;margin:0;flex-wrap:nowrap;justify-content:center}.toolbar-currency{grid-column:3;grid-row:1;justify-self:end}.toolbar-currency select{width:90px}.shop-toolbar #platform-tabs button{white-space:nowrap}@media(max-width:600px){.shop-toolbar{grid-template-columns:1fr;gap:12px}.shop-toolbar #platform-tabs{grid-column:1;grid-row:1;flex-wrap:wrap}.toolbar-currency{grid-column:1;grid-row:2}.shop-toolbar #platform-tabs button{padding:10px 16px}}
+
+.offers--four{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.offers--four article{padding:19px;overflow-wrap:anywhere}
+.offers--four h2{min-height:3.6em;font-size:clamp(19px,2vw,23px)}
+.availability{margin:auto 0 0;padding:14px 0;color:#594b70;font-weight:650;text-align:center}
+@media(max-width:940px){.offers--four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.offers--four{grid-template-columns:1fr}.offers--four h2{min-height:0}}

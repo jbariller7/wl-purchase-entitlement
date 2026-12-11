@@ -8,18 +8,20 @@ import { HttpError } from "../../http/auth.js";
 import { recordAdminAudit, type AdminActor } from "../../admin/audit.js";
 import { websiteStripeClient, websiteStripeConfiguration, websitePriceId } from "./website-config.js";
 import type { WebsiteSessionRequest } from "./website-session.js";
+import { WebsiteCatalogService } from "../../catalog/website-service.js";
+import { ADVENTURER_NAME } from "../../domain/website-offers.js";
 
-export const discountOffers = { single: "Single language · PC/Mac", polyglot: "Polyglot · PC/Mac", premium: "Premium Lifetime Pass", mobile_monthly: "Mobile Monthly", mobile_permanent: "Mobile Permanent" };
-const offerSchema=z.enum(["single", "polyglot", "premium", "mobile_monthly", "mobile_permanent"]);
+export const discountOffers = { single: "Single language · PC/Mac", polyglot: "Polyglot · PC/Mac", adventurer: ADVENTURER_NAME, premium: "Premium Lifetime Pass", mobile_monthly: "Mobile Monthly", mobile_permanent: "Mobile Permanent" };
+const offerSchema=z.enum(["single", "polyglot", "adventurer", "premium", "mobile_monthly", "mobile_permanent"]);
 const percentSchema=z.number().int().min(1).max(100);
 export type DiscountOffer=z.infer<typeof offerSchema>;
 export const discountLinkSchema = z.object({
   channel: z.enum(["newsletter", "website"]).default("newsletter"),
   id: z.string().uuid(), name: z.string().trim().min(1).max(40),
   offer: offerSchema,
-  offers: z.array(offerSchema).min(1).max(5).optional(),
+  offers: z.array(offerSchema).min(1).max(Object.keys(discountOffers).length).optional(),
   percentOff: z.number().int().min(1).max(100),
-  percentOffByOffer: z.object({single:percentSchema,polyglot:percentSchema,premium:percentSchema,mobile_monthly:percentSchema,mobile_permanent:percentSchema}).partial().strict().optional(),
+  percentOffByOffer: z.object({single:percentSchema,polyglot:percentSchema,adventurer:percentSchema,premium:percentSchema,mobile_monthly:percentSchema,mobile_permanent:percentSchema}).partial().strict().optional(),
   locale: z.string().refine(s => Object.hasOwn(locales,s)), currency: z.string().refine(s => Object.hasOwn(prices,s)),
   delivery: z.enum(["steam", "direct"]).optional(),
   learningLanguage: z.enum(["french","spanish","german","italian","portuguese","korean","japanese","mandarin","english"]).optional(),
@@ -107,7 +109,7 @@ export class DiscountLinks {
   }
   async saleCampaigns(now:Date) {
     const selections=await this.saleSelections();
-    // One read per distinct campaign, even when it covers all five offers.
+    // One read per distinct campaign, even when it covers every offer.
     const links=new Map(await Promise.all([...new Set(Object.values(selections))].map(async id=>{
       try {const link=await this.get(id);assertDiscountAvailable(link,now);return [id,link] as const;}
       catch(error){if(!(error instanceof HttpError && [404,410].includes(error.status)))throw error;return [id,null] as const;}
@@ -137,7 +139,8 @@ export class DiscountLinks {
       const link=snapshot.data() as DiscountLink;
       if(link.channel!=="website")throw new HttpError(400,"Only website sales can be published here.");
       if(enabled)assertDiscountAvailable(link,now);
-      const offers=campaignOffers(link),refs=offers.map(offer=>this.db.collection("websiteSaleSelections").doc(offer));
+      const offers=campaignOffers(link);
+      const refs=offers.map(offer=>this.db.collection("websiteSaleSelections").doc(offer));
       const old=await Promise.all(refs.map(ref=>tx.get(ref)));
       const replaced:Array<{id:string;offer:DiscountOffer}>=[];
       refs.forEach((ref,i)=>{const previous=old[i]?.data()?.campaignId;
@@ -234,7 +237,9 @@ export class DiscountLinks {
     return { ...updated, url: this.url(updated) };
   }
   private async ensureCoupon(id: string, offer: DiscountOffer, couponId: string, terms: ReturnType<typeof couponTerms>, edited = false) {
-    const price = await this.stripe.prices.retrieve(websitePriceId(offer));
+    const priceId = offer === "adventurer" ? (await new WebsiteCatalogService(this.db).get()).adventurerPriceId : websitePriceId(offer);
+    if (!priceId) throw new HttpError(409, "Set up the Adventurer Stripe price under Prices first.");
+    const price = await this.stripe.prices.retrieve(priceId);
     if (!price.active || !price.livemode) throw new HttpError(409, "The website price is not active in live mode.");
     const product = typeof price.product === "string" ? price.product : price.product.id;
     try {

@@ -453,7 +453,7 @@
   function entitlement() { return authoritativeAccount()?.entitlements || null; }
   function effectiveCachedEntitlement(now = Date.now()) {
     const granted = restrictToGrantedPlatform(entitlement());
-    const value = granted ? { ...granted, cloudSave: Boolean(granted.cloudSave && granted.premiumLifetime) } : granted;
+    const value = granted ? { ...granted, cloudSave: Boolean(granted.cloudSave && (granted.premiumLifetime || granted.multiplatformAdventurer)) } : granted;
     if (!value?.fullGame) return value;
     if (value.accessKind === "premium_lifetime" || value.accessKind === "permanent" || value.accessKind === "legacy") return value;
     if (value.accessKind !== "subscription") return value;
@@ -1286,7 +1286,7 @@
   }
 
   function showSignInIntro() {
-    const panel = showPanel("WonderLang account", `<p class="wl-account-muted">${escapeHtml(tr("CloudAccount.Intro.Body", "Cloud saves are exclusive to Premium Lifetime Pass holders. Sync your progress between PC, Mac and mobile. Learn more at wonderlang.net."))}</p>`, [
+    const panel = showPanel("WonderLang account", "", [
       { label: "Sign in", run: beginSignIn },
       { label: "wonderlang.net", kind: "secondary", run: () => bridge()?.openExternalUrl?.("https://wonderlang.net/") },
       { label: "Close", kind: "secondary", run: closeOverlay }
@@ -1327,6 +1327,7 @@
     const accessLabel = access.platformRestricted ? "Owned on another mobile platform" :
       access.accessKind === "subscription" ? "Mobile Monthly" :
       access.accessKind === "premium_lifetime" ? "Premium Lifetime Pass" :
+      access.multiplatformAdventurer ? "Multiplatform Adventurer" :
       access.accessKind === "permanent" ? "Polyglot Permanent Access" : access.fullGame ? "Full game" : "Free demo";
     const subscription = current?.subscription?.phase
       ? `${trSource(String(current.subscription.phase))}${current.subscription.renewsAt ? trSource(" · renews {TIME}", { TIME: formatTime(current.subscription.renewsAt) }) : current.subscription.endsAt ? trSource(" · ends {TIME}", { TIME: formatTime(current.subscription.endsAt) }) : ""}`

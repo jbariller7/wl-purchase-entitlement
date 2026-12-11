@@ -3,11 +3,12 @@ import { z } from "zod";
 import locales from "../../../catalog/website-checkout-locales.json" with { type: "json" };
 import prices from "../../../catalog/website-prices.json" with { type: "json" };
 import mobileText from "../../../catalog/website-mobile-locales.json" with { type: "json" };
+import adventurerText from "../../../catalog/website-adventurer-locales.json" with { type: "json" };
 import { stripeMinorAmount } from "../../domain/regional-pricing.js";
 import { REGIONAL_PRICES } from "../../domain/regional-pricing.js";
 
 export const websiteSessionSchema = z.object({
-  offer: z.enum(["single", "polyglot", "premium", "mobile_monthly", "mobile_permanent"]),
+  offer: z.enum(["single", "polyglot", "adventurer", "premium", "mobile_monthly", "mobile_permanent"]),
   locale: z.string().refine(x => Object.hasOwn(locales, x)),
   currency: z.string().refine(x => Object.hasOwn(prices, x)),
   requestId: z.string().uuid(),
@@ -26,12 +27,13 @@ export const websiteSessionSchema = z.object({
   mobilePlatform: z.enum(["android", "ios", "later"]).optional()
 }).strict().superRefine((r,ctx)=>{
   const issue=(message:string)=>ctx.addIssue({code:"custom",message});
-  if(["single","polyglot","premium"].includes(r.offer) && !r.delivery)issue("Select Steam or direct download.");
+  if(!r.offer.startsWith("mobile_") && !r.delivery)issue("Select Steam or direct download.");
   if(r.offer==="single" && !r.learningLanguage)issue("Select the learning language.");
   if(r.offer.startsWith("mobile_") && (!r.mobilePlatform || r.mobilePlatform==="later"))issue("Select Android or iOS.");
   if(r.offer!=="single" && r.learningLanguage)issue("Unexpected learning-language choice.");
   if(r.offer.startsWith("mobile_") && r.delivery)issue("Mobile-only access does not include PC/Mac delivery.");
   if(["single","polyglot"].includes(r.offer) && r.mobilePlatform)issue("Desktop-only access does not include mobile access.");
+  if(r.offer==="adventurer" && r.mobilePlatform)issue("Multiplatform Adventurer includes mobile access without a platform selection.");
 });
 export type WebsiteSessionRequest = z.infer<typeof websiteSessionSchema>;
 export function websiteAttribution(request: WebsiteSessionRequest): Record<string,string> {
@@ -48,7 +50,8 @@ export function websiteSessionParams(request: WebsiteSessionRequest, priceId: st
     // IDs intact in checkoutContexts, which is the server reporting source.
     ...Object.fromEntries(Object.entries(websiteAttribution(request)).filter(([,value])=>value.length<=500))};
   const m=mobileText[request.locale as keyof typeof mobileText];
-  const summary=request.offer==="mobile_monthly" ? `${m[2]} ${m[7]}` : request.offer==="mobile_permanent" ? m[3] : l[`${request.offer as "single"|"polyglot"|"premium"}Description`];
+  const summary=request.offer==="adventurer" ? adventurerText[request.locale as keyof typeof adventurerText] :
+    request.offer==="mobile_monthly" ? `${m[2]} ${m[7]}` : request.offer==="mobile_permanent" ? m[3] : l[`${request.offer as "single"|"polyglot"|"premium"}Description`];
   // Render the same allowlisted selections carried in metadata; no extra questions.
   const selections:string[]=[];
   if(request.delivery)selections.push(`${l.delivery}: ${l[request.delivery]}`);
@@ -70,10 +73,10 @@ export function websiteSessionParams(request: WebsiteSessionRequest, priceId: st
     metadata
   };
 }
-export function assertWebsitePrice(price: Stripe.Price, request: WebsiteSessionRequest, live: boolean, desktopPrices: Record<string,string[]> = prices): void {
+export function assertWebsitePrice(price: Stripe.Price, request: WebsiteSessionRequest, live: boolean, desktopPrices: Record<string,string[]> = prices, adventurerPrices?:Record<string,string>): void {
   const index=["single","polyglot","premium"].indexOf(request.offer);
-  const expected=request.offer==="mobile_monthly"?REGIONAL_PRICES.monthly[request.currency]!:request.offer==="mobile_permanent"?REGIONAL_PRICES.polyglot[request.currency]!:desktopPrices[request.currency]![index]!;
+  const expected=request.offer==="adventurer"?adventurerPrices?.[request.currency]:request.offer==="mobile_monthly"?REGIONAL_PRICES.monthly[request.currency]:request.offer==="mobile_permanent"?REGIONAL_PRICES.polyglot[request.currency]:desktopPrices[request.currency]?.[index];
   const option=price.currency_options?.[request.currency.toLowerCase()];
   const monthly=request.offer==="mobile_monthly";
-  if(!price.active || price.livemode!==live || price.type!==(monthly?"recurring":"one_time") || (monthly && (price.recurring?.interval!=="month" || price.recurring.interval_count!==1)) || !option || option.tax_behavior!=="inclusive" || option.unit_amount!==stripeMinorAmount(request.currency,expected))throw new Error("Configured Stripe price does not match the approved website offer.");
+  if(!expected || !price.active || price.livemode!==live || price.type!==(monthly?"recurring":"one_time") || (monthly && (price.recurring?.interval!=="month" || price.recurring.interval_count!==1)) || !option || option.tax_behavior!=="inclusive" || option.unit_amount!==stripeMinorAmount(request.currency,expected))throw new Error("Configured Stripe price does not match the approved website offer.");
 }

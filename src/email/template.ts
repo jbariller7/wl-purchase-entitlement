@@ -1,5 +1,7 @@
 import catalog from '../../catalog/website-checkout-locales.json' with {type:'json'};
 import mobile from '../../catalog/website-mobile-locales.json' with {type:'json'};
+import adventurerText from '../../catalog/website-adventurer-locales.json' with {type:'json'};
+import {ADVENTURER_NAME} from '../domain/website-offers.js';
 import {emailCopy, emailLocale} from './copy.js';
 import {webCopy} from './web-copy.js';
 import {pdfCopy, freePdfLinks} from './pdf-copy.js';
@@ -29,8 +31,9 @@ export function renderConfirmation(input:Confirmation,channel:'email'|'web'='ema
  const locale=emailLocale(input.request.locale,input.country), c=emailCopy[locale], p=catalog[locale], m=mobile[locale];
  const {offer,delivery,learningLanguage,mobilePlatform}=input.request;
  const isMobile=offer.startsWith('mobile_');
- const product=isMobile?m[offer==='mobile_monthly'?0:1]!:p[offer as 'single'|'polyglot'|'premium'];
- const description=isMobile?m[offer==='mobile_monthly'?2:3]!:p[`${offer as 'single'|'polyglot'|'premium'}Description`];
+ const includesBothPlatforms=offer==='premium'||offer==='adventurer';
+ const product=offer==='adventurer'?ADVENTURER_NAME:isMobile?m[offer==='mobile_monthly'?0:1]!:p[offer as 'single'|'polyglot'|'premium'];
+ const description=offer==='adventurer'?adventurerText[locale]:isMobile?m[offer==='mobile_monthly'?2:3]!:p[`${offer as 'single'|'polyglot'|'premium'}Description`];
  const amount=new Intl.NumberFormat(locale,{style:'currency',currency:input.currency.toUpperCase()}).format(stripeMajorValue(input.currency,input.amount));
  const paragraphs=[c[1],product,description,...(input.omitAmount?[]:[`${c[2]}: ${amount}`]),`${c[3]}: ${input.reference}`];
  if(learningLanguage){const index=['french','spanish','german','italian','portuguese','korean','japanese','mandarin','english'].indexOf(learningLanguage);paragraphs.push(`${p.language}: ${p.languages[index]}`);}
@@ -40,14 +43,14 @@ export function renderConfirmation(input:Confirmation,channel:'email'|'web'='ema
  const add=(v:string)=>{paragraphs.push(v);parts.push(`<p>${escape(v)}</p>`);};
  add(c[4]);add(input.email);
  paragraphs.push(account);parts.push(`<p><a href="${account}" style="color:#553291;font-weight:bold">wonderlang.app/account</a></p>`);
- if(isMobile || offer==='premium')add(c[5]);
- if(mobilePlatform==='android' || offer==='premium'){
+ if(isMobile || includesBothPlatforms)add(c[5]);
+ if(mobilePlatform==='android' || includesBothPlatforms){
   const play='https://play.google.com/store/apps/details?id=com.wonderlang.app';
   paragraphs.push(`Google Play: ${play}`);parts.push(`<p><a href="${play}">WonderLang — Google Play</a></p>`);
  }
- if(offer==='premium' || mobilePlatform==='ios')add(c[10]);
+ if(includesBothPlatforms || mobilePlatform==='ios')add(c[10]);
  if(offer==='mobile_monthly')add(c[8]);
- const accountOnly = channel === 'email' && offer === 'premium' && input.accountOnlyLifetimeGrant === true;
+ const accountOnly = channel === 'email' && includesBothPlatforms && input.accountOnlyLifetimeGrant === true;
  if(!isMobile && !input.renewal && !accountOnly){
   if(!input.keys.length && channel==='email')throw new Error('Delivery is not ready.');
   add(!input.keys.length?webCopy[locale][1]:delivery==='steam'?c[6]:c[7]);

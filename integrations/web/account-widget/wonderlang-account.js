@@ -591,18 +591,20 @@ class WonderLangAccount extends HTMLElement {
       const ent = this.account.entitlements;
       void this.loadCloudProfiles();
       const access = ent.accessKind === "premium_lifetime" ? "Premium Lifetime Pass"
+        : ent.multiplatformAdventurer ? "Multiplatform Adventurer"
         : ent.accessKind === "permanent" ? "Polyglot Permanent Access"
         : ent.accessKind === "subscription" ? `Monthly full access${ent.subscriptionState === "grace" ? " · payment grace" : ""}`
         : ent.accessKind === "legacy" ? `Legacy mobile access${ent.chapters.length ? ` · chapter ${ent.chapters.join(", ")}` : ""}`
         : ent.accessKind === "desktop" ? "PC / Mac" : "Free access";
       this.querySelector('[data-field="access"]').textContent = access;
-      this.querySelector('[data-field="cloud"]').textContent = ent.cloudSave && ent.premiumLifetime ? "Cloud save enabled" : "Cloud save requires a Premium Lifetime Pass.";
+      this.querySelector('[data-field="cloud"]').textContent = ent.cloudSave && (ent.premiumLifetime || ent.multiplatformAdventurer) ? "Cloud save enabled" : "Not included";
       this.querySelector('[data-field="email"]').textContent = this.account.email || "No email available";
       this.querySelector('[data-field="providers"]').textContent = formatLoginProviders(this.account.linkedLoginProviders);
       this.renderSignInMethods(this.account.linkedLoginProviders);
       const sub = this.account.subscription;
       const date = (value) => value ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value)) : null;
       this.querySelector('[data-field="subscription"]').textContent = ent.premiumLifetime || ent.accessKind === "premium_lifetime" ? "Lifetime pass"
+        : ent.multiplatformAdventurer ? "None"
         : ent.accessKind === "permanent" ? "Permanent mobile"
         : !sub ? "None" : `${sub.phase}${sub.trialEndsAt ? ` · trial ends ${date(sub.trialEndsAt)}` : sub.graceEndsAt ? ` · grace ends ${date(sub.graceEndsAt)}` : sub.renewsAt ? ` · renews ${date(sub.renewsAt)}` : sub.endsAt ? ` · ends ${date(sub.endsAt)}` : ""}`;
       const cloud = this.account.cloudSave;
@@ -775,8 +777,9 @@ class WonderLangAccount extends HTMLElement {
     const valid = () => this.user === user && this.profileLoadRun === run;
     list.textContent = "Loading profiles…";
     button.disabled = true;
-    if (!this.account?.entitlements?.cloudSave || !this.account?.entitlements?.premiumLifetime) {
-      list.textContent = "Cloud save requires a Premium Lifetime Pass.";
+    const entitlements = this.account?.entitlements;
+    if (!entitlements?.cloudSave || !(entitlements.premiumLifetime || entitlements.multiplatformAdventurer)) {
+      list.textContent = translateSummary("Not included", this.lang);
       button.disabled = false;
       return;
     }

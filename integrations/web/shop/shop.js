@@ -6,6 +6,9 @@ import prices from '../../../catalog/website-prices.json';
 import ui from '../../../catalog/website-shop-ui.json';
 import mobile from '../../../catalog/website-mobile-locales.json';
 import discountText from '../../../catalog/website-discount-locales.json';
+import adventurerText from '../../../catalog/website-adventurer-locales.json';
+import adventurerStatus from '../../../catalog/website-adventurer-status.json';
+import {ADVENTURER_NAME} from '../../../src/domain/website-offers.ts';
 import {metaAttribution,browserMetaAttribution,addAttribution,marketingAllowed} from './checkout-attribution.js';
 import {ensureShopMetaContext} from './shop-meta-context.js';
 import {REGIONAL_PRICES,stripeMinorAmount,currencyFractionDigits} from '../../../src/domain/regional-pricing.ts';
@@ -46,6 +49,7 @@ const mobilePermanentPrices=Object.fromEntries(Object.entries(prices).map(([code
 let pricesLoading=true,pricesError=false;
 let campaign=null,campaignLoading=query.has('campaign')||publicSales,campaignError=false;
 let category='desktop';
+let adventurer=null;
 const saleBanners=document.createElement('section');saleBanners.className='sale-banners';document.querySelector('main').prepend(saleBanners);
 function updateCountdowns(){
  for(const timer of saleBanners.querySelectorAll('[data-sale-end]')){
@@ -65,7 +69,8 @@ function updateCountdowns(){
 function renderSaleBanners(){
  saleBanners.replaceChildren();
  const unique=new Set();
- for(const sale of campaign?[campaign]:Object.values(publicCampaigns)){
+ const publicOffers=Object.entries(publicCampaigns).filter(([offer])=>offer!=='adventurer'||adventurer?.available);
+ for(const sale of campaign?[campaign]:publicOffers.map(([,sale])=>sale)){
   const key=JSON.stringify([sale.name,sale.expiresAt]);if(unique.has(key))continue;unique.add(key);
   const banner=document.createElement('div');banner.className='sale-banner';
   const name=document.createElement('strong');name.textContent=sale.name;banner.append(name);
@@ -101,18 +106,27 @@ function render(){
  tabs.replaceChildren();
  for(const [value,label] of [['desktop','PC / Mac'],['mobile',mobile[lang][4]],['both',mobile[lang][5]]]){const button=document.createElement('button');button.type='button';button.textContent=label;button.setAttribute('aria-pressed',String(category===value));button.onclick=()=>{category=value;render()};tabs.append(button)}
  tabs.hidden=Boolean(campaign);tabs.style.display=campaign?"none":"";
- const offers=campaign?(campaign.variants||[campaign]).map(c=>c.offer):category==='desktop'?['single','polyglot','premium']:category==='mobile'?['mobile_monthly','mobile_permanent','premium']:['premium'];
+ const bundles=adventurer?['adventurer','premium']:['premium'];
+ const offers=campaign?(campaign.variants||[campaign]).map(c=>c.offer):category==='desktop'?['single','polyglot',...bundles]:category==='mobile'?['mobile_monthly','mobile_permanent',...bundles]:bundles;
+ grid.classList.toggle('offers--four',offers.length===4);
  const explicitCampaign=campaign;
  offers.forEach(offer=>{
- const campaign=explicitCampaign?.variants?.find(c=>c.offer===offer)||explicitCampaign||publicCampaigns[offer];
+ const isAdventurer=offer==='adventurer';
+ if(isAdventurer&&!adventurer)return;
+ const comingSoon=isAdventurer&&!adventurer.available;
+ const campaign=comingSoon?null:explicitCampaign?.variants?.find(c=>c.offer===offer)||explicitCampaign||publicCampaigns[offer];
  const card=document.createElement('article'),heading=document.createElement('h2'),price=document.createElement('div'),description=document.createElement('p'),buy=document.createElement('a'),options=rememberedOptions[offer]||{};rememberedOptions[offer]=options;
  const isMonthly=offer==='mobile_monthly',isMobile=offer.startsWith('mobile_'),index=['single','polyglot','premium'].indexOf(offer);
- heading.textContent=isMobile?mobile[lang][isMonthly?0:1]:l[offer];
- const amount=isMonthly?REGIONAL_PRICES.monthly[currency]:isMobile?mobilePermanentPrices[currency]:prices[currency][index];
+ heading.textContent=isAdventurer?ADVENTURER_NAME:isMobile?mobile[lang][isMonthly?0:1]:l[offer];
+ const amount=isAdventurer?adventurer.prices[currency]:isMonthly?REGIONAL_PRICES.monthly[currency]:isMobile?mobilePermanentPrices[currency]:prices[currency][index];
  price.className='price';price.textContent=new Intl.NumberFormat(lang,{style:'currency',currency}).format(stripeMinorAmount(currency,amount)/10**currencyFractionDigits(currency))+(isMonthly?mobile[lang][6]:'');
  if(campaign){price.classList.add('sale-price');const regular=document.createElement('del');regular.textContent=price.textContent;regular.style.fontSize='0.6em';const minor=stripeMinorAmount(currency,amount);price.textContent=new Intl.NumberFormat(lang,{style:'currency',currency}).format((minor-Math.round(minor*campaign.percentOff/100))/10**currencyFractionDigits(currency))+(isMonthly?mobile[lang][6]:'');price.append(document.createTextNode(` (−${campaign.percentOff}%) `),regular);}
- description.className='description';description.textContent=isMobile?mobile[lang][isMonthly?2:3]:l[offer+'Description'];
+ description.className='description';description.textContent=isAdventurer?adventurerText[lang]:isMobile?mobile[lang][isMonthly?2:3]:l[offer+'Description'];
  card.append(heading,price,description);
+ if(comingSoon){
+  const status=document.createElement('p');status.className='availability';status.textContent=adventurerStatus[lang];
+  card.append(status);grid.append(card);return;
+ }
  if(campaign&&publicSales){const name=document.createElement('p');name.textContent=campaign.name;card.append(name);}
  if(campaign&&isMonthly){const terms=document.createElement('p');terms.textContent=discountText[lang][campaign.duration==='once'?1:campaign.duration==='forever'?2:3].replace('{MONTHS}',String(campaign.durationMonths));card.append(terms);}
  function update(){const params=new URLSearchParams({offer,lang,currency,...options});if(/^[a-f0-9]{64}$/.test(query.get('experimentToken')||''))params.set('experimentToken',query.get('experimentToken'));if(campaign)params.set('campaign',campaign.id);addAttribution(params,metaContext);for(const key of ['ttclid','gclid','gbraid','wbraid']){const value=query.get(key);if(value&&value.length<=255)params.set(key,value)}buy.href='/shop/checkout/?'+params}
@@ -180,6 +194,7 @@ async function refreshWebsitePrices(){
   if(!response.ok)throw Error('Prices unavailable');
   const data=await response.json();
   for(const code of Object.keys(prices))if(!Array.isArray(data.prices?.[code])||data.prices[code].length!==3||data.prices[code].some(v=>!Number.isFinite(Number(v))||Number(v)<=0))throw Error('Invalid prices');
+  adventurer=Object.keys(prices).every(code=>Number(data.adventurer?.prices?.[code])>0)?data.adventurer:null;
   Object.assign(prices,data.prices);pricesError=false;lastPriceRefresh=Date.now();
  }catch{pricesError=true;}finally{pricesLoading=false;priceRefreshRunning=false;render();}
 }
