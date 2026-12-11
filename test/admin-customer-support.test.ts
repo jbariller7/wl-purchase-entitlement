@@ -5,6 +5,7 @@ import { AdminOperationsService } from "../src/admin/operations-service.js";
 import { issueCustomerEmailVerification } from "../src/admin/customer-email-verification.js";
 import { EntitlementStore } from "../src/infrastructure/entitlement-store.js";
 import { websiteStripeClient } from "../src/providers/stripe/website-config.js";
+import { projectEntitlements } from "../src/domain/entitlement-projector.js";
 
 vi.mock("../src/providers/stripe/website-config.js", async importOriginal => ({
   ...await importOriginal<typeof import("../src/providers/stripe/website-config.js")>(),
@@ -20,6 +21,23 @@ const input = { email: " Buyer@Example.com ", reason: "Verification email did no
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 
 describe("customer support", () => {
+  it("allows an admin to grant Multiplatform access without choosing one mobile platform", async () => {
+    const grant = vi.spyOn(EntitlementStore.prototype, "upsertGrant").mockResolvedValue(undefined as never);
+    const audit = vi.fn();
+    const db = {collection: () => ({doc: () => ({id:"audit",create:audit})})};
+    const auth = {getUser:vi.fn().mockResolvedValue(user)};
+    const service = new AdminOperationsService(db as unknown as Firestore,auth as unknown as Auth);
+    vi.spyOn(service, "customerDetail").mockResolvedValue({user});
+    await service.createGrant({actor, uid:user.uid, product:"multiplatform_adventurer", reason:"Test a supported manual entitlement", now});
+    expect(grant).toHaveBeenCalledOnce();
+    const entry = grant.mock.calls[0]![0];
+    expect(entry).toMatchObject({uid:user.uid,provider:"admin",product:"multiplatform_adventurer",state:"active"});
+    expect(projectEntitlements(user.uid,[entry],now)).toMatchObject({
+      multiplatformAdventurer:true,fullGame:true,allLanguages:true,pcMacAccess:true,cloudSave:true,
+      permanentMobilePlatforms:["android","ios"],premiumLifetime:false,futureContent:false,
+    });
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({action:"grant.create",targetId:user.uid}));
+  });
   it("issues a Firebase email verification link and audits it without storing the token", async () => {
     const link = "https://example.invalid/?mode=verifyEmail&oobCode=private";
     const auth = { getUserByEmail: vi.fn().mockResolvedValue(user), generateEmailVerificationLink: vi.fn().mockResolvedValue(link) };

@@ -14,6 +14,26 @@ function fixture(extra={}){
 }
 beforeEach(()=>{vi.clearAllMocks();mocks.allocate.mockResolvedValue({key:'TEST-STEAM-KEY',sheetTab:'Polyglot Steam',rowNumber:2});mocks.send.mockResolvedValue({accepted:['buyer@example.com']});mocks.verify.mockResolvedValue(true);});
 describe('Manual access fulfillment',()=>{
+ it.each(['steam','direct','none'])('delivers the manually granted Multiplatform plan with %s delivery', async delivery => {
+  const f=fixture({product:'multiplatform_adventurer',delivery,locale:'en'});
+  delete (f.input as {mobilePlatform?:string}).mobilePlatform;
+  const key=delivery==='direct'?'https://wonderlang.itch.io/download/fixture':'TEST-STEAM-KEY';
+  const sheetTab=delivery==='direct'?'Polyglot Itch':'Polyglot Steam';
+  mocks.allocate.mockResolvedValueOnce({key,sheetTab,rowNumber:2});
+  await queueAccessDelivery(f.store,f.input);
+  await sendAccessDelivery(f.job,f.store);
+  const text=mocks.send.mock.calls[0]![0].text;
+  expect(text).toContain('WonderLang — Polyglot (Multiplatform)');
+  expect(text).toContain('https://wonderlang.app/account/?lang=en');
+  if(delivery==='none'){
+   expect(mocks.allocate).not.toHaveBeenCalled();
+   expect(f.doc().deliveryState).toBe('not_required');
+  }else{
+   expect(mocks.allocate).toHaveBeenCalledExactlyOnceWith(expect.anything(),expect.objectContaining({sheetTab}));
+   expect(text).toContain(key);
+   expect(f.doc().deliveryState).toBe('assigned');
+  }
+ });
  it('assigns once, sends standard localized confirmation once and preserves sent status on replay',async()=>{const f=fixture();await queueAccessDelivery(f.store,f.input);await sendAccessDelivery(f.job,f.store);await sendAccessDelivery(f.job,f.store);expect(mocks.allocate).toHaveBeenCalledTimes(1);expect(mocks.send).toHaveBeenCalledTimes(1);expect(f.doc().emailState).toBe('sent');const mail=mocks.send.mock.calls[0]![0];expect(mail.to).toBe('buyer@example.com');expect(mail.text).toContain('TEST-STEAM-KEY');expect(mail.text).toContain('Télécharger les PDF');expect(mail.text).not.toContain('Montant payé');});
  it('emails an account-only Lifetime Pass and records the send without allocating stock', async () => {
   const f = fixture({delivery:'none', locale:'en'});
