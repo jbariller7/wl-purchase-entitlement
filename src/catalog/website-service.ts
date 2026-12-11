@@ -1,6 +1,7 @@
 import type {Firestore} from 'firebase-admin/firestore';
 import type Stripe from 'stripe';
 import defaults from '../../catalog/website-prices.json' with {type:'json'};
+import adventurerText from '../../catalog/website-adventurer-locales.json' with {type:'json'};
 import {websitePriceId,websiteStripeClient} from '../providers/stripe/website-config.js';
 import {adventurerRegionalPrices,stripeMinorAmount,stripeMajorAmount} from '../domain/regional-pricing.js';
 import {HttpError} from '../http/auth.js';
@@ -80,7 +81,7 @@ export class WebsiteCatalogService {
    if(error.code!=='resource_missing')throw error;
    return client.products.create({id:productId,
     name:`WonderLang — ${ADVENTURER_NAME}`,tax_code:'txcd_10201001',
-    description:'Permanent WonderLang 1 access on PC/Mac and mobile, with cross-platform cloud saves.',
+    description:adventurerText.en,
     metadata:{wl_website_offer:'adventurer'},
    },{idempotencyKey:'wonderlang-website-adventurer-product-v1'});
   });
