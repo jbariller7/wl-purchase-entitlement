@@ -1365,7 +1365,7 @@
     const accessLabel = access.platformRestricted ? "Owned on another mobile platform" :
       access.accessKind === "subscription" ? "Mobile Monthly" :
       access.accessKind === "premium_lifetime" ? "Premium Lifetime Pass" :
-      access.multiplatformAdventurer ? "Multiplatform Adventurer" :
+      access.multiplatformAdventurer ? "WonderLang — Polyglot (Multiplatform)" :
       access.accessKind === "permanent" ? "Polyglot Permanent Access" : access.fullGame ? "Full game" : "Free demo";
     const subscription = current?.subscription?.phase
       ? `${trSource(String(current.subscription.phase))}${current.subscription.renewsAt ? trSource(" · renews {TIME}", { TIME: formatTime(current.subscription.renewsAt) }) : current.subscription.endsAt ? trSource(" · ends {TIME}", { TIME: formatTime(current.subscription.endsAt) }) : ""}`

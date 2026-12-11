@@ -134,7 +134,7 @@ export async function startWebsiteCheckout(store:EntitlementStore,request:Websit
   if(request.offer.startsWith('mobile_') && request.mobilePlatform==='ios')throw new HttpError(410,'This mobile platform is not available for purchase yet.');
   if(!/^[A-Za-z0-9_-]{43}$/.test(claimSecret))throw new HttpError(400,'Invalid purchase recovery secret.');
   const liveCatalog=request.offer.startsWith('mobile_')?null:await new WebsiteCatalogService(store.firestore()).get();
-  if(request.offer==='adventurer' && !liveCatalog?.adventurerAvailable)throw new HttpError(410,'Multiplatform Adventurer is not available for purchase yet.');
+  if(request.offer==='adventurer' && !liveCatalog?.adventurerAvailable)throw new HttpError(410,'WonderLang — Polyglot (Multiplatform) is not available for purchase yet.');
   const priceId=request.offer==='adventurer'?liveCatalog!.adventurerPriceId:
     request.offer==='mobile_monthly'||request.offer==='mobile_permanent'?websitePriceId(request.offer):liveCatalog!.priceIds[request.offer as DesktopKind];
   if(!priceId)throw new HttpError(503,'This website offer is not configured.');

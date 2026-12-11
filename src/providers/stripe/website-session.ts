@@ -34,7 +34,7 @@ export const websiteSessionSchema = z.object({
   if(r.offer!=="single" && r.learningLanguage)issue("Unexpected learning-language choice.");
   if(r.offer.startsWith("mobile_") && r.delivery)issue("Mobile-only access does not include PC/Mac delivery.");
   if(["single","polyglot"].includes(r.offer) && r.mobilePlatform)issue("Desktop-only access does not include mobile access.");
-  if(r.offer==="adventurer" && r.mobilePlatform)issue("Multiplatform Adventurer includes mobile access without a platform selection.");
+  if(r.offer==="adventurer" && r.mobilePlatform)issue("WonderLang — Polyglot (Multiplatform) includes mobile access without a platform selection.");
 });
 export type WebsiteSessionRequest = z.infer<typeof websiteSessionSchema>;
 export function websiteAttribution(request: WebsiteSessionRequest): Record<string,string> {

@@ -80,12 +80,12 @@ export class WebsiteCatalogService {
   const product = await client.products.retrieve(productId).catch(error=>{
    if(error.code!=='resource_missing')throw error;
    return client.products.create({id:productId,
-    name:`WonderLang — ${ADVENTURER_NAME}`,tax_code:'txcd_10201001',
+    name:ADVENTURER_NAME,tax_code:'txcd_10201001',
     description:adventurerText.en,
     metadata:{wl_website_offer:'adventurer'},
    },{idempotencyKey:'wonderlang-website-adventurer-product-v1'});
   });
-  if(!product.livemode||!product.active||product.metadata.wl_website_offer!=='adventurer')throw new Error('Expected the active live Adventurer product.');
+  if(!product.livemode||!product.active||product.metadata.wl_website_offer!=='adventurer')throw new Error('Expected the active live Polyglot (Multiplatform) product.');
   const lookup = `wonderlang-adventurer-${sha256(JSON.stringify(current.adventurerPrices))}`;
   const matches = await client.prices.list({product:product.id,lookup_keys:[lookup],active:true,expand:['data.currency_options'],limit:2});
   const price = matches.data[0] ?? await client.prices.create({
@@ -96,15 +96,15 @@ export class WebsiteCatalogService {
    const option=price.currency_options?.[currency.toLowerCase()];
    return option?.tax_behavior==='inclusive' && option.unit_amount===stripeMinorAmount(currency,amount);
   });
-  if(!price.livemode||!price.active||price.type!=='one_time'||!valid)throw new Error('Expected the active live Adventurer price in every website currency.');
+  if(!price.livemode||!price.active||price.type!=='one_time'||!valid)throw new Error('Expected the active live Polyglot (Multiplatform) price in every website currency.');
   await this.db.runTransaction(async tx=>{
    const fresh=await tx.get(this.ref()),data=fresh.data();
    if(data?.offers?.adventurer?.stripePriceId)return;
-   if(Number(data?.revision??0)!==current.revision)throw new HttpError(409,'Prices changed during setup. Retry Adventurer setup.');
+   if(Number(data?.revision??0)!==current.revision)throw new HttpError(409,'Prices changed during setup. Retry Polyglot (Multiplatform) setup.');
    tx.set(this.ref(),{revision:current.revision+1,offers:{...(data?.offers??{}),adventurer:{stripePriceId:price.id}},
     updatedAt:now.toISOString(),updatedBy:actor.uid});
    await recordAdminAudit({db:this.db,actor,action:'catalog.adventurer.provision',targetType:'stripe-price',targetId:price.id,
-    summary:'Created the Adventurer website price',now,transaction:tx});
+    summary:'Created the Polyglot (Multiplatform) website price',now,transaction:tx});
   });
   return this.status();
  }
@@ -124,7 +124,7 @@ export class WebsiteCatalogService {
    const next = adventurerRegionalPrices(regional);
    if(JSON.stringify(next)!==JSON.stringify(current.adventurerPrices)){
     const previous = await client.prices.retrieve(adventurerPriceId);
-    if(!previous.livemode||!previous.active||previous.type!=='one_time')throw new Error('Expected an active Adventurer price.');
+    if(!previous.livemode||!previous.active||previous.type!=='one_time')throw new Error('Expected an active Polyglot (Multiplatform) price.');
     const replacement = await client.prices.create({
      product:typeof previous.product==='string'?previous.product:previous.product.id,...stripePriceAmounts(next),metadata:{wl_website_offer:'adventurer'},
     },{idempotencyKey:`wonderlang-website-adventurer-price-edit:${input.expectedRevision}:${sha256(JSON.stringify(next))}`});

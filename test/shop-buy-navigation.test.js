@@ -61,7 +61,7 @@ describe('shop Buy navigation',()=>{
   const {nodes}=await shop('',{available,prices:regional});
   const cards=nodes.get('offers').children;
   expect(cards).toHaveLength(4);
-  expect(cards[2].children[0].textContent).toBe('Multiplatform Adventurer');
+  expect(cards[2].children[0].textContent).toBe('WonderLang — Polyglot (Multiplatform)');
   expect(cards[2].children[1].textContent).toContain('39,90');
   const buy=cards[2].children.find(node=>node.className==='buy');
   if(available)expect(buy.href).toContain('offer=adventurer');

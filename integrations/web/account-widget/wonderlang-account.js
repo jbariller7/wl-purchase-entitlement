@@ -591,7 +591,7 @@ class WonderLangAccount extends HTMLElement {
       const ent = this.account.entitlements;
       void this.loadCloudProfiles();
       const access = ent.accessKind === "premium_lifetime" ? "Premium Lifetime Pass"
-        : ent.multiplatformAdventurer ? "Multiplatform Adventurer"
+        : ent.multiplatformAdventurer ? "WonderLang — Polyglot (Multiplatform)"
         : ent.accessKind === "permanent" ? "Polyglot Permanent Access"
         : ent.accessKind === "subscription" ? `Monthly full access${ent.subscriptionState === "grace" ? " · payment grace" : ""}`
         : ent.accessKind === "legacy" ? `Legacy mobile access${ent.chapters.length ? ` · chapter ${ent.chapters.join(", ")}` : ""}`

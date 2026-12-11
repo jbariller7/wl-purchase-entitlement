@@ -238,7 +238,7 @@ export class DiscountLinks {
   }
   private async ensureCoupon(id: string, offer: DiscountOffer, couponId: string, terms: ReturnType<typeof couponTerms>, edited = false) {
     const priceId = offer === "adventurer" ? (await new WebsiteCatalogService(this.db).get()).adventurerPriceId : websitePriceId(offer);
-    if (!priceId) throw new HttpError(409, "Set up the Adventurer Stripe price under Prices first.");
+    if (!priceId) throw new HttpError(409, "Set up the Polyglot (Multiplatform) Stripe price under Prices first.");
     const price = await this.stripe.prices.retrieve(priceId);
     if (!price.active || !price.livemode) throw new HttpError(409, "The website price is not active in live mode.");
     const product = typeof price.product === "string" ? price.product : price.product.id;

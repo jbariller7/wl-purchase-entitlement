@@ -9,7 +9,7 @@ export const websiteOfferProducts = {
   mobile_permanent: "mobile_polyglot_permanent",
 } as const satisfies Record<string, Product>;
 
-export const ADVENTURER_NAME = "Multiplatform Adventurer";
+export const ADVENTURER_NAME = "WonderLang — Polyglot (Multiplatform)";
 
 // Keep this order aligned with the language labels in website-checkout-locales.json.
 export const websiteLearningLanguages = [
