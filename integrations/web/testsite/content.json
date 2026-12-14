@@ -22,7 +22,7 @@
     "stats": [
       "45+ hours",
       "of adventure & learning",
-      "11 languages",
+      "13 languages",
       "to explore",
       "Your own pace",
       "beginner, A1 & A2 modes"
@@ -55,19 +55,21 @@
     ],
     "languageTag": "ONE WORLD. MANY WAYS TO DISCOVER IT.",
     "languageTitle": "Where will your curiosity take you?",
-    "languageCopy": "Choose a language to learn. With Polyglot, you can switch between all available languages and receive future language additions.",
+    "languageCopy": "Choose from 11 single-language editions, including Arabic and Russian. Polyglot lets you switch between all 13 languages and includes future language updates for free.",
     "languageNames": [
       "French",
       "Spanish",
       "German",
       "Italian",
       "English",
-      "Portuguese (Brazil)",
+      "Portuguese",
       "Korean",
       "Japanese",
       "Mandarin Chinese",
       "Modern Standard Arabic",
-      "Russian"
+      "Russian",
+      "Eastern Armenian",
+      "Swedish"
     ],
     "languageNotes": [
       "Beginner · A1 · A2",
@@ -75,15 +77,17 @@
       "Beginner · A1 · A2",
       "Beginner · A1 · A2",
       "American & British",
-      "Beginner · A1 · A2",
+      "European & Brazilian",
       "Hangul · TOPIK I practice",
       "Kana, kanji · N5/N4 practice",
       "Characters · HSK 1/2 practice",
-      "Alphabet module · Polyglot",
-      "Cyrillic module · Polyglot"
+      "Arabic alphabet module",
+      "Cyrillic alphabet module",
+      "Included with Polyglot",
+      "Included with Polyglot"
     ],
     "baseLanguages": "Play with explanations in English, French, Spanish, German, Italian, Portuguese, Korean, Chinese, Japanese, Dutch, Indonesian, Polish, Russian, Ukrainian or Arabic.",
-    "pending": "Still in development: European Portuguese, Eastern Armenian and Swedish. They are not available yet.",
+    "pending": "Eastern Armenian and Swedish are free additions to Polyglot, with no separate editions. Thai and Icelandic are fully funded and planned for January 2027.",
     "demoTag": "YOUR FIRST QUEST IS FREE",
     "demoTitle": "See if the adventure is for you.",
     "demoCopy": "Try the first part of the game before choosing an edition. You can keep your progress when you continue with the full version on the same platform.",
@@ -107,7 +111,7 @@
       ],
       [
         "Premium Lifetime",
-        "Desktop and mobile access, all languages, cross-platform cloud saves, and future expansions and sequels when released. iOS is still pending."
+        "Play on desktop and Android with all languages and cross-platform cloud saves. Future expansions and sequels are included when released. Lifetime Pass holders can request access to the iOS beta."
       ]
     ],
     "pdf": "A little more to practise with",
@@ -117,13 +121,13 @@
     "creatorRole": "Jonathan · Creator of WonderLang",
     "fundTag": "BUILT WITH THE COMMUNITY",
     "fundTitle": "Help another language find its voice.",
-    "fundCopy": "Help bring another language to WonderLang. Each pool has a US$1,000 goal. Development begins when its goal is reached, with a target of three months—not a guaranteed release date.",
+    "fundCopy": "Help bring another language to WonderLang. Each language has a US$1,000 goal. Once funded, we aim to release it within three months. The date may change.",
     "fundAction": "Choose a language & contribute",
     "fundContact": "Teaching an under-represented language? Let’s talk.",
-    "beyondTag": "THE NEXT CHAPTER",
+    "beyondTag": "FULLY FUNDED ON KICKSTARTER",
     "beyondTitle": "WonderLang Beyond",
-    "beyondCopy": "A standalone adventure in development for intermediate learners, from A2 to B2. Follow the Kickstarter page for news.",
-    "beyondAction": "Follow on Kickstarter",
+    "beyondCopy": "We’re building a standalone sequel for intermediate learners (A2–B2). You can still make a late pledge on Kickstarter to choose a reward and help unlock stretch goals.",
+    "beyondAction": "View late pledges on Kickstarter",
     "faqTitle": "A few things you might be wondering.",
     "faq": [
       [
@@ -152,7 +156,7 @@
       ],
       [
         "Will there be more languages and updates?",
-        "Polyglot includes future language additions. Premium Lifetime also includes future expansions and sequels when released. European Portuguese, Eastern Armenian and Swedish are pending; no release date is promised."
+        "Polyglot includes new languages at no extra cost. Thai and Icelandic are planned for January 2027. Premium Lifetime also includes future expansions and sequels such as WonderLang Beyond when they launch."
       ],
       [
         "Where can I find help or other players?",
@@ -205,7 +209,10 @@
       "Georgian",
       "Danish",
       "Telugu",
-      "Latin"
+      "Latin",
+      "Lithuanian",
+      "Romanian",
+      "Aramaic"
     ],
     "fundStatuses": [
       "Accepting contributions",
@@ -213,7 +220,7 @@
       "Funded · Released"
     ],
     "fundTotal": "{amount} of {goal}",
-    "fundUpdated": "Funding totals checked on 24 September 2026. These are not live totals.",
+    "fundUpdated": "Funding totals as of 14 December 2026. These figures are updated manually.",
     "fundTiers": [
       [
         "US$19+",
@@ -224,12 +231,12 @@
         "Get Polyglot now (Steam or DRM-free), plus your chosen language when it is released if funded."
       ],
       [
-        "US$60+",
+        "US$70+",
         "Get a Lifetime Pass, plus your chosen language when it is released if funded."
       ]
     ],
     "fundChoose": "Choose your language on PayPal. To suggest a new one, select “Other” and enter its name; we contribute the first US$500 to new pools.",
-    "fundTerms": "Contributions are donations, not preorders, and are non-refundable. Development of a language starts only when its goal is reached. Fully funded does not mean released: Eastern Armenian and Swedish are still in development.",
+    "fundTerms": "Donations are non-refundable. Development starts once a language reaches its funding goal. Thai and Icelandic have reached that goal and are in development.",
     "gifTitles": [
       "Talk to characters and build your replies",
       "Write and understand in context"
@@ -242,7 +249,8 @@
     "signupLoading": "Subscribing…",
     "signupThanks": "Thank you!",
     "signupSuccess": "You have successfully joined our subscriber list.",
-    "signupError": "We could not complete your subscription. Please try again."
+    "signupError": "We could not complete your subscription. Please try again.",
+    "beyondLink": "Already at A2–B2? Discover WonderLang Beyond →"
   },
   "fr": {
     "nav": [
@@ -267,7 +275,7 @@
     "stats": [
       "Plus de 45 h",
       "d’aventure et d’apprentissage",
-      "11 langues",
+      "13 langues",
       "à découvrir",
       "À votre rythme",
       "modes débutant, A1 et A2"
@@ -300,19 +308,21 @@
     ],
     "languageTag": "UN MONDE. MILLE ENVIES DE LE DÉCOUVRIR.",
     "languageTitle": "Où votre curiosité vous mènera-t-elle ?",
-    "languageCopy": "Choisissez la langue que vous souhaitez apprendre. Avec Polyglotte, passez d’une langue disponible à l’autre et profitez des futures langues ajoutées.",
+    "languageCopy": "Onze langues sont proposées en édition individuelle, dont l’arabe et le russe. Avec Polyglotte, vous pouvez passer d’une langue à l’autre parmi les 13 disponibles. Les prochaines langues seront ajoutées gratuitement.",
     "languageNames": [
       "Français",
       "Espagnol",
       "Allemand",
       "Italien",
       "Anglais",
-      "Portugais du Brésil",
+      "Portugais",
       "Coréen",
       "Japonais",
       "Chinois mandarin",
       "Arabe standard moderne",
-      "Russe"
+      "Russe",
+      "Arménien oriental",
+      "Suédois"
     ],
     "languageNotes": [
       "Débutant · A1 · A2",
@@ -320,15 +330,17 @@
       "Débutant · A1 · A2",
       "Débutant · A1 · A2",
       "Américain et britannique",
-      "Débutant · A1 · A2",
+      "Portugal et Brésil",
       "Hangeul · Pratique TOPIK I",
       "Kanas, kanjis · Pratique N5/N4",
       "Caractères · Pratique HSK 1/2",
-      "Module d’alphabet · Polyglotte",
-      "Module cyrillique · Polyglotte"
+      "Module sur l’alphabet arabe",
+      "Module sur l’alphabet cyrillique",
+      "Inclus dans Polyglotte",
+      "Inclus dans Polyglotte"
     ],
     "baseLanguages": "Jouez avec des explications en anglais, français, espagnol, allemand, italien, portugais, coréen, chinois, japonais, néerlandais, indonésien, polonais, russe, ukrainien ou arabe.",
-    "pending": "Encore en développement : le portugais européen, l’arménien oriental et le suédois. Ils ne sont pas encore disponibles.",
+    "pending": "L’arménien oriental et le suédois sont inclus gratuitement dans Polyglotte, sans édition individuelle. Le thaï et l’islandais ont atteint leur objectif de financement. Leur sortie est prévue en janvier 2027.",
     "demoTag": "VOTRE PREMIÈRE QUÊTE EST GRATUITE",
     "demoTitle": "Découvrez si l’aventure vous plaît.",
     "demoCopy": "Essayez le début du jeu avant de choisir votre édition. Vous pourrez conserver votre progression en passant à la version complète sur la même plateforme.",
@@ -352,7 +364,7 @@
       ],
       [
         "Premium à vie",
-        "Accès sur ordinateur et mobile, toutes les langues, sauvegardes cloud multiplateformes et futures extensions et suites à leur sortie. iOS reste en développement."
+        "Jouez sur ordinateur et Android dans toutes les langues et synchronisez vos sauvegardes entre les deux. Les futures extensions et suites sont incluses dès leur sortie. Avec le Pass à vie, vous pouvez demander l’accès à la bêta iOS."
       ]
     ],
     "pdf": "De quoi prolonger la pratique",
@@ -365,10 +377,10 @@
     "fundCopy": "Aidez une nouvelle langue à rejoindre WonderLang. Chaque cagnotte vise 1 000 $ US. Le développement commence une fois cet objectif atteint, avec un délai visé de trois mois, sans garantie de date de sortie.",
     "fundAction": "Choisir une langue et contribuer",
     "fundContact": "Vous enseignez une langue peu représentée ? Parlons-en.",
-    "beyondTag": "LE PROCHAIN CHAPITRE",
+    "beyondTag": "OBJECTIF ATTEINT SUR KICKSTARTER",
     "beyondTitle": "WonderLang Beyond",
-    "beyondCopy": "Une aventure indépendante en développement pour les apprenants de niveau intermédiaire, de A2 à B2. Suivez la page Kickstarter pour découvrir les dernières nouvelles.",
-    "beyondAction": "Suivre sur Kickstarter",
+    "beyondCopy": "Nous développons une suite indépendante pour les niveaux intermédiaires (A2 à B2). Vous pouvez encore contribuer sur Kickstarter, choisir votre récompense et nous aider à atteindre les prochains paliers.",
+    "beyondAction": "Contribuer sur Kickstarter",
     "faqTitle": "Les réponses à vos premières questions.",
     "faq": [
       [
@@ -397,7 +409,7 @@
       ],
       [
         "Y aura-t-il de nouvelles langues et des mises à jour ?",
-        "Polyglotte inclut les futures langues ajoutées. Premium à vie inclut aussi les futures extensions et suites à leur sortie. Le portugais européen, l’arménien oriental et le suédois sont prévus, sans date de sortie garantie."
+        "Polyglotte inclut les nouvelles langues sans supplément. La sortie du thaï et de l’islandais est prévue en janvier 2027. Premium à vie inclut aussi les futures extensions et suites, dont WonderLang Beyond, dès leur sortie."
       ],
       [
         "Où trouver de l’aide ou d’autres joueurs ?",
@@ -450,7 +462,10 @@
       "Géorgien",
       "Danois",
       "Télougou",
-      "Latin"
+      "Latin",
+      "Lituanien",
+      "Roumain",
+      "Araméen"
     ],
     "fundStatuses": [
       "Contributions ouvertes",
@@ -458,7 +473,7 @@
       "Financée · Disponible"
     ],
     "fundTotal": "{amount} sur {goal}",
-    "fundUpdated": "Montants vérifiés le 24 septembre 2026. Ils ne sont pas actualisés en temps réel.",
+    "fundUpdated": "Montants relevés le 14 décembre 2026 et mis à jour manuellement.",
     "fundTiers": [
       [
         "19 $ US ou plus",
@@ -469,12 +484,12 @@
         "Recevez Polyglotte dès maintenant (Steam ou sans DRM), puis la langue choisie à sa sortie si elle est financée."
       ],
       [
-        "60 $ US ou plus",
+        "70 $ US ou plus",
         "Recevez un Pass à vie, puis la langue choisie à sa sortie si elle est financée."
       ]
     ],
     "fundChoose": "Choisissez votre langue sur PayPal. Pour en proposer une nouvelle, sélectionnez « Other » et indiquez son nom ; nous apportons les premiers 500 $ US aux nouvelles cagnottes.",
-    "fundTerms": "Les contributions sont des dons, pas des précommandes, et ne sont pas remboursables. Le développement d’une langue ne commence que si son objectif est atteint. Un financement complet ne signifie pas que la langue est disponible : l’arménien oriental et le suédois sont encore en développement.",
+    "fundTerms": "Les dons ne sont pas remboursables. Le développement commence dès que l’objectif de financement est atteint. C’est le cas du thaï et de l’islandais, en cours de développement.",
     "gifTitles": [
       "Dialoguez et construisez vos réponses",
       "Écrivez et comprenez en contexte"
@@ -487,7 +502,8 @@
     "signupLoading": "Inscription en cours…",
     "signupThanks": "Merci !",
     "signupSuccess": "Votre inscription à notre liste de diffusion a bien été enregistrée.",
-    "signupError": "Votre inscription n’a pas pu être finalisée. Veuillez réessayer."
+    "signupError": "Votre inscription n’a pas pu être finalisée. Veuillez réessayer.",
+    "beyondLink": "Vous avez déjà un niveau intermédiaire ? Découvrez WonderLang Beyond →"
   },
   "es": {
     "nav": [
@@ -512,7 +528,7 @@
     "stats": [
       "Más de 45 h",
       "de aventura y aprendizaje",
-      "11 idiomas",
+      "13 idiomas",
       "por descubrir",
       "A tu ritmo",
       "modos principiante, A1 y A2"
@@ -545,19 +561,21 @@
     ],
     "languageTag": "UN MUNDO. MUCHAS FORMAS DE DESCUBRIRLO.",
     "languageTitle": "¿Adónde te llevará la curiosidad?",
-    "languageCopy": "Elige el idioma que quieres aprender. Con Polyglot puedes cambiar entre todos los idiomas disponibles y recibir los que se añadan en el futuro.",
+    "languageCopy": "Hay 11 idiomas con edición individual, entre ellos el árabe y el ruso. Con Polyglot puedes alternar entre los 13 idiomas disponibles y recibir gratis los que se añadan en el futuro.",
     "languageNames": [
       "Francés",
       "Español",
       "Alemán",
       "Italiano",
       "Inglés",
-      "Portugués de Brasil",
+      "Portugués",
       "Coreano",
       "Japonés",
       "Chino mandarín",
       "Árabe estándar moderno",
-      "Ruso"
+      "Ruso",
+      "Armenio oriental",
+      "Sueco"
     ],
     "languageNotes": [
       "Principiante · A1 · A2",
@@ -565,15 +583,17 @@
       "Principiante · A1 · A2",
       "Principiante · A1 · A2",
       "Estadounidense y británico",
-      "Principiante · A1 · A2",
+      "Portugal y Brasil",
       "Hangul · Práctica TOPIK I",
       "Kana, kanji · Práctica N5/N4",
       "Caracteres · Práctica HSK 1/2",
-      "Módulo del alfabeto · Polyglot",
-      "Módulo del cirílico · Polyglot"
+      "Módulo del alfabeto árabe",
+      "Módulo del alfabeto cirílico",
+      "Incluido en Polyglot",
+      "Incluido en Polyglot"
     ],
     "baseLanguages": "Juega con explicaciones en inglés, francés, español, alemán, italiano, portugués, coreano, chino, japonés, neerlandés, indonesio, polaco, ruso, ucraniano o árabe.",
-    "pending": "Siguen en desarrollo: portugués europeo, armenio oriental y sueco. Todavía no están disponibles.",
+    "pending": "El armenio oriental y el sueco se incluyen gratis en Polyglot y no tienen edición individual. El tailandés y el islandés ya han alcanzado su meta de financiación y su lanzamiento está previsto para enero de 2027.",
     "demoTag": "TU PRIMERA MISIÓN ES GRATIS",
     "demoTitle": "Descubre si esta aventura es para ti.",
     "demoCopy": "Prueba el principio del juego antes de elegir una edición. Puedes conservar tu progreso al continuar con la versión completa en la misma plataforma.",
@@ -597,7 +617,7 @@
       ],
       [
         "Premium de por vida",
-        "Acceso en ordenador y móvil, todos los idiomas, guardado en la nube entre plataformas y futuras expansiones y secuelas cuando se publiquen. iOS sigue pendiente."
+        "Juega en ordenador y Android con todos los idiomas y sincroniza tus partidas entre plataformas. Las futuras expansiones y secuelas se incluyen cuando se publiquen. Con el pase de por vida puedes solicitar acceso a la beta de iOS."
       ]
     ],
     "pdf": "Un poco más para practicar",
@@ -610,10 +630,10 @@
     "fundCopy": "Ayuda a incorporar otro idioma a WonderLang. Cada fondo tiene un objetivo de 1.000 USD. El desarrollo comienza al alcanzar ese objetivo, con un plazo previsto de tres meses, sin una fecha de lanzamiento garantizada.",
     "fundAction": "Elige un idioma y contribuye",
     "fundContact": "¿Enseñas una lengua poco representada? Hablemos.",
-    "beyondTag": "EL PRÓXIMO CAPÍTULO",
+    "beyondTag": "META ALCANZADA EN KICKSTARTER",
     "beyondTitle": "WonderLang Beyond",
-    "beyondCopy": "Una aventura independiente en desarrollo para estudiantes de nivel intermedio, de A2 a B2. Sigue la página de Kickstarter para recibir novedades.",
-    "beyondAction": "Seguir en Kickstarter",
+    "beyondCopy": "Estamos desarrollando una secuela independiente para estudiantes de nivel intermedio (A2 a B2). Todavía puedes contribuir en Kickstarter, elegir tu recompensa y ayudarnos a alcanzar las siguientes metas.",
+    "beyondAction": "Contribuir en Kickstarter",
     "faqTitle": "Respuestas a tus primeras preguntas.",
     "faq": [
       [
@@ -642,7 +662,7 @@
       ],
       [
         "¿Habrá más idiomas y actualizaciones?",
-        "Polyglot incluye los idiomas que se añadan en el futuro. Premium de por vida también incluye futuras expansiones y secuelas cuando se publiquen. El portugués europeo, el armenio oriental y el sueco están pendientes, sin fecha de lanzamiento garantizada."
+        "Polyglot incluye los nuevos idiomas sin coste adicional. El lanzamiento del tailandés y el islandés está previsto para enero de 2027. Premium de por vida también incluye futuras expansiones y secuelas como WonderLang Beyond en cuanto se publiquen."
       ],
       [
         "¿Dónde puedo encontrar ayuda u otros jugadores?",
@@ -695,7 +715,10 @@
       "Georgiano",
       "Danés",
       "Telugu",
-      "Latín"
+      "Latín",
+      "Lituano",
+      "Rumano",
+      "Arameo"
     ],
     "fundStatuses": [
       "Abierto a aportaciones",
@@ -703,7 +726,7 @@
       "Financiado · Disponible"
     ],
     "fundTotal": "{amount} de {goal}",
-    "fundUpdated": "Importes comprobados el 24 de septiembre de 2026. No se actualizan en tiempo real.",
+    "fundUpdated": "Importes a fecha de 14 de diciembre de 2026. Las cifras se actualizan de forma manual.",
     "fundTiers": [
       [
         "19 USD o más",
@@ -714,12 +737,12 @@
         "Recibe Polyglot ahora (Steam o sin DRM), y el idioma elegido cuando se publique si se financia."
       ],
       [
-        "60 USD o más",
+        "70 USD o más",
         "Recibe un Pase de por vida, y el idioma elegido cuando se publique si se financia."
       ]
     ],
     "fundChoose": "Elige tu idioma en PayPal. Para proponer uno nuevo, selecciona «Other» e introduce su nombre; nosotros aportamos los primeros 500 USD a los nuevos fondos.",
-    "fundTerms": "Las aportaciones son donaciones, no reservas de compra, y no son reembolsables. El desarrollo de un idioma solo comienza cuando se alcanza su objetivo. Que esté financiado no significa que esté disponible: el armenio oriental y el sueco siguen en desarrollo.",
+    "fundTerms": "Las donaciones no son reembolsables. El desarrollo comienza al alcanzar la meta de financiación de cada idioma. El tailandés y el islandés ya han alcanzado la suya y están en desarrollo.",
     "gifTitles": [
       "Conversa y construye tus respuestas",
       "Escribe y comprende en contexto"
@@ -732,6 +755,7 @@
     "signupLoading": "Suscribiendo…",
     "signupThanks": "¡Gracias!",
     "signupSuccess": "Te has suscrito correctamente a nuestra lista de correo.",
-    "signupError": "No se ha podido completar la suscripción. Inténtalo de nuevo."
+    "signupError": "No se ha podido completar la suscripción. Inténtalo de nuevo.",
+    "beyondLink": "¿Ya tienes un nivel entre A2 y B2? Descubre WonderLang Beyond →"
   }
 }

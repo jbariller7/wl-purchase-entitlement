@@ -1,6 +1,6 @@
 {
   "source": "https://wonderlang.net/",
-  "checkedAt": "2026-09-24",
+  "checkedAt": "2026-12-14",
   "currency": "USD",
   "goal": 1000,
   "pools": [
@@ -12,7 +12,7 @@
     {
       "name": "Eastern Armenian",
       "amount": 1000,
-      "status": 1
+      "status": 2
     },
     {
       "name": "Russian",
@@ -22,12 +22,12 @@
     {
       "name": "Swedish",
       "amount": 1000,
-      "status": 1
+      "status": 2
     },
     {
       "name": "Thai",
-      "amount": 806,
-      "status": 0
+      "amount": 1000,
+      "status": 1
     },
     {
       "name": "Dutch",
@@ -56,7 +56,7 @@
     },
     {
       "name": "Hebrew",
-      "amount": 620,
+      "amount": 715,
       "status": 0
     },
     {
@@ -66,7 +66,7 @@
     },
     {
       "name": "Finnish",
-      "amount": 590,
+      "amount": 718,
       "status": 0
     },
     {
@@ -76,13 +76,13 @@
     },
     {
       "name": "Cantonese Chinese",
-      "amount": 560,
+      "amount": 580,
       "status": 0
     },
     {
       "name": "Icelandic",
-      "amount": 535,
-      "status": 0
+      "amount": 1000,
+      "status": 1
     },
     {
       "name": "Polish",
@@ -141,7 +141,22 @@
     },
     {
       "name": "Latin",
-      "amount": 505,
+      "amount": 535,
+      "status": 0
+    },
+    {
+      "name": "Lithuanian",
+      "amount": 540,
+      "status": 0
+    },
+    {
+      "name": "Romanian",
+      "amount": 535,
+      "status": 0
+    },
+    {
+      "name": "Aramaic",
+      "amount": 520,
       "status": 0
     }
   ]

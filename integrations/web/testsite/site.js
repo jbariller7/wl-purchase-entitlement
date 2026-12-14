@@ -40,9 +40,10 @@ function render(){
  cards('features',t.features);cards('benefits',t.benefits);cards('funding-tiers',t.fundTiers);
  ['sentences','vocabulary'].forEach((name,i)=>{const n=el('figure'),img=window.wlCreateGameplayLoop(name,t.gifCopy[i],i?480:400,i?270:225),caption=el('figcaption');caption.append(el('h3',t.gifTitles[i]),el('p',t.gifCopy[i]));n.append(img,caption);$(i?'gameplay-writing':'gameplay-motion').replaceChildren(n)});
  const usd=n=>new Intl.NumberFormat(lang,{style:'currency',currency:'USD',currencyDisplay:'code',maximumFractionDigits:0}).format(n);
- $('funding-grid').replaceChildren(...funding.pools.map((pool,i)=>{const card=el('article',null,'funding-card'),bar=el('progress');bar.max=funding.goal;bar.value=pool.amount;bar.setAttribute('aria-label',t.fundNames[i]);card.append(el('h3',t.fundNames[i]),el('span',t.fundStatuses[pool.status],'fund-status status-'+pool.status),bar,el('p',t.fundTotal.replace('{amount}',usd(pool.amount)).replace('{goal}',usd(funding.goal))));return card}));
+ const pools=funding.pools.map((pool,i)=>({pool,i})).sort((a,b)=>a.pool.status-b.pool.status||b.pool.amount-a.pool.amount);
+ $('funding-grid').replaceChildren(...pools.map(({pool,i})=>{const card=el('article',null,'funding-card'),bar=el('progress');bar.max=funding.goal;bar.value=pool.amount;bar.setAttribute('aria-label',t.fundNames[i]);card.append(el('h3',t.fundNames[i]),el('span',t.fundStatuses[pool.status],'fund-status status-'+pool.status),bar,el('p',t.fundTotal.replace('{amount}',usd(pool.amount)).replace('{goal}',usd(funding.goal))));return card}));
  $('gallery').replaceChildren(...['dialogue','sentences','combat'].map((name,i)=>{const n=el('figure'),img=el('img');img.src=assetRoot+name+'.webp';img.alt=t.galleryAlt[i];img.loading='lazy';n.append(img);return n}));
- const codes=['FR','ES','DE','IT','EN','BR','KO','JA','ZH','AR','RU'];
+ const codes=['FR','ES','DE','IT','EN','PT','KO','JA','ZH','AR','RU','HY','SV'];
  $('language-grid').replaceChildren(...t.languageNames.map((name,i)=>{const n=el('article',null,'language-card'),copy=el('div');copy.append(el('strong',name),el('small',t.languageNotes[i]));n.append(el('span',codes[i],'glyph'),copy);return n}));
  $('faq-list').replaceChildren(...t.faq.map(([question,answer])=>{const n=el('details');n.append(el('summary',question),el('p',answer));return n}));
  $('preview-notice').hidden=!preview;$('preview-notice').textContent=t.preview;

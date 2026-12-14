@@ -11,3 +11,10 @@
 @media(max-width:760px){.funding-tiers,.beyond{grid-template-columns:1fr}.gameplay-motion{margin-bottom:32px}.gameplay-motion figure{grid-template-columns:1fr;gap:18px;max-width:360px;margin:auto}.gameplay-motion :is(img,video){max-width:300px;margin:auto}.gameplay-motion h3{font-size:21px}.gameplay-motion p{font-size:14px}.gameplay-reverse :is(img,video),.gameplay-reverse figcaption{grid-column:auto;grid-row:auto}.gameplay-break{padding-bottom:0}.funding-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.funding-card{padding:15px 12px}.funding-card h3{font-size:15px}.funding-card p{font-size:10px}.fund-status{font-size:10px;min-height:34px}.beyond img{min-height:0;height:220px}.newsletter .signup-row{display:block}.newsletter .ml-form-embedSubmit{margin-top:10px}.newsletter .ml-form-embedSubmit .button{width:100%;max-width:none}.gameplay-motion figcaption{padding:0;text-align:center}}
 
 video.gameplay-loop{height:auto}
+.beyond-link{display:inline-block;margin-top:12px;font-size:14px;color:var(--purple);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.beyond-link:hover{color:var(--ink)}.beyond{scroll-margin-top:94px}.beyond .button{white-space:normal;text-align:center}
+.language-card{min-width:0;overflow-wrap:anywhere}.language-card small{font-size:12px}.language-foot,.language-foot .pending{font-size:15px}
+.language-grid{display:flex;flex-wrap:wrap;justify-content:center}.language-card{flex:0 0 calc(25% - 9px)}
+@media(max-width:1040px){.language-card{flex-basis:calc(33.333% - 8px)}}
+@media(max-width:760px){.language-card{flex-basis:calc(50% - 6px)}.language-card small{font-size:11px}}
+@media(max-width:480px){.language-card{align-items:flex-start;flex-direction:column;gap:4px}.language-card .glyph{font-size:15px}.language-card strong{font-size:14px}}
