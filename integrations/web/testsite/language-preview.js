@@ -84,6 +84,24 @@ export function installPreviews(lang,t,revised,updateShop){
   document.getElementById('shop-fallback').after(pricingWidget);
  }
 
+ const stores=element('div','wl-store-links');
+ for(const [name,platform,url] of [
+  ['Google Play','Android','https://play.google.com/store/apps/details?id=com.wonderlang.app'],
+  ['itch.io','PC / Mac','https://wonderlang.itch.io/wonderlang-polyglot']
+ ]){
+  const link=element('a','wl-store-link');
+  link.href=url;
+  link.target='_blank';
+  link.rel='noopener';
+  link.dir='ltr';
+  if(platform==='Android')link.dataset.event='android_click';
+  const arrow=element('span','','↗');
+  arrow.setAttribute('aria-hidden','true');
+  link.append(element('strong','',name),element('small','',platform),arrow);
+  stores.append(link);
+ }
+ pricingWidget.after(stores);
+
  const dialog=element('dialog','wl-preview');
  dialog.setAttribute('aria-labelledby','wl-preview-title');
  document.body.append(dialog);
