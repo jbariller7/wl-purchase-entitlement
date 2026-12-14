@@ -28,7 +28,7 @@ async function demoGroup(){
  if(cached && cached.expires>Date.now())return cached.id;
  const groups=z.array(z.object({id:z.string().regex(/^\d+$/),name:z.string()})).parse(await provider('groups?filter%5Bname%5D=Demo'));
  const matches=groups.filter(g=>g.name.trim().toLowerCase()==='demo');
- if(matches.length!==1)throw new HttpError(503,'Demo group not found');
+ if(matches.length!==1)throw new HttpError(503,'Demo group not found. Demo labels: '+groups.map(g=>g.name).join(' / '));
  const id=matches[0]!.id;
  cached={id,expires:Date.now()+600000};
  return id;
