@@ -1,10 +1,14 @@
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 vi.mock('../src/http/rate-limit.js',()=>({consumeRateLimit:vi.fn()}));
 vi.mock('../src/infrastructure/firebase.js',()=>({firestore:()=>({})}));
+const measure=vi.hoisted(()=>vi.fn());
+vi.mock('../src/analytics/website-experiments.js',async importOriginal=>({
+ ...await importOriginal<typeof import('../src/analytics/website-experiments.js')>(),recordExperiment:measure
+}));
 const email='demo@example.invalid';
 const send=vi.fn();
 beforeEach(()=>{
- vi.resetModules();
+ vi.resetModules();measure.mockReset().mockResolvedValue(undefined);
  vi.stubEnv('MAILERLITE_API_TOKEN','test');
  vi.stubGlobal('fetch',send.mockReset());
 });
@@ -33,4 +37,15 @@ it('does not silently use a different list',async()=>{
 it('fails closed on provider errors',async()=>{
  send.mockResolvedValueOnce(lists()).mockResolvedValueOnce(new Response('',{status:422}));
  expect((await call()).statusCode).toBe(422);
+});
+
+it('measures accepted requests only and does not forward the enrollment token',async()=>{
+ const token='a'.repeat(64),payload={email,consent:true,experimentToken:token};
+ send.mockResolvedValueOnce(lists()).mockResolvedValueOnce(new Response('',{status:422}));
+ expect((await call(payload)).statusCode).toBe(422);
+ expect(measure).not.toHaveBeenCalled();
+ send.mockResolvedValueOnce(Response.json({data:{id:'3',status:'active'}}));
+ expect((await call(payload)).statusCode).toBe(200);
+ expect(send.mock.calls[2]![1].body).not.toContain(token);
+ expect(measure).toHaveBeenCalledWith({},token,'demo_signup');
 });

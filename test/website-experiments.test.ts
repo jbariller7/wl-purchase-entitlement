@@ -84,3 +84,13 @@ describe('homepage experiment measurement',()=>{
   for(const input of [{action:'delete',id:'../current'},{action:'promote',design:preparedDesign,variant:'C'},{action:'start',name:'Hi'},{action:'delete',id:randomUUID(),force:true}])expect(experimentControl.safeParse(input).success).toBe(false);
  });
 });
+
+it('counts one accepted demo request per exposed browser including localized visits',async()=>{
+ const {db}=database();
+ await controlExperiment(db,{action:'start',name:'Demo form'},'admin');
+ const e=(await enroll(db,{...visitor,locale:'ja'},'JP',1000))!;
+ for(const event of ['exposure','demo_signup','demo_signup'] as const)await recordExperiment(db,e.token,event,undefined,2000);
+ const report=await experimentReport(db);
+ expect(report.variants[e.variant].demo_signup).toBe(1);
+ expect(report.segments['locale:ja:'+e.variant].demo_signup).toBe(1);
+});

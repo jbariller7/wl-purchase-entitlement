@@ -1,6 +1,6 @@
 {
-  "fallback": "page-2829bb6d7f41e63d9189",
-  "current": "page-2829bb6d7f41e63d9189",
+  "fallback": "page-9c72f4a43288f55f8c29",
+  "current": "page-9c72f4a43288f55f8c29",
   "designs": [
     {
       "id": "page-67ecf711e23b3d3b17ca",
@@ -91,6 +91,13 @@
       "variants": {
         "A": "Adventure + demo first",
         "B": "Gameplay, editions and language funding"
+      }
+    },
+    {
+      "id": "page-9c72f4a43288f55f8c29",
+      "variants": {
+        "A": "Control — button to demo form",
+        "B": "Demo form beside the trailer"
       }
     }
   ]

@@ -2,8 +2,8 @@
 // Localized overrides are manually authored; arrays replace the shared array.
 // Every build freezes the HTML, CSS, JS and assets under a content-addressed URL.
 export const variants = {
-  A: { label: 'Adventure + demo first', heroKey: 'heroA', primary: 'play', reverseHero: false, content: {}, sectionOrder: [] },
-  B: { label: 'Gameplay, editions and language funding', heroKey: 'heroB', primary: 'buy', reverseHero: true, content: {}, sectionOrder: [] }
+  A: { label: 'Control — button to demo form', heroKey: 'heroA', primary: 'play', reverseHero: false, content: {}, sectionOrder: [] },
+  B: { label: 'Demo form beside the trailer', heroKey: 'heroA', primary: 'play', reverseHero: false, content: {}, sectionOrder: [] }
 };
 export function variantContent(shared, overrides) {
   const result = { ...shared };

@@ -7,8 +7,8 @@ import { consumeRateLimit } from '../../src/http/rate-limit.js';
 import { HttpError } from '../../src/http/auth.js';
 import { requestHeader } from '../../src/http/origin.js';
 const schema=z.discriminatedUnion('action',[
- z.object({action:z.literal('enroll'),visitorId:z.string().uuid(),locale:z.enum(['en','fr','es']),device:z.enum(['mobile','desktop']),source:z.enum(['direct','paid','email','social','other']).default('direct')}).strict(),
- z.object({action:z.literal('event'),token:experimentToken,event:eventName.exclude(['checkout','trial'])}).strict(),
+ z.object({action:z.literal('enroll'),visitorId:z.string().uuid(),locale:z.enum(['en','fr','es','de','pt','it','nl','pl','ja','ko','zh-CN','ru','uk','ar','id']),device:z.enum(['mobile','desktop']),source:z.enum(['direct','paid','email','social','other']).default('direct')}).strict(),
+ z.object({action:z.literal('event'),token:experimentToken,event:eventName.exclude(['checkout','trial','demo_signup'])}).strict(),
  z.object({action:z.literal('withdraw'),token:experimentToken}).strict()
 ]);
 export const lambdaHandler:LambdaHandler=async event=>{try{

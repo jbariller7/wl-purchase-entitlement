@@ -18,3 +18,14 @@ video.gameplay-loop{height:auto}
 @media(max-width:1040px){.language-card{flex-basis:calc(33.333% - 8px)}}
 @media(max-width:760px){.language-card{flex-basis:calc(50% - 6px)}.language-card small{font-size:11px}}
 @media(max-width:480px){.language-card{align-items:flex-start;flex-direction:column;gap:4px}.language-card .glyph{font-size:15px}.language-card strong{font-size:14px}}
+
+.hero-signup{max-width:560px;margin:0 0 16px}
+.hero-signup #demo-form{background:#f2ecfa;border:1px solid #e1d5f3;border-radius:18px;padding:18px 20px;margin:0;display:grid;grid-template-columns:1fr;gap:10px}
+.hero-signup #demo-form p,.hero-signup #demo-form label,.hero-signup #demo-form button{margin:0}
+.hero-signup #demo-form p:first-child{font-weight:650;font-size:16px;line-height:1.35}
+.hero-signup #demo-form input{min-width:0}
+.hero-signup #demo-form label{font-size:13px;margin-bottom:-6px}
+.hero-signup #demo-form .small{font-size:12px;line-height:1.45}
+.hero-signup #demo-form button{font-size:15px;line-height:1.3}
+@media(min-width:1040px){.hero-signup #demo-form{grid-template-columns:minmax(155px,1fr) minmax(0,1.1fr);align-items:stretch}.hero-signup #demo-form p,.hero-signup #demo-form label{grid-column:1/-1}}
+@media(max-width:600px){.hero-signup #demo-form{padding:14px}}

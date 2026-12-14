@@ -1,5 +1,6 @@
 import {withLambda,type LambdaHandler} from '@netlify/aws-lambda-compat';
 import {z} from 'zod';
+import {experimentToken,recordExperiment} from '../../src/analytics/website-experiments.js';
 import {firestore} from '../../src/infrastructure/firebase.js';
 import {consumeRateLimit} from '../../src/http/rate-limit.js';
 import {requestHeader} from '../../src/http/origin.js';
@@ -9,7 +10,7 @@ import {HttpError} from '../../src/http/auth.js';
 export const config={rateLimit:{windowSize:60,windowLimit:12,aggregateBy:['domain','ip']}};
 const campaign=z.string().trim().min(1).max(255).optional();
 const signup=z.object({
- email:z.string().trim().email().max(254), consent:z.literal(true),
+ email:z.string().trim().email().max(254), consent:z.literal(true), experimentToken:experimentToken.optional(),
  utm_source:campaign,utm_medium:campaign,utm_campaign:campaign
 }).strict();
 let cached:{id:string,expires:number}|undefined;
@@ -45,7 +46,7 @@ export const lambdaHandler:LambdaHandler=async event=>{
   if(!header('content-type')?.startsWith('application/json')||event.isBase64Encoded||(event.body?.length??0)>5000)throw new HttpError(400,'Invalid signup');
   const parsed=signup.safeParse(parseJsonBody(event.body));
   if(!parsed.success)throw new HttpError(400,'Invalid signup');
-  const {email,consent,...campaignFields}=parsed.data;
+  const {email,consent,experimentToken:token,...campaignFields}=parsed.data;
   const ip=header('x-nf-client-connection-ip');
   if(!ip)throw new HttpError(503,'Request protection unavailable');
   const db=firestore(),now=new Date();
@@ -54,6 +55,8 @@ export const lambdaHandler:LambdaHandler=async event=>{
   const group=await demoGroup();
   const result=await provider('subscribers',{email,groups:[group],fields:{...campaignFields,page_source:'demo'},resubscribe:false});
   if(!result?.id||!['active','unconfirmed'].includes(result.status))throw new HttpError(503,'Signup not confirmed');
+  // Keep the experiment identifier out of MailerLite and the email out of analytics.
+  if(token)await recordExperiment(db,token,'demo_signup').catch(()=>console.warn('Demo measurement unavailable'));
   return json(200,{success:true});
  }catch(error){return errorResponse(error)}
 };

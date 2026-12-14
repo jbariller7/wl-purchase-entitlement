@@ -1,4 +1,4 @@
-import {homeContent as content, homeLanguages, homeLanguageLabel, homeLocale, pageDirection, shopLocale, usesAlternateHome} from './home-locales.js';
+import {homeContent as content, homeLanguages, homeLanguageLabel, homeLocale, pageDirection, shopLocale} from './home-locales.js';
 import {installPreviews} from './language-preview.js';
 import funding from './funding.json';
 import {variants,variantContent} from './variants.js';
@@ -14,28 +14,32 @@ let defaultPage={design:HOMEPAGE_FALLBACK,variant:'A'};
 let variant=preview?q.get('variant'):(revised?'B':'A'), enrollment=null, consent=storage.get('wl_measurement'), revision=0;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
 function cards(id,items){$(id).replaceChildren(...items.map(([title,copy],i)=>{const n=el('article');if(id==='features')n.append(el('span',String(i+1).padStart(2,'0'),'feature-number'));n.append(el('h3',title),el('p',copy));return n}))}
+const demoSection=$('demo'),demoForm=$('demo-form'),originalFormParent=demoForm.parentElement;
+function placeDemo(inHero){
+ const actions=$('hero-actions');
+ $('hero-main').hidden=inHero;
+ demoSection.hidden=inHero;
+ demoSection.id=inHero?'demo-original':'demo';
+ if(inHero){
+  if(demoForm.parentElement===originalFormParent){
+   const slot=el('div',null,'hero-signup');
+   slot.id='demo';
+   actions.before(slot);
+   slot.append(demoForm);
+  }
+ }else if(demoForm.parentElement!==originalFormParent){
+  const slot=demoForm.parentElement;
+  originalFormParent.append(demoForm);
+  slot.remove();
+ }
+}
 function render(){
- if(revised&&!usesAlternateHome(lang)){
-  q.set('lang',lang);
-  location.replace('/testsite/?'+q+location.hash);
+ if(revised){
+  q.set('variant','B');
+  location.replace('/testsite/versions/'+design+'/?'+q+location.hash);
   return false;
  }
- if(!usesAlternateHome(lang))variant='A';
- if ((variant === 'B') !== revised || (revised && document.documentElement.lang !== lang)) {
-  const suffix = variant === 'B' ? 'b/' + lang + '.html' : '';
-  location.replace('/testsite/versions/' + design + '/' + suffix + location.search + location.hash);
-  return false;
- }
- if (revised) {
-  $('preview-notice').hidden = !preview;
-  $('preview-notice').textContent = content[lang].preview;
-  document.querySelectorAll('[data-t]').forEach(n => {
-   const value = content[lang][n.dataset.t];
-   if (typeof value === 'string') n.textContent = value;
-  });
-  updateShop();
-  return true;
- }
+ placeDemo(variant==='B');
  const spec=variants[variant],t=variantContent(content[lang],spec.content[lang]);document.documentElement.lang=lang;document.documentElement.dir=pageDirection(lang);$('wl-lang-select').value=lang;
  document.querySelectorAll('[data-t]').forEach(n=>{const value=n.dataset.t.split('.').reduce((v,k)=>v?.[k],t);if(typeof value==='string')n.textContent=value});
  if(t.consentCopy&&t.noScript)$('privacy-dialog').querySelector('[data-t="privacyText"]').textContent=t.consentCopy;
@@ -108,7 +112,7 @@ function displayPage(page){
  variant=page.variant;return render()!==false;
 }
 async function loadDefault(){try{const r=await fetch('/.netlify/functions/website-experiment',{cache:'no-store'});if(r.ok){const data=await r.json();if(/^page-[a-f0-9]{20}$/.test(data.defaultPage?.design)&&['A','B'].includes(data.defaultPage.variant))defaultPage=data.defaultPage;}}catch{}}
-async function enroll(){const current=++revision;if(preview||!usesAlternateHome(lang))return;if(consent!=='yes'){displayPage(defaultPage);return;}
+async function enroll(){const current=++revision;if(preview)return;if(consent!=='yes'){displayPage(defaultPage);return;}
  let visitorId=storage.get('wl_visitor');if(!/^[0-9a-f-]{36}$/i.test(visitorId||'')){visitorId=crypto.randomUUID();storage.set('wl_visitor',visitorId)}
  const medium=(q.get('utm_medium')||'').toLowerCase();const source=q.has('fbclid')||q.has('gclid')||q.has('ttclid')||['cpc','ppc','paid','paid_social'].includes(medium)?'paid':medium==='email'?'email':medium==='social'?'social':medium?'other':'direct';
  try{const data=await api({action:'enroll',visitorId,locale:lang,device:matchMedia('(max-width:760px)').matches?'mobile':'desktop',source});
@@ -136,6 +140,7 @@ $('demo-form').addEventListener('submit',async event=>{
  button.textContent=content[lang].signupLoading;
  try{
   const data=new FormData(form),payload={email:data.get('email'),consent:true};
+  if(!preview&&consent==='yes'&&enrollment?.token)payload.experimentToken=enrollment.token;
   for(const key of ['utm_source','utm_campaign','utm_medium']){
    const value=data.get('fields['+key+']');
    if(value)payload[key]=value;

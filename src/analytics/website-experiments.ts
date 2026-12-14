@@ -12,7 +12,7 @@ export async function homepageConfiguration(db:Firestore) {
 }
 export const WINDOW_MS=14*86400000;
 export const experimentToken=z.string().regex(/^[a-f0-9]{64}$/);
-export const eventName=z.enum(['exposure','demo_click','shop_click','steam_click','android_click','trailer_click','checkout','trial']);
+export const eventName=z.enum(['exposure','demo_signup','demo_click','shop_click','steam_click','android_click','trailer_click','checkout','trial']);
 type EventName=z.infer<typeof eventName>;
 type Enrollment={experimentId:string;variant:'A'|'B';createdAt:number;locale:string;device:string;country:string;source:string;withdrawn?:boolean;events?:Record<string,boolean>;purchased?:boolean};
 export function variantFor(experimentId:string,visitorId:string):'A'|'B'{return parseInt(createHash('sha256').update(experimentId+':'+visitorId).digest('hex').slice(0,8),16)%2?'B':'A'}
