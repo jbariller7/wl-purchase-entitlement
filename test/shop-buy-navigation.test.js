@@ -7,14 +7,13 @@ import ui from '../catalog/website-shop-ui.json';
 import mobile from '../catalog/website-mobile-locales.json';
 import discountText from '../catalog/website-discount-locales.json';
 import adventurerText from '../catalog/website-adventurer-locales.json';
-import adventurerStatus from '../catalog/website-adventurer-status.json';
 import {ADVENTURER_NAME,websiteLearningLanguages} from '../src/domain/website-offers.js';
 import countdownUnits from '../catalog/website-sale-countdown-units.json';
 import {metaAttribution,addAttribution} from '../integrations/web/shop/attribution.js';
 import {remainingSaleTime} from '../integrations/web/shop/sale-countdown.js';
 import {REGIONAL_PRICES,adventurerRegionalPrices,stripeMinorAmount,currencyFractionDigits} from '../src/domain/regional-pricing.js';
 
-async function shop(extra='', adventurer){
+async function shop(extra='', adventurer, campaign){
  const nodes=new Map(),requests=[];
  class Element {
   children=[];attributes={};value='';hidden=false;style={};dataset={};classList={add(){},toggle(){}};
@@ -31,12 +30,12 @@ async function shop(extra='', adventurer){
   before(node){nodes.set(node.id,node)}
  }
  for(const key of ['language','currency','heading','language-label','currency-label','offers','status'])nodes.set(key,new Element());
- const context=vm.createContext({locales,prices,ui,mobile,discountText,adventurerText,adventurerStatus,ADVENTURER_NAME,websiteLearningLanguages,countdownUnits,metaAttribution,addAttribution,browserMetaAttribution:()=>({}),marketingAllowed:()=>true,ensureShopMetaContext:async()=>({}),remainingSaleTime,REGIONAL_PRICES,stripeMinorAmount,currencyFractionDigits,URL,URLSearchParams,Intl,AbortController,AbortSignal,setTimeout,clearTimeout,setInterval(){},
+ const context=vm.createContext({locales,prices,ui,mobile,discountText,adventurerText,ADVENTURER_NAME,websiteLearningLanguages,countdownUnits,metaAttribution,addAttribution,browserMetaAttribution:()=>({}),marketingAllowed:()=>true,ensureShopMetaContext:async()=>({}),remainingSaleTime,REGIONAL_PRICES,stripeMinorAmount,currencyFractionDigits,URL,URLSearchParams,Intl,AbortController,AbortSignal,setTimeout,clearTimeout,setInterval(){},
   location:{search:'?lang=fr&currency=EUR'+extra},navigator:{language:'fr-FR'},
-  document:{addEventListener(){},querySelectorAll:()=>[],documentElement:{classList:{toggle(){}}},createElement:()=>new Element(),getElementById:id=>nodes.get(id),querySelector:()=>new Element()},
+  document:{addEventListener(){},querySelectorAll:()=>[],documentElement:{classList:{toggle(){}}},createElement:()=>new Element(),createTextNode:text=>({textContent:text}),getElementById:id=>nodes.get(id),querySelector:()=>new Element()},
   Option:class{constructor(text,value){this.text=text;this.value=value}},
   window:{addEventListener(){}},parent:{},ResizeObserver:class{observe(){}},
-  fetch:url=>{requests.push(url);return url.includes('website-prices')?Promise.resolve({ok:true,json:async()=>({prices:structuredClone(prices),adventurer})}):Promise.reject(new Error('Unavailable'))}
+  fetch:url=>{requests.push(url);return url.includes('website-prices')?Promise.resolve({ok:true,json:async()=>({prices:structuredClone(prices),adventurer})}):campaign?Promise.resolve({ok:true,json:async()=>campaign}):Promise.reject(new Error('Unavailable'))}
  });
  const source=readFileSync(new URL('../integrations/web/shop/shop.js',import.meta.url),'utf8').replace(/^import .*;\r?\n/gm,'');
  const refreshSource=readFileSync(new URL('../integrations/web/shop/sales-refresh.js',import.meta.url),'utf8').replace('export function','function');
@@ -56,16 +55,39 @@ describe('shop Buy navigation',()=>{
    expect(new URL(button.href,'https://wonderlang.app').searchParams.get('learningLanguage')).toBe(value);
   }
  });
- it.each([true,false])('shows the fourth Adventurer edition and respects checkout availability (%s)',async available=>{
+ it('hides paused Multiplatform on every tab even when regional prices are present',async()=>{
   const regional=adventurerRegionalPrices(Object.fromEntries(Object.entries(prices).map(([code,amounts])=>[code,amounts[1]])));
-  const {nodes}=await shop('',{available,prices:regional});
+  const {nodes}=await shop('',{available:false,prices:regional});
+  for(const [index,count] of [3,3,1].entries()){
+   nodes.get('platform-tabs').children[index].onclick();
+   const cards=nodes.get('offers').children;
+   expect(cards).toHaveLength(count);
+   expect(cards.map(card=>card.children[0].textContent)).not.toContain(ADVENTURER_NAME);
+  }
+ });
+ it('shows the unavailable message for a paused Multiplatform discount link',async()=>{
+  const {nodes}=await shop('&campaign=example',null,{offer:'adventurer',name:'Test sale'});
+  expect(nodes.get('offers').children).toHaveLength(0);
+  expect(nodes.get('status').textContent).toBe(discountText.fr[0]);
+ });
+ it('keeps the other offers in a shared campaign when Multiplatform is paused',async()=>{
+  const sale={name:'Test sale',id:'example',percentOff:10};
+  const variants=['adventurer','polyglot'].map(offer=>({...sale,offer}));
+  const {nodes}=await shop('&campaign=example',null,{...variants[0],variants});
+  const cards=nodes.get('offers').children;
+  expect(cards).toHaveLength(1);
+  const buy=cards[0].children.find(node=>node.className==='buy');
+  expect(buy.href).toMatch(/offer=polyglot.*campaign=example/);
+ });
+ it('shows the fourth edition when explicitly available',async()=>{
+  const regional=adventurerRegionalPrices(Object.fromEntries(Object.entries(prices).map(([code,amounts])=>[code,amounts[1]])));
+  const {nodes}=await shop('',{available:true,prices:regional});
   const cards=nodes.get('offers').children;
   expect(cards).toHaveLength(4);
   expect(cards[2].children[0].textContent).toBe('WonderLang — Polyglot (Multiplatform)');
   expect(cards[2].children[1].textContent).toContain('39,90');
   const buy=cards[2].children.find(node=>node.className==='buy');
-  if(available)expect(buy.href).toContain('offer=adventurer');
-  else expect(buy).toBeUndefined();
+  expect(buy.href).toContain('offer=adventurer');
  });
  it('lets buyers open checkout even if the optional public sales endpoint fails',async()=>{
   const {nodes,requests}=await shop();
