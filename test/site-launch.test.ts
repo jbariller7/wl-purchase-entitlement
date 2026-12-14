@@ -67,6 +67,8 @@ describe('public website launch preparation',()=>{
   expect(html).not.toContain('<h1 id="hero-title"></h1>');
   for(const lang of homeLanguages)expect(html).toContain(`hreflang="${lang}"`);
   expect(html).toContain('https://wonderlang.app/assets/snow.webp');
+  expect(html).toMatch(/<iframe id="hero-trailer"[^>]+src="https:\/\/www\.youtube-nocookie\.com\/embed\/gv__DYTz0PE\?[^"]+"[^>]*allowfullscreen/);
+  expect(html).not.toContain('youtube.com/watch?v=gv__DYTz0PE');
  });
  it('produces indexable canonical pages in the approved launch mode',async()=>{
   const status=source.status,sections=source.en.sections;

@@ -43,7 +43,8 @@ function render(){
  document.title='WonderLang — '+t[spec.heroKey].replace('\n',' ');document.querySelector('meta[name=description]').content=t.intro;
  for(const link of document.querySelectorAll('a[href="/account/"]'))link.href='/account/?lang='+encodeURIComponent(shopLocale(lang,navigator.language));
  $('hero-title').textContent=t[spec.heroKey];document.body.dataset.variant=variant;document.body.classList.toggle('variant-b',spec.reverseHero);
- for(const section of originalSections)$('main').append(section);
+ $('hero-trailer').title='WonderLang — '+t.trailer;
+ if(originalSections.some((section,i)=>$('main').children[i]!==section))for(const section of originalSections)$('main').append(section);
  for(const id of spec.sectionOrder){const section=$(id);if(section?.parentElement===$('main'))$('main').append(section)}
  [['hero-main',spec.primary==='buy'],['hero-secondary',spec.primary!=='buy']].forEach(([id,buy])=>{const n=$(id);n.textContent=t[buy?'buy':'play'];n.href=buy?'#pricing':'#demo';n.dataset.event=buy?'shop_click':'demo_click'});
  $('stats').replaceChildren(...[0,2,4].map(i=>{const n=el('div');n.append(el('strong',t.stats[i]),el('span',t.stats[i+1]));return n}));
@@ -84,6 +85,24 @@ function updateShop(){
 window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==frame?.contentWindow||event.data?.type!=='wonderlang-shop-height')return;const h=Number(event.data.height);if(h>=200&&h<=12000)frame.style.height=Math.ceil(h)+'px'});
 async function api(data){const r=await fetch('/.netlify/functions/website-experiment',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data),keepalive:true});if(!r.ok)throw Error('Measurement unavailable');return r.json()}
 async function measure(name){if(!enrollment||consent!=='yes'||preview)return;try{await api({action:'event',token:enrollment.token,event:name})}catch{}}
+// Count the first actual playback, using the existing consent-gated event.
+const trailer=$('hero-trailer');
+if(trailer){
+ const origin=new URL(trailer.src).origin;
+ trailer.addEventListener('load',()=>{
+  trailer.contentWindow.postMessage(JSON.stringify({event:'listening',id:trailer.id}),origin);
+ });
+ function watchPlayback(event){
+  if(event.origin!==origin||event.source!==trailer.contentWindow)return;
+  let message;
+  try{message=JSON.parse(event.data)}catch{return}
+  if(message?.event==='infoDelivery'&&message.info?.playerState===1){
+   window.removeEventListener('message',watchPlayback);
+   measure('trailer_click');
+  }
+ }
+ window.addEventListener('message',watchPlayback);
+}
 function displayPage(page){
  if(page.design!==design){const target=new URL('/testsite/versions/'+page.design+'/',location.origin);target.search=location.search;target.hash=location.hash;location.replace(target.href);return false;}
  variant=page.variant;return render()!==false;
