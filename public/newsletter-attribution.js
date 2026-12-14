@@ -38,7 +38,7 @@
         input = document.createElement('input'); input.type = 'hidden';
         input.name = `fields[${key}]`; form.append(input);
       }
-      input.value = key === 'page_source' ? pageSource : attribution[key] || '';
+      input.value = key === 'page_source' ? (form.id==='demo-form'?'demo':pageSource) : attribution[key] || '';
       // Missing UTMs must not erase attribution on an existing subscriber.
       input.disabled = !input.value;
     }
@@ -50,7 +50,7 @@
   refresh();
   // Capture runs before MailerLite serializes the form, including after consent changes.
   document.addEventListener('submit', event => {
-    if (event.target.matches('.ml-subscribe-form form')) fill(event.target, values());
+    if (event.target.matches('.ml-subscribe-form form, #demo-form')) fill(event.target, values());
   }, true);
   window.addEventListener('pageshow', refresh);
 })();

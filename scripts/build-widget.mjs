@@ -14,6 +14,7 @@ await mkdir(projectPath("integrations/android/current-app-mirror/app/src/main/as
 await buildHomepage();
 await buildPages();
 await Promise.all([
+  build({entryPoints:[projectPath("integrations/web/testsite/thank-you.js")],bundle:true,minify:true,format:"iife",target:["es2020"],outfile:projectPath("public/thank-you/demo.js")}),
   build({entryPoints:[projectPath("integrations/web/beyond-vip/attribution.js")],bundle:true,minify:true,format:"iife",target:["es2020"],outfile:projectPath("public/beyondmockup/vip-attribution.js")}),
   build({entryPoints:[projectPath("integrations/web/beyond-vip/return-tracking.js")],bundle:true,minify:true,format:"iife",target:["es2020"],outfile:projectPath("public/beyondmockup/vip-return-tracking.js")}),
   build({entryPoints:[projectPath("integrations/web/shop/landing-attribution.js")],bundle:true,minify:true,format:"iife",target:["es2020"],outfile:projectPath("public/shop/landing-attribution.js")}),

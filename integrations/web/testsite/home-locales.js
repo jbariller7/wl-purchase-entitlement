@@ -1,3 +1,4 @@
+import {demoCopy} from './demo-copy.js';
 import existing from './content.json' with {type:'json'};
 import {additionalHomeLocales} from './home-translations/index.js';
 
@@ -9,6 +10,10 @@ const originalSiteLanguages = {
 const aliases = {jp:'ja', kr:'ko', zh:'zh-CN', ua:'uk'};
 
 export const homeContent = {...existing, ...additionalHomeLocales};
+for (const [locale, text] of Object.entries(homeContent)) {
+ const [subscribe, newsletterCopy, demoIntro, demoSubmit, demoDownload, demoReady]=demoCopy[locale];
+ Object.assign(text,{subscribe,newsletterCopy,demoIntro,demoSubmit,demoDownload,demoReady});
+}
 export const homeLanguages = Object.keys(originalSiteLanguages).filter(lang => Object.hasOwn(homeContent,lang));
 export const homeLanguageLabel = lang => originalSiteLanguages[lang];
 export const usesAlternateHome = lang => ['en','fr','es'].includes(lang);

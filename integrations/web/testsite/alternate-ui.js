@@ -62,13 +62,6 @@ if (funding) {
   const template=option.dataset.allLanguages==='true'?copy.all:copy.normal;
   document.querySelector('#result').textContent=template.replace('{language}',option.textContent);
  });
- const demo=document.querySelector('#demo');
- if (/Android/i.test(navigator.userAgent)) {
-  demo.href='https://play.google.com/store/apps/details?id=com.wonderlang.app';
-  demo.textContent=copy.android;demo.dataset.event='android_click';demo.classList.remove('steam-link');
- } else if (/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)) {
-  demo.href='#gameplay';demo.textContent=copy.gameplay;delete demo.dataset.event;demo.classList.remove('steam-link');
- }
  document.querySelector('#settings').addEventListener('click',()=>{
   const section=document.querySelector('#consent');
   section.hidden=false;section.scrollIntoView({block:'center'});

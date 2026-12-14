@@ -27,8 +27,8 @@ async function provider(path:string,body?:object){
 async function demoGroup(){
  if(cached && cached.expires>Date.now())return cached.id;
  const groups=z.array(z.object({id:z.string().regex(/^\d+$/),name:z.string()})).parse(await provider('groups?filter%5Bname%5D=Demo'));
- const matches=groups.filter(g=>g.name.trim().toLowerCase()==='demo');
- if(matches.length!==1)throw new HttpError(503,'Demo group not found. Demo labels: '+groups.map(g=>g.name).join(' / '));
+ const matches=groups.filter(g=>g.name.trim().toLowerCase()==='demo request');
+ if(matches.length!==1)throw new HttpError(503,'Demo group not found');
  const id=matches[0]!.id;
  cached={id,expires:Date.now()+600000};
  return id;
@@ -37,7 +37,7 @@ export const lambdaHandler:LambdaHandler=async event=>{
  try{
   if(event.httpMethod==='GET'){
    await demoGroup();
-   return json(200,{ready:true,group:'Demo'});
+   return json(200,{ready:true,group:'Demo Request'});
   }
   if(event.httpMethod!=='POST')return json(405,{error:'Method not allowed'});
   const header=(name:string)=>requestHeader(event.headers,name);

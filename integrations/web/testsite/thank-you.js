@@ -1,0 +1,13 @@
+import {homeContent,homeLanguages,homeLanguageLabel,homeLocale,pageDirection} from './home-locales.js';
+import '../steam-attribution.js';
+const query=new URLSearchParams(location.search);
+const lang=homeLocale(query.get('lang'))||homeLocale(navigator.language)||'en';
+const t=homeContent[lang];
+document.documentElement.lang=lang;
+document.documentElement.dir=pageDirection(lang);
+document.title=t.signupThanks+' — WonderLang';
+document.querySelectorAll('[data-t]').forEach(n=>{n.textContent=t[n.dataset.t]});
+document.getElementById('home').href='/?lang='+lang;
+const picker=document.getElementById('locale');
+for(const code of homeLanguages)picker.add(new Option(homeLanguageLabel(code),code,false,code===lang));
+picker.onchange=()=>{query.set('lang',picker.value);location.search=query.toString()};

@@ -109,8 +109,23 @@ languageSelect.addEventListener('change',e=>{
 document.querySelector('.menu-toggle')?.addEventListener('click',e=>{const open=e.currentTarget.getAttribute('aria-expanded')!=='true';e.currentTarget.setAttribute('aria-expanded',String(open));$('site-nav').classList.toggle('open',open)});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-event]');if(a)measure(a.dataset.event);if(e.target.closest('#site-nav a')){$('site-nav').classList.remove('open');document.querySelector('.menu-toggle').setAttribute('aria-expanded','false')}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')measure('exposure')});
-if(revised) document.getElementById('demo')?.addEventListener('click',e=>{
- if(e.currentTarget.dataset.event==='steam_click') measure('demo_click');
+$('demo-form').addEventListener('submit',async event=>{
+ event.preventDefault();
+ const form=event.currentTarget,button=form.querySelector('button'),error=form.querySelector('.demo-error');
+ if(button.disabled)return;
+ button.disabled=true;error.hidden=true;
+ button.textContent=content[lang].signupLoading;
+ try{
+  const data=new FormData(form),payload={email:data.get('email'),consent:true};
+  for(const key of ['utm_source','utm_campaign','utm_medium']){
+   const value=data.get('fields['+key+']');
+   if(value)payload[key]=value;
+  }
+  const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(24000)});
+  if(!response.ok||(await response.json()).success!==true)throw Error();
+  location.assign('/thank-you/?lang='+encodeURIComponent(lang)+(preview||q.get('metaOptOut')==='1'?'&metaOptOut=1':''));
+ }catch{error.hidden=false}
+ finally{button.disabled=false;button.textContent=content[lang].demoSubmit}
 });
 document.querySelectorAll('[data-consent]').forEach(n=>n.addEventListener('click',()=>choose(n.dataset.consent)));
 $('privacy-open')?.addEventListener('click',()=>$('privacy-dialog').showModal());$('privacy-close')?.addEventListener('click',()=>$('privacy-dialog').close());
