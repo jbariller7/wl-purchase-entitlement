@@ -6,6 +6,7 @@ import {buildSiteLaunch,launchBlockers} from '../scripts/build-site-launch.mjs';
 // @ts-expect-error Authored multilingual page content.
 import {pages,slugs} from '../integrations/web/testsite/pages-content.js';
 import source from '../integrations/web/testsite/privacy-policy.json' with {type:'json'};
+import {homeLanguages} from '../integrations/web/testsite/home-locales.js';
 
 describe('public website launch preparation',()=>{
  const out=resolve('dist/site-launch');
@@ -56,15 +57,15 @@ describe('public website launch preparation',()=>{
  });
  it('indexes only marketing routes in the future sitemap and blocks indexing of the local launch preview',async()=>{
   const sitemap=await readFile(out+'/sitemap.xml','utf8');
-  expect((sitemap.match(/<url>/g)||[]).length).toBe((slugs.length+1)*3);
+  expect((sitemap.match(/<url>/g)||[]).length).toBe(slugs.length*3+homeLanguages.length);
   expect(sitemap).not.toMatch(/testsite|versions|account|admin|__localized/);
   expect(await readFile(out+'/robots.txt','utf8')).toContain('Disallow: /');
   expect(await readFile(out+'/_headers','utf8')).toContain('X-Robots-Tag: noindex, nofollow');
  });
- it('pre-renders a useful homepage and retains all three language alternates',async()=>{
+ it('pre-renders a useful homepage and advertises the locales with a homepage translation',async()=>{
   const html=await readFile(out+'/index.html','utf8');
   expect(html).not.toContain('<h1 id="hero-title"></h1>');
-  for(const lang of ['en','fr','es'])expect(html).toContain(`hreflang="${lang}"`);
+  for(const lang of homeLanguages)expect(html).toContain(`hreflang="${lang}"`);
   expect(html).toContain('https://wonderlang.app/assets/snow.webp');
  });
  it('produces indexable canonical pages in the approved launch mode',async()=>{

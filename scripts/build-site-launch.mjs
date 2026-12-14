@@ -3,16 +3,17 @@ import {resolve, join, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {pages, slugs} from '../integrations/web/testsite/pages-content.js';
 import {renderPage, escape} from '../integrations/web/testsite/page-render.js';
-import content from '../integrations/web/testsite/content.json' with {type:'json'};
+import {homeContent as content, homeLanguages, homeLanguageLabel, pageDirection, shopLocale} from '../integrations/web/testsite/home-locales.js';
 import policy from '../integrations/web/testsite/privacy-policy.json' with {type:'json'};
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const origin='https://wonderlang.app';
 const languages=['en','fr','es'];
 const routes=['',...slugs];
+const routeLanguages=slug=>slug?languages:homeLanguages;
 export const canonical=(slug,lang)=>origin+'/'+(slug?slug+'/':'')+(lang==='en'?'':'?lang='+lang);
 export function seo(slug,lang,title,description){
- return `<link rel="canonical" href="${canonical(slug,lang)}">${languages.map(l=>`<link rel="alternate" hreflang="${l}" href="${canonical(slug,l)}">`).join('')}<link rel="alternate" hreflang="x-default" href="${canonical(slug,'en')}"><meta property="og:type" content="website"><meta property="og:site_name" content="WonderLang"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${canonical(slug,lang)}"><meta property="og:image" content="${origin}/assets/snow.webp"><meta name="twitter:card" content="summary_large_image">`;
+ return `<link rel="canonical" href="${canonical(slug,lang)}">${routeLanguages(slug).map(l=>`<link rel="alternate" hreflang="${l}" href="${canonical(slug,l)}">`).join('')}<link rel="alternate" hreflang="x-default" href="${canonical(slug,'en')}"><meta property="og:type" content="website"><meta property="og:site_name" content="WonderLang"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${canonical(slug,lang)}"><meta property="og:image" content="${origin}/assets/snow.webp"><meta name="twitter:card" content="summary_large_image">`;
 }
 // The old A/B snapshots remain untouched. Only public copies receive new paths.
 export function publicCopy(text){
@@ -39,13 +40,18 @@ function homeDocument(template,lang){
  const t=content[lang];
  // Pre-render the existing authored text; JavaScript still handles A/B variants,
  // current prices and rich cards. No network calls or tracking during the build.
- let html=template.replace('<html lang="en">',`<html lang="${lang}">`)
+ const options=homeLanguages.map(code=>`<option value="${code}"${lang===code?' selected':''}>${escape(homeLanguageLabel(code))}</option>`).join('');
+ let html=template.replace('<html lang="en">',`<html lang="${lang}"${pageDirection(lang)==='rtl'?' dir="rtl"':''}>`)
+  .replace(/(<select id="wl-lang-select">)[\s\S]*?(<\/select>)/,(_,open,close)=>open+options+close)
   .replace(/(<[^>]+data-t="([\w.]+)"[^>]*>)([^<]*)(<\/[^>]+>)/g,(all,open,key,old,close)=>{
    const value=key.split('.').reduce((v,k)=>v?.[k],t);return typeof value==='string'?open+escape(value)+close:all;
   })
   .replace('<h1 id="hero-title"></h1>',`<h1 id="hero-title">${escape(t.heroA)}</h1>`)
   .replace(/<title>.*?<\/title>/,`<title>WonderLang — ${escape(t.heroA.replaceAll('\n',' '))}</title>`)
   .replace(/<meta name="description" content="[^"]*">/,`<meta name="description" content="${escape(t.intro)}">`);
+ if(t.noScript)html=html.replace(/<noscript>[\s\S]*?<\/noscript>/,`<noscript><p>${escape(t.noScript)} <a href="/shop/?lang=${shopLocale(lang)}">${escape(t.openShop)}</a></p></noscript>`);
+ if(t.emailPlaceholder)html=html.replace('placeholder="you@example.com"',`placeholder="${escape(t.emailPlaceholder)}"`);
+ if(t.noScript)html=html.replace(/(data-t="privacyText"[^>]*>)[^<]*/,(_,open)=>open+escape(t.consentCopy));
  return html;
 }
 function documentHead(html,slug,lang,preview){
@@ -79,7 +85,7 @@ export async function buildSiteLaunch({outDir=join(root,'dist/site-launch'),prev
  await mirror(source);
  const home=await readFile(join(source,'index.html'),'utf8');
  const redirects=[];
- for(const slug of routes)for(const lang of languages){
+ for(const slug of routes)for(const lang of routeLanguages(slug)){
   let html;
   if(!slug)html=homeDocument(home,lang);
   else {
@@ -98,7 +104,7 @@ export async function buildSiteLaunch({outDir=join(root,'dist/site-launch'),prev
  // Explicit localized rules precede the existing root-to-account redirect.
  // Static index.html shadows that unforced redirect only in an activated build.
  await writeFile(join(destination,'_redirects'),redirects.join('\n')+'\n');
- const sitemap=routes.map(slug=>languages.map(lang=>`<url><loc>${canonical(slug,lang)}</loc>${languages.map(l=>`<xhtml:link rel="alternate" hreflang="${l}" href="${canonical(slug,l)}"/>`).join('')}</url>`).join('')).join('');
+ const sitemap=routes.map(slug=>routeLanguages(slug).map(lang=>`<url><loc>${canonical(slug,lang)}</loc>${routeLanguages(slug).map(l=>`<xhtml:link rel="alternate" hreflang="${l}" href="${canonical(slug,l)}"/>`).join('')}</url>`).join('')).join('');
  await writeFile(join(destination,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${sitemap}</urlset>\n`);
  await writeFile(join(destination,'robots.txt'),preview?'User-agent: *\nDisallow: /\n':`User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /account/\nDisallow: /shop/checkout/\nDisallow: /shop/complete/\nDisallow: /api/\nDisallow: /admin-api/\nDisallow: /__localized/\nSitemap: ${origin}/sitemap.xml\n`);
  const config=await readFile(join(root,'netlify.toml'),'utf8');
@@ -107,7 +113,7 @@ export async function buildSiteLaunch({outDir=join(root,'dist/site-launch'),prev
  headers+=`\n/versions/*\n  Content-Security-Policy: ${csp}\n  X-Robots-Tag: ${preview?'noindex, nofollow':'index, follow'}\n\n/__localized/*\n  Content-Security-Policy: ${csp}\n`;
  if(preview)headers+='\n/*\n  X-Robots-Tag: noindex, nofollow\n';
  await writeFile(join(destination,'_headers'),headers);
- const report={preparedAt:new Date().toISOString(),publicOrigin:origin,preview,blockers,routes:routes.length*languages.length,rootActivated:!preview};
+ const report={preparedAt:new Date().toISOString(),publicOrigin:origin,preview,blockers,routes:routes.reduce((total,slug)=>total+routeLanguages(slug).length,0),rootActivated:!preview};
  await writeFile(join(root,'dist/site-launch-report.json'),JSON.stringify(report,null,2)+'\n');
  return report;
 }

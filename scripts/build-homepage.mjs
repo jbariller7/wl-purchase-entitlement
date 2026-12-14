@@ -6,6 +6,9 @@ import { variants } from '../integrations/web/testsite/variants.js';
 const path = p => fileURLToPath(new URL('../' + p, import.meta.url));
 export async function buildHomepage() {
   const inputs = ['package-lock.json', 'scripts/build-homepage.mjs', 'integrations/web/testsite/site.js', 'integrations/web/testsite/variants.js', 'integrations/web/testsite/content.json', 'integrations/web/testsite/funding.json', 'integrations/web/shop/attribution.js', 'public/testsite/index.html', 'public/testsite/site.css'];
+  inputs.push('integrations/web/testsite/home-locales.js');
+  const translations = 'integrations/web/testsite/home-translations/';
+  inputs.push(...(await readdir(path(translations))).sort().map(name => translations + name));
   const assets = (await readdir(path('public/testsite/assets'))).sort();
   const alternate = 'integrations/web/testsite/alternate/';
   const alternateFiles = (await readdir(path(alternate))).sort();

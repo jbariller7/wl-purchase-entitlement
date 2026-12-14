@@ -1,15 +1,20 @@
 import '../steam-attribution.js';
 import {ui,slugs,labels} from './pages-content.js';
 import {measurementCopy} from './measurement-copy.js';
+import {additionalHomeLocales} from './home-translations/index.js';
 // Shared navigation is outside the frozen A/B page content. It is applied to
 // every design, without changing assignments, experiment tokens or previews.
 function renderDirectory(){
- const lang=ui[document.documentElement.lang]?document.documentElement.lang:'en',u=ui[lang];
- document.querySelectorAll('[data-t="consentCopy"],[data-t="privacyText"]').forEach(n=>{n.textContent=measurementCopy[lang]});
+ const lang=document.documentElement.lang;
+ const home=additionalHomeLocales[lang];
+ const pageLang=Object.hasOwn(ui,lang)?lang:'en';
+ const explore=home?.directoryTitle??ui[pageLang].explore;
+ const disclosure=home?.consentCopy??measurementCopy[pageLang];
+ document.querySelectorAll('[data-t="consentCopy"],[data-t="privacyText"]').forEach(n=>{n.textContent=disclosure});
  for(const n of document.querySelectorAll('.page-directory,.page-footer-links'))n.remove();
- const nav=document.createElement('nav');nav.className='page-directory';nav.setAttribute('aria-label',u.explore);
- const footer=document.createElement('nav');footer.className='page-footer-links';footer.setAttribute('aria-label',u.explore);
- slugs.forEach((slug,i)=>{const a=document.createElement('a');a.textContent=labels[lang][i];a.href='/testsite/'+slug+'/?lang='+lang;
+ const nav=document.createElement('nav');nav.className='page-directory';nav.setAttribute('aria-label',explore);
+ const footer=document.createElement('nav');footer.className='page-footer-links';footer.setAttribute('aria-label',explore);
+ slugs.forEach((slug,i)=>{const a=document.createElement('a');a.textContent=home?.directoryLinks[i]??labels[pageLang][i];a.href='/testsite/'+slug+'/?lang='+pageLang;
   if(document.body.dataset.page===slug)a.setAttribute('aria-current','page');
   footer.append(a.cloneNode(true));if(i<5)nav.append(a);
  });
