@@ -1,0 +1,24 @@
+.language-card{font:inherit;text-align:start;color:inherit;cursor:pointer}
+.language-card::after{content:'›';margin-inline-start:auto;color:#7149a7;font-size:21px}
+[dir=rtl] .language-card::after{content:'‹'}
+.wl-fund-link{display:inline-block;margin-top:12px;padding:12px 19px;border:1px solid #704596;border-radius:25px;font-weight:700;color:#583078;white-space:normal}
+html:has(.wl-preview[open]){overflow:hidden}
+dialog.wl-preview{box-sizing:border-box;width:min(620px,96vw);max-width:96vw;max-height:94dvh;padding:22px;border:none;border-radius:20px;background:#fff;color:#2b203e;margin:auto;overflow:auto;box-shadow:0 20px 70px #10071f66}
+.wl-preview::backdrop{background:#1b102dcc}
+.wl-preview h2{margin:0;padding-inline-end:40px;font-size:1.75rem;line-height:1.2}
+.wl-preview p{font-size:1rem;margin:10px 0 2px;line-height:1.4}
+.wl-preview small{color:#694393;font-weight:600}
+.wl-preview-close{position:absolute;inset-inline-end:14px;top:12px;background:#f1eafa;color:#46246f;font:26px/38px sans-serif;width:38px;height:38px;border:0;border-radius:50%;cursor:pointer;padding:0}
+.wl-trailer{display:block;width:100%;aspect-ratio:16/9;max-height:42vh;background:#171224;border:0;border-radius:12px;margin:14px 0}
+.wl-steam{position:relative;max-width:646px;margin:22px auto;background:#182533;border-radius:10px;overflow:hidden;text-align:center}
+.wl-steam-preview{display:block;border:none;width:100%;height:190px;pointer-events:none}
+.wl-steam-link{display:block;padding:10px;background:#203449;color:#bbebff!important;font-size:15px;font-weight:bold;text-decoration:none}
+.wl-steam-link::after{position:absolute;inset:0;content:''}
+.wl-steam-link:is(:hover,:focus-visible)::after{box-shadow:inset 0 0 0 3px #79cffc;border-radius:10px}
+.wl-destination .wl-steam{margin:0}
+.wl-destination{text-align:center}
+.wl-preview-pricing{text-align:center;padding:32px 0}
+.wl-preview-pricing h2{margin-bottom:20px}
+.wl-preview-shop{display:block;width:100%;border:0;min-height:450px}
+.finder .altbtn{margin-top:12px;color:#522977;border:1px solid}
+@media(max-width:540px){dialog.wl-preview{padding:14px}.wl-preview h2{font-size:22px}.wl-preview p{font-size:14px}.wl-steam-preview{height:195px}.language-card{position:relative}.language-card::after{position:absolute;inset-inline-end:9px;top:6px}}

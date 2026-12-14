@@ -8,6 +8,7 @@ import {stableDocumentId} from '../../src/infrastructure/ids.js';
 import {steamReportSchema,reportId,overlaps,propose,hash,conversionPayload,type SteamReport,type SteamClick} from '../../src/ads/steam-reconciliation.js';
 import {loadSteamSheet,parseUtmExport,type UtmEvidence} from '../../src/ads/steam-sources.js';
 const request=z.discriminatedUnion('action',[
+ z.object({action:z.literal('languagePreview'),destination:z.enum(['shop','steam'])}).strict(),
  z.object({action:z.literal('sourceSales'),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/)}).strict(),
  z.object({action:z.literal('importUtm'),filename:z.string().max(200),csv:z.string().max(1000000)}).strict(),
  z.object({action:z.literal('import'),report:steamReportSchema}).strict(),
@@ -19,13 +20,22 @@ export const lambdaHandler:LambdaHandler=async event=>{try{
  if(!['GET','POST'].includes(event.httpMethod))return json(405,{error:'Method not allowed'});
  const recent=new Date(now-30*86400000).toISOString();
  if(event.httpMethod==='GET'){
+  const destination=(await db.doc('configuration/languagePreview').get()).get('destination')==='shop'?'shop':'steam';
   const [clicks,reports,allocations]=await Promise.all([db.collection('steamClicks').where('createdAt','>=',recent).orderBy('createdAt','desc').limit(501).get(),db.collection('steamReports').where('importedAt','>=',recent).limit(501).get(),db.collection('steamAllocations').where('approvedAt','>=',recent).limit(501).get()]);
   const delivery=await Promise.all(allocations.docs.slice(0,500).map(async d=>{const a=d.data(),job=(await db.doc('outbox/'+String(a.jobId)).get()).data();return {id:d.id,...a,deliveryState:job?.result?.skipped?'skipped':job?.state||'unknown',eventsReceived:job?.result?.eventsReceived??null}}));
-  return json(200,{clicks:clicks.docs.slice(0,500).map(d=>{const c=d.data();return {id:d.id,appId:c.appId,country:c.country,createdAt:c.createdAt,widget:c.widget,page:c.page,utm:c.utm,source:{adset_id:c.source?.adset_id,ad_id:c.source?.ad_id},hasFbc:!!c.source?.fbc}}),reports:reports.docs.slice(0,500).map(d=>({id:d.id,...d.data()})),allocations:delivery,truncated:clicks.size>500||reports.size>500||allocations.size>500});
+  return json(200,{destination,clicks:clicks.docs.slice(0,500).map(d=>{const c=d.data();return {id:d.id,appId:c.appId,country:c.country,createdAt:c.createdAt,widget:c.widget,page:c.page,utm:c.utm,source:{adset_id:c.source?.adset_id,ad_id:c.source?.ad_id},hasFbc:!!c.source?.fbc}}),reports:reports.docs.slice(0,500).map(d=>({id:d.id,...d.data()})),allocations:delivery,truncated:clicks.size>500||reports.size>500||allocations.size>500});
  }
  if(event.headers.origin!=='https://wonderlang.app')throw new HttpError(403,'Invalid origin');
  if(event.isBase64Encoded||(event.body?.length||0)>1100000)throw new HttpError(400,'Invalid body');
  const parsed=request.safeParse(parseJsonBody(event.body));if(!parsed.success)throw new HttpError(400,parsed.error.issues.map(x=>x.message).join('; '));const input=parsed.data;
+ if(input.action==='languagePreview'){
+  const batch=db.batch();
+  const change={destination:input.destination,actorUid:actor.uid,createdAt:new Date(now).toISOString()};
+  batch.set(db.doc('configuration/languagePreview'),change);
+  batch.create(db.collection('adminAudit').doc(),{action:'language_preview_destination',...change});
+  await batch.commit();
+  return json(200,{destination:input.destination});
+ }
  if(input.action==='sourceSales')return json(200,await loadSteamSheet(input.date));
  if(input.action==='importUtm'){
   const rows=parseUtmExport(input.csv,input.filename);

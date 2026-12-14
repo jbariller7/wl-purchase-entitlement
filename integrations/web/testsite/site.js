@@ -1,4 +1,5 @@
 import {homeContent as content, homeLanguages, homeLanguageLabel, homeLocale, pageDirection, shopLocale, usesAlternateHome} from './home-locales.js';
+import {installPreviews} from './language-preview.js';
 import funding from './funding.json';
 import {variants,variantContent} from './variants.js';
 import {metaAttribution,addAttribution} from '../shop/attribution.js';
@@ -53,7 +54,7 @@ function render(){
  $('funding-grid').replaceChildren(...pools.map(({pool,i})=>{const card=el('article',null,'funding-card'),bar=el('progress');bar.max=funding.goal;bar.value=pool.amount;bar.setAttribute('aria-label',t.fundNames[i]);card.append(el('h3',t.fundNames[i]),el('span',t.fundStatuses[pool.status],'fund-status status-'+pool.status),bar,el('p',t.fundTotal.replace('{amount}',usd(pool.amount)).replace('{goal}',usd(funding.goal))));return card}));
  $('gallery').replaceChildren(...['dialogue','sentences','combat'].map((name,i)=>{const n=el('figure'),img=el('img');img.src=assetRoot+name+'.webp';img.alt=t.galleryAlt[i];img.loading='lazy';n.append(img);return n}));
  const codes=['FR','ES','DE','IT','EN','PT','KO','JA','ZH','AR','RU','HY','SV'];
- $('language-grid').replaceChildren(...t.languageNames.map((name,i)=>{const n=el('article',null,'language-card'),copy=el('div');copy.append(el('strong',name),el('small',t.languageNotes[i]));n.append(el('span',codes[i],'glyph'),copy);return n}));
+ $('language-grid').replaceChildren(...t.languageNames.map((name,i)=>{const n=el('button',null,'language-card'),copy=el('span');n.type='button';n.setAttribute('aria-haspopup','dialog');copy.append(el('strong',name),el('small',t.languageNotes[i]));n.append(el('span',codes[i],'glyph'),copy);return n}));
  $('faq-list').replaceChildren(...t.faq.map(([question,answer])=>{const n=el('details');n.append(el('summary',question),el('p',answer));return n}));
  $('preview-notice').hidden=!preview;$('preview-notice').textContent=t.preview;
  if(frame){frame.title=t.shopLoading;frame.contentWindow?.postMessage({type:'wonderlang-shop-context',lang:shopLocale(lang,navigator.language),parentLanguage:true},location.origin)}
@@ -121,5 +122,6 @@ window.ml_webform_success_47615861=()=>{
 };
 fetch('https://assets.mailerlite.com/jsonp/1292227/forms/202396171826627602/takel').catch(()=>{});
 // The page must remain usable if configuration is slow or unavailable.
-render();if(!preview){loadDefault().then(enroll)}
+if(render()!==false)installPreviews(lang,content[lang],revised,updateShop);
+if(!preview){loadDefault().then(enroll)}
 $('consent').hidden=preview||Boolean(consent);

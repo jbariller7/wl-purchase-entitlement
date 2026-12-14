@@ -169,7 +169,12 @@ if(publicSales){
 const expectedParent=query.get('parentOrigin');
 window.addEventListener('message',event=>{
  if(event.source!==parent||!expectedParent||event.origin!==expectedParent||event.data?.type!=='wonderlang-shop-context')return;
- parentMarketingAllowed=event.data.marketingAllowed!==false;
+ if('marketingAllowed' in event.data)parentMarketingAllowed=event.data.marketingAllowed!==false;
+ if(websiteLearningLanguages.includes(event.data.learningLanguage)&&!campaign){
+  category='desktop';
+  rememberedOptions.single={...rememberedOptions.single,learningLanguage:event.data.learningLanguage};
+  render();
+ }
  if(event.data.meta&&typeof event.data.meta==='object'){
   const params=new URLSearchParams();addAttribution(params,event.data.meta);
   parentMetaContext=metaAttribution(params.toString());

@@ -1,6 +1,6 @@
 {
-  "fallback": "page-3ed41be147545a0fe87c",
-  "current": "page-3ed41be147545a0fe87c",
+  "fallback": "page-add035999c777e227576",
+  "current": "page-add035999c777e227576",
   "designs": [
     {
       "id": "page-67ecf711e23b3d3b17ca",
@@ -60,6 +60,13 @@
     },
     {
       "id": "page-3ed41be147545a0fe87c",
+      "variants": {
+        "A": "Adventure + demo first",
+        "B": "Gameplay, editions and language funding"
+      }
+    },
+    {
+      "id": "page-add035999c777e227576",
       "variants": {
         "A": "Adventure + demo first",
         "B": "Gameplay, editions and language funding"
