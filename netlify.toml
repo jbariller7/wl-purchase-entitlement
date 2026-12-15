@@ -159,7 +159,7 @@
     X-Robots-Tag = "noindex, nofollow"
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Content-Type-Options = "nosniff"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' https://groot.mailerlite.com https://assets.mlcdn.com https://static.mailerlite.com https://assets.mailerlite.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://assets.mailerlite.com; frame-src 'self' https://www.youtube-nocookie.com https://store.steampowered.com; object-src 'none'; base-uri 'self'; form-action https://assets.mailerlite.com; frame-ancestors 'self'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://connect.facebook.net https://groot.mailerlite.com https://assets.mlcdn.com https://static.mailerlite.com https://assets.mailerlite.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.facebook.com; connect-src 'self' https://www.facebook.com https://connect.facebook.net https://assets.mailerlite.com; frame-src 'self' https://www.facebook.com https://www.youtube-nocookie.com https://store.steampowered.com; object-src 'none'; base-uri 'self'; form-action https://assets.mailerlite.com; frame-ancestors 'self'"
 
 # Beyond campaign presentation and separate Stripe VIP reservations.
 [[headers]]

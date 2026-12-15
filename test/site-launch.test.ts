@@ -81,6 +81,15 @@ describe('public website launch preparation',()=>{
    const target=resolve('dist/site-launch-approved-test');
    await buildSiteLaunch({outDir:target,preview:false});
    expect(await readFile(target+'/index.html','utf8')).toContain('content="index,follow"');
+   for(const page of ['','__localized/fr/','features/','versions/page-9c72f4a43288f55f8c29/','thank-you/']){
+    expect((await readFile(target+'/'+page+'index.html','utf8')).split('/marketing-pixel.js')).toHaveLength(2);
+   }
+   for(const page of ['admin','account','setup','shop']){
+    expect(await readFile(target+'/'+page+'/index.html','utf8')).not.toContain('/marketing-pixel.js');
+   }
+   const headers=await readFile(target+'/_headers','utf8');
+   expect(headers).toMatch(/script-src [^;]*connect\.facebook\.net/);
+   expect(headers).toMatch(/connect-src [^;]*www\.facebook\.com/);
    expect(await readFile(target+'/robots.txt','utf8')).toContain('Sitemap: https://wonderlang.app/sitemap.xml');
    expect(await readFile(target+'/_headers','utf8')).not.toContain('X-Robots-Tag: noindex');
   }finally{source.status=status;source.en.sections=sections}

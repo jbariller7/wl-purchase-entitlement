@@ -67,6 +67,7 @@ function documentHead(html,slug,lang,preview){
  const title=slug?pages[slug][lang].title+' — WonderLang':'WonderLang — '+content[lang].heroA.replaceAll('\n',' ');
  const description=slug?pages[slug][lang].intro:content[lang].intro;
  return publicCopy(html)
+  .replace('</head>', '<script defer src="/marketing-pixel.js"></script></head>')
   .replace(/<meta name="robots" content="[^"]*">/,`<meta name="robots" content="${preview?'noindex,nofollow':'index,follow'}">`)
   .replace('<body','<body data-public-site="true"')
   .replace('</head>',seo(slug,lang,title,description)+'</head>');
