@@ -24,6 +24,10 @@ export function publicCopy(text){
  result=result.replaceAll('.gameplay-motion img','.gameplay-motion :is(img,video)').replaceAll('.gameplay-reverse img','.gameplay-reverse :is(img,video)');
  if(result.includes('.gameplay-motion{')&&!result.includes('</head>')&&!result.includes('video.gameplay-loop'))result+='\nvideo.gameplay-loop{height:auto}\n';
  if(result.includes('<head>')&&!result.includes('/site-media.js'))result=result.replace('<head>','<head><script defer src="/site-media.js?v=20261026"></script>');
+ // Bind both funding buttons to the consent-gated handler on the live A/B pages.
+ if(result.includes('id="funding"')){
+  result=result.replaceAll('href="https://www.paypal.com/ncp/payment/J3A526K72ULZS" target="_blank" rel="noopener" data-t="fundAction"','href="https://www.paypal.com/ncp/payment/J3A526K72ULZS" target="_blank" rel="noopener" data-event="paypal_click" data-t="fundAction"');
+ }
  // Update shared media for both active variants without changing experiment IDs.
  if(result.includes('id="hero-trailer"')&&result.includes('id="gallery"')&&!result.includes('/gameplay/showcase.js')){
   result=result.replace(/(<div class="demo-art"><img [^>]*src=")[^"]+forest\.webp"/,'$1/gameplay/windmill-720.webp"');

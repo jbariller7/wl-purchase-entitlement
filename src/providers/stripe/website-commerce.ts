@@ -2,7 +2,7 @@ import { isGrantEffective } from "../../domain/entitlement-projector.js";
 import {WebsiteCatalogService, type DesktopKind} from '../../catalog/website-service.js';
 import {websiteOfferProducts} from '../../domain/website-offers.js';
 import { createHash } from "node:crypto";
-import { validEnrollment,recordExperiment } from '../../analytics/website-experiments.js';
+import { validEnrollment,recordExperiment,recordCheckout } from '../../analytics/website-experiments.js';
 import type Stripe from "stripe";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { websiteStripeClient as stripeClient, websiteStripeConfiguration, websitePriceId } from './website-config.js';
@@ -156,7 +156,7 @@ export async function startWebsiteCheckout(store:EntitlementStore,request:Websit
     const previous=await stripe.checkout.sessions.retrieve(previousSession);
     if(previous.status==='complete')return {completed:true,sessionId:previous.id};
     if(previous.status==='open'&&previous.url){
-      await recordExperiment(store.firestore(),previous.metadata?.wl_experiment_token,'checkout');
+      await recordCheckout(store.firestore(),previous.metadata?.wl_experiment_token,{sessionId:previous.id,offer:attempt.request.offer,learningLanguage:attempt.request.learningLanguage}).catch(()=>console.warn('Experiment checkout measurement unavailable'));
       if(campaign && campaigns) await campaigns.registerSession(campaign,previous,new Date());
       return {url:previous.url,sessionId:previous.id};
     }
@@ -188,7 +188,7 @@ export async function startWebsiteCheckout(store:EntitlementStore,request:Websit
   if(!session.url)throw new Error('Stripe checkout URL is missing.');
   await store.saveCheckoutContext(session.id,{...context,...websiteAttribution(request),eventSourceUrl:origin+'/shop/'},new Date());
   await ref.set({sessionId:session.id},{merge:true});
-  await recordExperiment(store.firestore(),parameters.metadata.wl_experiment_token as string|undefined,'checkout');
+  await recordCheckout(store.firestore(),parameters.metadata.wl_experiment_token as string|undefined,{sessionId:session.id,offer:attempt.request.offer,learningLanguage:attempt.request.learningLanguage}).catch(()=>console.warn('Experiment checkout measurement unavailable'));
   if(campaign && campaigns) await campaigns.registerSession(campaign,session,new Date());
   return {url:session.url,sessionId:session.id};
 }

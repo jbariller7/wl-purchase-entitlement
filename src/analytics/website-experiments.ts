@@ -12,7 +12,7 @@ export async function homepageConfiguration(db:Firestore) {
 }
 export const WINDOW_MS=14*86400000;
 export const experimentToken=z.string().regex(/^[a-f0-9]{64}$/);
-export const eventName=z.enum(['exposure','demo_signup','demo_click','shop_click','steam_click','android_click','trailer_click','checkout','trial']);
+export const eventName=z.enum(['exposure','paypal_click','demo_signup','demo_click','shop_click','steam_click','android_click','trailer_click','checkout','trial']);
 type EventName=z.infer<typeof eventName>;
 type Enrollment={experimentId:string;variant:'A'|'B';createdAt:number;locale:string;device:string;country:string;source:string;withdrawn?:boolean;events?:Record<string,boolean>;purchased?:boolean};
 export function variantFor(experimentId:string,visitorId:string):'A'|'B'{return parseInt(createHash('sha256').update(experimentId+':'+visitorId).digest('hex').slice(0,8),16)%2?'B':'A'}
@@ -28,7 +28,11 @@ export async function enroll(db:Firestore,input:{visitorId:string;locale:string;
 }
 export async function validEnrollment(db:Firestore,token:string|undefined,now=Date.now()) {if(!token||!experimentToken.safeParse(token).success)return null;const e=(await db.doc('websiteExperimentEnrollments/'+token).get()).data() as Enrollment|undefined;if(!eligible(e,now)||!e)return null;const parent=(await db.doc('websiteExperiments/'+e.experimentId).get()).data();return parent?.deletedAt?null:e}
 export async function withdraw(db:Firestore,token:string){const ref=db.doc('websiteExperimentEnrollments/'+token);await db.runTransaction(async tx=>{if((await tx.get(ref)).exists)tx.update(ref,{withdrawn:true})})}
-export async function recordExperiment(db:Firestore,token:string|undefined,event:EventName|'purchase',payment?:{id:string;amount:number;currency:string},now=Date.now()){
+type Checkout={sessionId:string;offer:keyof typeof import('../domain/website-offers.js').websiteOfferProducts;learningLanguage?:string|undefined};
+export function recordCheckout(db:Firestore,token:string|undefined,checkout:Checkout,now=Date.now()){
+ return recordExperiment(db,token,'checkout',undefined,now,checkout);
+}
+export async function recordExperiment(db:Firestore,token:string|undefined,event:EventName|'purchase',payment?:{id:string;amount:number;currency:string},now=Date.now(),checkout?:Checkout){
  if(!token||!experimentToken.safeParse(token).success)return;
  if(event==='purchase'&&(!payment||!Number.isSafeInteger(payment.amount)||payment.amount<=0||!/^[a-z]{3}$/i.test(payment.currency)))return;
  await db.runTransaction(async tx=>{
@@ -38,8 +42,12 @@ export async function recordExperiment(db:Firestore,token:string|undefined,event
   // Count only visitors who actually saw the assigned page. Purchase attribution
   // uses the enrollment on the verified order, never a browser-provided variant.
   if(event!=='exposure'&&!e.events?.exposure)return;
-  if(event!=='purchase'&&e.events?.[event])return;
+  const first=!e.events?.[event];
+  if(!first&&event!=='purchase'&&event!=='paypal_click'&&!checkout)return;
   const resultRef=db.doc('websiteExperimentResults/'+e.experimentId),result=await tx.get(resultRef);
+  // A resumed checkout and Stripe retries share the same session.
+  const sessionRef=checkout?db.doc('websiteExperimentReceipts/'+createHash('sha256').update('checkout:'+checkout.sessionId).digest('hex')):null;
+  if(sessionRef&&(await tx.get(sessionRef)).exists)return;
   const receipt=payment?db.doc('websiteExperimentReceipts/'+createHash('sha256').update(payment.id).digest('hex')):null;
   if(receipt&&(await tx.get(receipt)).exists)return;
   const data=result.data()||{},variants=data.variants||{},v=variants[e.variant]||{};
@@ -47,12 +55,31 @@ export async function recordExperiment(db:Firestore,token:string|undefined,event
    v.purchases=(v.purchases||0)+(e.purchased?0:1);v.transactions=(v.transactions||0)+1;
    const currency=payment!.currency.toUpperCase();v.revenue={...v.revenue,[currency]:(v.revenue?.[currency]||0)+payment!.amount};tx.update(ref,{purchased:true});
    tx.create(receipt!,{experimentId:e.experimentId,variant:e.variant,recordedAt:now,amount:payment!.amount,currency});
-  }else{v[event]=(v[event]||0)+1;tx.update(ref,{events:{...e.events,[event]:true}})}
+  }else{
+   const events={...e.events,[event]:true};
+   if(first)v[event]=(v[event]||0)+1;
+   if(event==='paypal_click')v.paypal_clicks=(v.paypal_clicks||0)+1;
+   if(checkout&&sessionRef){
+    const product=checkout.offer;
+    tx.create(sessionRef,{experimentId:e.experimentId,variant:e.variant,recordedAt:now,product});
+    v.checkout_sessions=(v.checkout_sessions||0)+1;
+    const keys:string[]=[product];
+    if(product==='single'&&checkout.learningLanguage)keys.push('single_'+checkout.learningLanguage);
+    v.checkoutProducts??={};
+    for(const key of keys){
+     const count=v.checkoutProducts[key]??={browsers:0,sessions:0};
+     count.sessions++;
+     if(!events['checkout_'+key])count.browsers++;
+     events['checkout_'+key]=true;
+    }
+   }
+   tx.update(ref,{events});
+  }
   variants[e.variant]=v;
   const segments=data.segments||{};
   for(const [dimension,value] of Object.entries({locale:e.locale,device:e.device,country:e.country,source:e.source})){
    const key=dimension+':'+value+':'+e.variant,segment=segments[key]||{};
-   if(event!=='purchase'||!e.purchased)segment[event]=(segment[event]||0)+1;segments[key]=segment;
+   if(event==='purchase'?!e.purchased:first)segment[event]=(segment[event]||0)+1;segments[key]=segment;
   }
   tx.set(resultRef,{variants,segments,updatedAt:now});
  });

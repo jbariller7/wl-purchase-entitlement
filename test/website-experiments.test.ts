@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {randomUUID} from 'node:crypto';
-import {enroll,recordExperiment,withdraw,controlExperiment,variantFor,wilson,WINDOW_MS,homepageConfiguration,experimentReport,preparedDesign,validEnrollment,experimentControl} from '../src/analytics/website-experiments.js';
+import {enroll,recordCheckout,recordExperiment,withdraw,controlExperiment,variantFor,wilson,WINDOW_MS,homepageConfiguration,experimentReport,preparedDesign,validEnrollment,experimentControl} from '../src/analytics/website-experiments.js';
 import type {Firestore} from 'firebase-admin/firestore';
 function database(){
  const docs=new Map<string,any>();
@@ -93,4 +93,24 @@ it('counts one accepted demo request per exposed browser including localized vis
  const report=await experimentReport(db);
  expect(report.variants[e.variant].demo_signup).toBe(1);
  expect(report.segments['locale:ja:'+e.variant].demo_signup).toBe(1);
+});
+
+it('counts funding clicks and checkouts per product without counting resumes twice',async()=>{
+ const {db}=database();
+ await controlExperiment(db,{action:'start',name:'Payment actions'},'admin');
+ const e=(await enroll(db,visitor,'FR',1000))!;
+ const click=()=>recordExperiment(db,e.token,'paypal_click',undefined,2000);
+ const start=(sessionId:string,learningLanguage:string)=>recordCheckout(db,e.token,{offer:'single',sessionId,learningLanguage},2000);
+ await click();await start('ignored','french');
+ await recordExperiment(db,e.token,'exposure',undefined,2000);
+ await click();await click();
+ await start('first','french');await start('first','french');await start('second','french');await start('third','german');
+ await recordCheckout(db,e.token,{offer:'premium',sessionId:'fourth'},2000);
+ await withdraw(db,e.token);
+ await click();await start('ignored2','french');
+ const report=await experimentReport(db);
+ expect(report.variants[e.variant]).toMatchObject({paypal_clicks:2,paypal_click:1,checkout:1,checkout_sessions:4,checkoutProducts:{
+  single:{sessions:3,browsers:1},single_french:{sessions:2,browsers:1},single_german:{sessions:1,browsers:1},premium:{sessions:1,browsers:1}
+ }});
+ expect(report.segments['locale:fr:'+e.variant]).toMatchObject({paypal_click:1,checkout:1});
 });
