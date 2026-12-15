@@ -1,0 +1,27 @@
+#gallery.game-gallery{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 18px}
+.scene-thumb{padding:0;border:0;border-radius:14px;background:#f2ecfa;overflow:hidden;text-align:start;color:#352451;cursor:zoom-in;display:flex;flex-direction:column}
+#gallery .scene-thumb img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#211730;border-radius:0}
+.scene-thumb span{display:flex;align-items:center;width:100%;padding:12px 15px;gap:12px;font-weight:650;font-size:15px;line-height:1.35}
+.scene-thumb span::after{content:'⤢';margin-inline-start:auto;color:#6745c4;font-size:20px}
+.scene-thumb:is(:focus-visible,:hover){outline:3px solid #865ae2;outline-offset:3px}
+.scene-viewer,.lesson-player{background:#1d172b;color:#fff;overflow:hidden;border:0;border-radius:16px;padding:0}
+.scene-viewer{width:fit-content;max-width:96vw;max-height:98dvh;margin:auto}
+.scene-viewer::backdrop{background:#120c21ee}
+.scene-large{display:block;width:auto;max-width:96vw;max-height:calc(96dvh - 92px);margin:auto;object-fit:contain}
+.scene-bar,.lesson-controls{display:flex;align-items:center;gap:10px;padding:6px 12px}
+.scene-caption{flex:1;text-align:center;line-height:1.25;font-size:15px}
+.media-control{display:grid;place-items:center;flex:none;color:white;background:#44365f;border:none;width:42px;height:42px;border-radius:50%;font:26px/1 system-ui;cursor:pointer}
+.media-control:is(:hover,:focus-visible){background:#7250bd}
+.lesson-player{max-width:960px;margin:0 auto 54px;box-shadow:0 12px 32px #28134b21}
+.lesson-scene{display:block;width:100%;height:auto;cursor:pointer}
+.lesson-controls button:first-child{font-size:17px}
+.lesson-time{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lesson-seek{flex:1;min-width:0;height:32px;accent-color:#e4c0ff;cursor:pointer}
+.lesson-player:is(:fullscreen,.expanded){position:fixed;inset:0;z-index:10000;max-width:none;width:100%;height:100dvh;border-radius:0;margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.lesson-player:is(:fullscreen,.expanded) canvas{height:100%;object-fit:contain}
+html:has(.scene-viewer[open],.lesson-player.expanded){overflow:hidden}
+@media(max-width:850px){#gallery.game-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.scene-thumb span{font-size:14px;padding:10px;gap:4px}}
+@media(max-width:550px){#gallery.game-gallery{grid-template-columns:1fr}.scene-caption{font-size:13px}.scene-bar,.lesson-controls{gap:6px;padding:5px}.lesson-player{margin:0 -3vw 32px}.scene-thumb span{padding:9px 14px}}
+
+.lesson-player[aria-busy] canvas{background:center/cover url('./windmill-720.webp');cursor:progress}
+.lesson-player[aria-busy] .lesson-controls{visibility:hidden}

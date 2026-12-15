@@ -24,6 +24,11 @@ export function publicCopy(text){
  result=result.replaceAll('.gameplay-motion img','.gameplay-motion :is(img,video)').replaceAll('.gameplay-reverse img','.gameplay-reverse :is(img,video)');
  if(result.includes('.gameplay-motion{')&&!result.includes('</head>')&&!result.includes('video.gameplay-loop'))result+='\nvideo.gameplay-loop{height:auto}\n';
  if(result.includes('<head>')&&!result.includes('/site-media.js'))result=result.replace('<head>','<head><script defer src="/site-media.js?v=20261026"></script>');
+ // Update shared media for both active variants without changing experiment IDs.
+ if(result.includes('id="hero-trailer"')&&result.includes('id="gallery"')&&!result.includes('/gameplay/showcase.js')){
+  result=result.replace(/(<div class="demo-art"><img [^>]*src=")[^"]+forest\.webp"/,'$1/gameplay/windmill-720.webp"');
+  result=result.replace('</head>','<link rel="stylesheet" href="/gameplay/showcase.css"><script type="module" src="/gameplay/showcase.js"></script></head>');
+ }
  // Existing A/B designs can still be selected by the admin. Give their public
  // copies the same signup attribution without changing the archived designs.
  if(result.includes('</head>')&&result.includes('ml-subscribe-form')&&!result.includes('/newsletter-attribution.js')){
