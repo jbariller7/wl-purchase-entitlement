@@ -1,27 +1,37 @@
 #gallery.game-gallery{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 18px}
 .scene-thumb{padding:0;border:0;border-radius:14px;background:#f2ecfa;overflow:hidden;text-align:start;color:#352451;cursor:zoom-in;display:flex;flex-direction:column}
 #gallery .scene-thumb img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#211730;border-radius:0}
-.scene-thumb span{display:flex;align-items:center;width:100%;padding:12px 15px;gap:12px;font-weight:650;font-size:15px;line-height:1.35}
+.scene-thumb span{display:flex;align-items:center;width:100%;padding:12px 15px;gap:12px;font-weight:650;font-size:13px;line-height:1.35}
 .scene-thumb span::after{content:'⤢';margin-inline-start:auto;color:#6745c4;font-size:20px}
 .scene-thumb:is(:focus-visible,:hover){outline:3px solid #865ae2;outline-offset:3px}
 .scene-viewer,.lesson-player{background:#1d172b;color:#fff;overflow:hidden;border:0;border-radius:16px;padding:0}
 .scene-viewer{width:fit-content;max-width:96vw;max-height:98dvh;margin:auto}
 .scene-viewer::backdrop{background:#120c21ee}
 .scene-large{display:block;width:auto;max-width:96vw;max-height:calc(96dvh - 92px);margin:auto;object-fit:contain}
-.scene-bar,.lesson-controls{display:flex;align-items:center;gap:10px;padding:6px 12px}
-.scene-caption{flex:1;text-align:center;line-height:1.25;font-size:15px}
+.scene-bar{display:flex;align-items:center;gap:10px;padding:6px 12px}
+.scene-caption{flex:1;text-align:center;line-height:1.25;font-size:13px}
 .media-control{display:grid;place-items:center;flex:none;color:white;background:#44365f;border:none;width:42px;height:42px;border-radius:50%;font:26px/1 system-ui;cursor:pointer}
 .media-control:is(:hover,:focus-visible){background:#7250bd}
-.lesson-player{max-width:960px;margin:0 auto 54px;box-shadow:0 12px 32px #28134b21}
-.lesson-scene{display:block;width:100%;height:auto;cursor:pointer}
-.lesson-controls button:first-child{font-size:17px}
-.lesson-time{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.lesson-seek{flex:1;min-width:0;height:32px;accent-color:#e4c0ff;cursor:pointer}
-.lesson-player:is(:fullscreen,.expanded){position:fixed;inset:0;z-index:10000;max-width:none;width:100%;height:100dvh;border-radius:0;margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.gallery-more{display:flex;align-items:center;gap:12px;margin:22px auto 0;padding:11px 22px;background:transparent;border:1px solid #aa95d5;border-radius:30px;font-weight:650;font-size:14px;color:#54319d;cursor:pointer}
+.gallery-more::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.gallery-more[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+.scene-thumb[hidden]{display:none}
+.lesson-player{max-width:960px;margin:0 auto 54px;color:#342151;background:transparent;overflow:visible}
+.lesson-scene{display:block;width:100%;height:auto;cursor:pointer;border-radius:16px}
+.lesson-controls{display:flex;align-items:center;gap:10px;padding:0 0 12px}
+.lesson-controls strong{font-size:clamp(17px,2vw,22px);margin-inline-end:auto;line-height:1.15}
+.lesson-controls button,.lesson-step{padding:9px 13px;border:1px solid #d5c7e9;border-radius:12px;background:#fff;color:#54319d;cursor:pointer;min-height:42px}
+.lesson-controls button{width:auto;font:600 14px/1.3 system-ui}
+.lesson-controls button:last-child{font-size:22px;padding:0 10px}
+.lesson-chapters{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.lesson-step{flex:auto;font-size:14px;font-weight:600;line-height:1.3}
+.lesson-controls button:hover,.lesson-step:hover,.gallery-more:hover{background:#eee5ff;color:#452685}
+.lesson-step[aria-current]{background:#6745c4;color:white;border-color:#6745c4}
+.lesson-player:is(:fullscreen,.expanded){position:fixed;inset:0;z-index:10000;max-width:none;width:100%;height:100dvh;border-radius:0;margin:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:10px;background:#1d172b;color:#fff}
 .lesson-player:is(:fullscreen,.expanded) canvas{height:100%;object-fit:contain}
 html:has(.scene-viewer[open],.lesson-player.expanded){overflow:hidden}
-@media(max-width:850px){#gallery.game-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.scene-thumb span{font-size:14px;padding:10px;gap:4px}}
-@media(max-width:550px){#gallery.game-gallery{grid-template-columns:1fr}.scene-caption{font-size:13px}.scene-bar,.lesson-controls{gap:6px;padding:5px}.lesson-player{margin:0 -3vw 32px}.scene-thumb span{padding:9px 14px}}
-
+@media(max-width:850px){#gallery.game-gallery{gap:12px}.scene-thumb span{padding:10px;gap:4px}.lesson-step{flex:1 1 28%;font-size:13px;padding:7px;overflow-wrap:anywhere}}
+@media(max-width:620px){#gallery.game-gallery{grid-template-columns:1fr}.scene-caption{font-size:13px}.scene-bar{gap:6px;padding:5px}.lesson-player{margin:0 -3vw 32px}.scene-thumb span{padding:9px 14px}.lesson-controls{gap:6px}.lesson-step{flex-basis:42%}}
+@media(max-height:500px){.lesson-player:is(:fullscreen,.expanded) .lesson-chapters{display:none}}
 .lesson-player[aria-busy] canvas{background:center/cover url('./windmill-720.webp');cursor:progress}
-.lesson-player[aria-busy] .lesson-controls{visibility:hidden}
+.lesson-player[aria-busy] button{opacity:.55}

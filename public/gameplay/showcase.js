@@ -1,6 +1,24 @@
 import {labels} from './labels.js';
 
 const [title,play,pause,expand,prev,next,...captions]=labels[document.documentElement.lang]||labels.en;
+const navigation={
+ en:['See more','Show less','Explore','Dialogue','Pick, type or speak','Mini-game','Review','Treasure'],
+ fr:['Voir plus','Voir moins','Exploration','Dialogue','Choisir, écrire ou parler','Mini-jeu','Révision','Trésor'],
+ es:['Ver más','Ver menos','Exploración','Diálogo','Elegir, escribir o hablar','Minijuego','Repaso','Tesoro'],
+ de:['Mehr anzeigen','Weniger anzeigen','Erkunden','Dialog','Auswählen, tippen oder sprechen','Minispiel','Wiederholen','Schatz'],
+ pt:['Ver mais','Ver menos','Exploração','Diálogo','Escolher, escrever ou falar','Minijogo','Revisão','Tesouro'],
+ it:['Mostra altro','Mostra meno','Esplorazione','Dialogo','Scegli, scrivi o parla','Minigioco','Ripasso','Tesoro'],
+ nl:['Meer tonen','Minder tonen','Verkennen','Gesprek','Kiezen, typen of spreken','Minigame','Herhalen','Schat'],
+ pl:['Pokaż więcej','Pokaż mniej','Odkrywanie świata','Dialog','Wybierz, wpisz lub powiedz','Minigra','Powtórka','Skarb'],
+ ja:['もっと見る','表示を減らす','探索','会話','選択・入力・発話','ミニゲーム','復習','宝物'],
+ ko:['더 보기','접기','탐험','대화','선택·입력·말하기','미니 게임','복습','보물'],
+ 'zh-CN':['查看更多','收起','探索','对话','选择、打字或说话','小游戏','复习','宝藏'],
+ ru:['Показать ещё','Свернуть','Исследование мира','Диалог','Выбери, напечатай или скажи','Мини-игра','Повторение','Сокровище'],
+ uk:['Показати більше','Згорнути','Дослідження світу','Діалог','Вибери, надрукуй або скажи','Мінігра','Повторення','Скарб'],
+ ar:['عرض المزيد','عرض أقل','الاستكشاف','الحوار','اختر أو اكتب أو تحدّث','لعبة مصغّرة','المراجعة','الكنز'],
+ id:['Lihat selengkapnya','Tampilkan lebih sedikit','Jelajahi dunia','Dialog','Pilih, ketik, atau ucapkan','Gim mini','Ulasan kosakata','Harta karun']
+};
+const [more,less,...steps]=navigation[document.documentElement.lang]||navigation.en;
 const close=document.getElementById('privacy-close').textContent;
 const gallery=document.getElementById('gallery');
 const files=['windmill','russian-dialogue','battle','japanese-reading','german-dialogue','korean-grammar','vocabulary','typing','handwriting'];
@@ -64,6 +82,22 @@ const cards=files.map((name,i)=>{
  btn.onclick=()=>{show(i);viewer.showModal()};
  return btn;
 });
+const moreButton=node('button','gallery-more',more);
+moreButton.type='button';
+moreButton.setAttribute('aria-controls',gallery.id);
+function reveal(expanded){
+ cards.slice(3).forEach(card=>card.hidden=!expanded);
+ moreButton.textContent=expanded?less:more;
+ moreButton.setAttribute('aria-expanded',String(expanded));
+}
+reveal(false);
+gallery.after(moreButton);
+moreButton.onclick=()=>{
+ const expand=moreButton.getAttribute('aria-expanded')==='false';
+ reveal(expand);
+ if(expand)cards[3].focus();
+ else moreButton.scrollIntoView({block:'center'});
+};
 // The experiment renders a second time after consent or assignment.
 function refresh(){if(gallery.firstChild!==cards[0])gallery.replaceChildren(...cards)}
 refresh();
@@ -75,44 +109,62 @@ canvas.width=1920;
 canvas.height=1080;
 canvas.setAttribute('aria-label',title);
 canvas.lang='en';
+// Match the source artwork's six chapter cues in its own clock.
+const starts=[0,3,9,16.5,21.5,30.5];
+const cues=[1.5,5,10.8,20,25.4,35.5];
 const controls=node('div','lesson-controls');
-controls.dir='ltr';
-const seek=node('input','lesson-seek');
-seek.type='range';
-seek.min=0;
-seek.step=0.01;
-seek.value=0;
-seek.setAttribute('aria-label',title);
-const timer=node('span','lesson-time','0:00 / 0:53');
-const toggle=control('▶',play,()=>setPlaying(!playing));
+const chapters=node('div','lesson-chapters');
+const heading=node('strong','',title);
+const toggle=control(play,play,()=>setPlaying(!playing));
 const full=control('⛶',expand,async()=>{
  if(document.fullscreenElement)return document.exitFullscreen();
+ if(player.classList.contains('expanded'))return collapse();
  try{await player.requestFullscreen()}catch{
-  player.classList.toggle('expanded');
-  full.setAttribute('aria-label',player.classList.contains('expanded')?close:expand);
+  player.classList.add('expanded');
+  full.setAttribute('aria-label',close);
  }
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')player.classList.remove('expanded')});
-controls.append(toggle,seek,timer,full);
-player.append(canvas,controls);
-// Reserve the player height while the artwork is loading.
+function collapse(){
+ player.classList.remove('expanded');
+ full.setAttribute('aria-label',expand);
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')collapse()});
+const buttons=steps.map((label,i)=>{
+ const btn=node('button','lesson-step',label);
+ btn.type='button';
+ btn.onclick=()=>{
+  time=cues[i]/animation.rate;
+  started=true;
+  setPlaying(false);
+  paint();
+ };
+ return btn;
+});
+chapters.append(...buttons);
+controls.append(heading,toggle,full);
+player.append(controls,canvas,chapters);
 player.setAttribute('aria-busy','true');
-toggle.disabled=seek.disabled=true;
+toggle.disabled=true;
+buttons.forEach(b=>b.disabled=true);
 document.getElementById('features').after(player);
-let time=0,playing=false,stamp=0,frame,visible=false,started=false;
+let time=0,playing=false,stamp=0,frame,visible=false,started=false,chapter=-1;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let movie;
+let animation;
 function paint(){
- movie.render(time,playing);
- seek.value=time;
- timer.textContent='0:'+String(time===movie.duration?53:Math.floor(time)).padStart(2,'0')+' / 0:53';
+ animation.render(time,playing);
+ const step=starts.findLastIndex(start=>time*animation.rate>=start);
+ if(step!==chapter){
+  buttons[chapter]?.removeAttribute('aria-current');
+  chapter=step;
+  buttons[step].setAttribute('aria-current','step');
+ }
 }
 function tick(now){
  if(stamp&&now-stamp<32){frame=requestAnimationFrame(tick);return}
- if(stamp)time=Math.min(movie.duration,time+(now-stamp)/1000);
+ if(stamp)time=Math.min(animation.duration,time+(now-stamp)/1000);
  stamp=now;
  paint();
- if(time>=movie.duration)setPlaying(false);
+ if(time>=animation.duration)setPlaying(false);
  else frame=requestAnimationFrame(tick);
 }
 function setPlaying(value){
@@ -121,16 +173,15 @@ function setPlaying(value){
  stamp=0;
  toggle.title=playing?pause:play;
  toggle.setAttribute('aria-label',toggle.title);
- toggle.textContent=playing?'Ⅱ':'▶';
+ toggle.textContent=toggle.title;
  if(!playing)return;
  started=true;
- if(time>=movie.duration)time=0;
+ if(time>=animation.duration)time=0;
  frame=requestAnimationFrame(tick);
 }
-canvas.onclick=()=>{if(movie)setPlaying(!playing)};
-seek.oninput=()=>{setPlaying(false);started=true;time=Number(seek.value);paint()};
+canvas.onclick=()=>{if(animation)setPlaying(!playing)};
 function sync(){
- if(!movie)return;
+ if(!animation)return;
  if(!visible||document.hidden){setPlaying(false);return}
  if(!started&&!reduced.matches)setPlaying(true);
 }
@@ -140,11 +191,11 @@ const near=new IntersectionObserver(async ([entry])=>{
  near.disconnect();
  try{
   const {learningLoop}=await import('./learning-loop.js');
-  movie=await learningLoop(canvas);
-  seek.max=movie.duration;
+  animation=await learningLoop(canvas);
+  buttons.forEach(b=>b.disabled=false);
   paint();
   player.removeAttribute('aria-busy');
-  toggle.disabled=seek.disabled=false;
+  toggle.disabled=false;
   new IntersectionObserver(([entry])=>{
    visible=entry.isIntersecting&&entry.intersectionRatio>=0.15;
    sync();

@@ -215,5 +215,5 @@ export async function learningLoop(canvas){
     await image.decode();
     art[key]=image;
   }));
-  return {render,duration:DURATION};
+  return {render,duration:DURATION,rate:PLAYBACK_RATE};
 }
