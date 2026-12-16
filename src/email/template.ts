@@ -48,7 +48,10 @@ export function renderConfirmation(input:Confirmation,channel:'email'|'web'='ema
   const play='https://play.google.com/store/apps/details?id=com.wonderlang.app';
   paragraphs.push(`Google Play: ${play}`);parts.push(`<p><a href="${play}">WonderLang — Google Play</a></p>`);
  }
- if(includesBothPlatforms || mobilePlatform==='ios')add(c[10]);
+ if(includesBothPlatforms || mobilePlatform==='ios'){
+  const appStore='https://apps.apple.com/us/app/wonderlang/id6780447024';
+  paragraphs.push(`App Store: ${appStore}`);parts.push(`<p><a href="${appStore}">WonderLang — App Store (iOS)</a></p>`);
+ }
  if(offer==='mobile_monthly')add(c[8]);
  const accountOnly = channel === 'email' && includesBothPlatforms && input.accountOnlyLifetimeGrant === true;
  if(!isMobile && !input.renewal && !accountOnly){

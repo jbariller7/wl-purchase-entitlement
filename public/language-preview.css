@@ -30,4 +30,6 @@ dialog.wl-preview{box-sizing:border-box;width:min(620px,96vw);max-width:96vw;max
 .wl-store-link span{margin-left:auto;font-size:19px;color:#6745c4}
 .wl-store-link:is(:hover,:focus-visible){background:#f5efff;border-color:#6745c4}
 @media(max-width:600px){.wl-store-links{gap:8px}.wl-store-link{display:grid;grid-template-columns:1fr auto;gap:2px;padding:12px}.wl-store-link span{grid-row:1/3;grid-column:2}.wl-store-link strong{font-size:15px}.wl-store-link small{font-size:13px}}
+.wl-store-link[href*="apps.apple.com"]{grid-column:1;grid-row:2}
+@media(min-width:361px){.wl-store-link[href*="itch.io"]{grid-column:2;grid-row:1}}
 @media(max-width:360px){.wl-store-links{grid-template-columns:1fr}}

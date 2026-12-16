@@ -22,8 +22,8 @@ describe('localized purchase instructions',()=>{
  it('explains web-first mobile activation and excludes desktop keys',()=>{
   const output=renderConfirmation(base);expect(output.text.indexOf('First, sign in')).toBeLessThan(output.text.indexOf('After signing in'));expect(output.text).toContain('No cloud saves');expect(output.text).not.toContain('Activate a Product');
  });
- it('includes Premium delivery and explains unreleased iOS',()=>{
-  const output=renderConfirmation({...base,request:{...base.request,offer:'premium',delivery:'steam'},keys:['TEST-KEY']});expect(output.text).toContain('TEST-KEY');expect(output.text).toContain('iOS app is not released');
+ it('includes Premium delivery and both mobile store links',()=>{
+  const output=renderConfirmation({...base,request:{...base.request,offer:'premium',delivery:'steam'},keys:['TEST-KEY']});expect(output.text).toContain('TEST-KEY');expect(output.text).toContain('https://apps.apple.com/us/app/wonderlang/id6780447024');expect(output.text).toContain('https://play.google.com/');
  });
  it('includes monthly cancellation terms and actual discounted amount',()=>{
   const output=renderConfirmation({...base,amount:325,request:{...base.request,offer:'mobile_monthly'}});expect(output.text).toContain('3.25');expect(output.text).toContain('cancel');

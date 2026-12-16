@@ -5,6 +5,7 @@ import {resolve} from 'node:path';
 import {buildSiteLaunch,launchBlockers} from '../scripts/build-site-launch.mjs';
 // @ts-expect-error Authored multilingual page content.
 import {pages,slugs} from '../integrations/web/testsite/pages-content.js';
+import iosRelease from '../integrations/web/testsite/ios-release.json' with {type:'json'};
 import source from '../integrations/web/testsite/privacy-policy.json' with {type:'json'};
 import {homeLanguages} from '../integrations/web/testsite/home-locales.js';
 
@@ -90,6 +91,18 @@ describe('public website launch preparation',()=>{
    const headers=await readFile(target+'/_headers','utf8');
    expect(headers).toMatch(/script-src [^;]*connect\.facebook\.net/);
    expect(headers).toMatch(/connect-src [^;]*www\.facebook\.com/);
+   for(const page of ['','versions/page-9c72f4a43288f55f8c29/']){
+    const js=await readFile(target+'/'+page+'site.js','utf8');
+    expect(js).toContain('https://apps.apple.com/us/app/wonderlang/id6780447024');
+    expect(js).not.toContain('iOS beta');
+    for(const translations of Object.values(iosRelease))for(const phrase of translations)expect(js).toContain(phrase);
+   }
+   for(const lang of homeLanguages){
+    const path=lang==='en'?'':'__localized/'+lang+'/';
+    const html=await readFile(target+'/'+path+'index.html','utf8');
+    expect(html).toContain('href="https://apps.apple.com/us/app/wonderlang/id6780447024" data-t="ios"');
+    expect(html).toContain('Android · iOS');
+   }
    expect(await readFile(target+'/robots.txt','utf8')).toContain('Sitemap: https://wonderlang.app/sitemap.xml');
    expect(await readFile(target+'/_headers','utf8')).not.toContain('X-Robots-Tag: noindex');
   }finally{source.status=status;source.en.sections=sections}

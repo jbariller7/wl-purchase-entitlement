@@ -6,6 +6,36 @@ import {renderPage, escape} from '../integrations/web/testsite/page-render.js';
 import {homeContent as content, homeLanguages, homeLanguageLabel, pageDirection, shopLocale} from '../integrations/web/testsite/home-locales.js';
 import policy from '../integrations/web/testsite/privacy-policy.json' with {type:'json'};
 
+import iosRelease from '../integrations/web/testsite/ios-release.json' with {type:'json'};
+const appStore='https://apps.apple.com/us/app/wonderlang/id6780447024';
+const platforms='Windows · macOS · Steam Deck · Android · iOS';
+// Apply the same release copy to published A/B snapshots without resetting assignments.
+// Match exact strings from the original homepage, including esbuild's ASCII escapes.
+const ascii = value => value.replace(/[^\x00-\x7f]/g,c=>{
+ const code=c.charCodeAt(0);
+ return (code<256?'\\x':'\\u')+code.toString(16).toUpperCase().padStart(code<256?2:4,'0');
+});
+function publishIOS(text){
+ if(text.includes('data-t="ios"'))text=text.replace('<p class="small muted" data-t="ios">','<a class="small" href="'+appStore+'" data-t="ios">').replace(/(data-t="ios">[^<]*)<\/p>/,'$1</a>');
+ if(text.includes('Android</a>')){
+  text=text.replace('Android</a>', 'Android</a> · <a href="'+appStore+'">iOS</a>')
+   .replace('on desktop and Android with cross-platform cloud saves. You can request access to the iOS beta.', 'on PC/Mac, Android and iOS with cross-platform cloud saves.')
+   .replace('sur ordinateur et Android et synchronisez vos sauvegardes entre les deux. Vous pouvez demander l’accès à la bêta iOS.', 'sur PC/Mac, Android et iOS et synchronisez vos sauvegardes dans le cloud.')
+   .replace('en ordenador y Android y sincroniza tus partidas entre plataformas. Puedes solicitar acceso a la beta de iOS.', 'en PC/Mac, Android e iOS y sincroniza tus partidas entre plataformas.');
+ }
+ if(!text.includes('platforms:"Windows'))return text;
+ text=text.replaceAll(ascii('Windows · macOS · Steam Deck · Android"'),platforms+'"');
+ for(const [lang,[label,pass,devices]] of Object.entries(iosRelease)){
+  const old=content[lang];
+  for(const [before,after] of [[old.ios,label],[old.benefits[2][1],pass],[old.faq[5][1],devices]]){
+   text=text.replaceAll(ascii(before),()=>after);
+  }
+ }
+ const play='["Google Play","Android","https://play.google.com/store/apps/details?id=com.wonderlang.app"]';
+ if(!text.includes(appStore))text=text.replace(play,play+',["App Store","iOS","'+appStore+'"]');
+ return text;
+}
+
 const root=fileURLToPath(new URL('../',import.meta.url));
 const origin='https://wonderlang.app';
 const languages=['en','fr','es'];
@@ -38,7 +68,7 @@ export function publicCopy(text){
  if(result.includes('</head>')&&result.includes('ml-subscribe-form')&&!result.includes('/newsletter-attribution.js')){
   result=result.replace('</head>','<script defer src="/newsletter-attribution.js?v=20261026"></script></head>');
  }
- return result;
+ return publishIOS(result);
 }
 export function launchBlockers(){
  const blockers=[];
@@ -46,7 +76,7 @@ export function launchBlockers(){
  return blockers;
 }
 function homeDocument(template,lang){
- const t=content[lang];
+ const t={...content[lang],platforms,ios:iosRelease[lang][0]};
  // Pre-render the existing authored text; JavaScript still handles A/B variants,
  // current prices and rich cards. No network calls or tracking during the build.
  const options=homeLanguages.map(code=>`<option value="${code}"${lang===code?' selected':''}>${escape(homeLanguageLabel(code))}</option>`).join('');
