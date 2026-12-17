@@ -2,7 +2,7 @@ import {withLambda,type LambdaHandler} from '@netlify/aws-lambda-compat';
 import type {Config} from '@netlify/functions';
 import {firestore} from '../../src/infrastructure/firebase.js';
 import {websiteStripeClient,websiteStripeConfiguration} from '../../src/providers/stripe/website-config.js';
-import {checkout,offer,status} from '../../src/upgrades/service.js';
+import {checkout,offer,status,splitOffer} from '../../src/upgrades/service.js';
 export const config:Config={rateLimit:{windowSize:60,windowLimit:30,aggregateBy:['domain','ip']}};
 const headers={'cache-control':'private, no-store','content-type':'application/json','x-robots-tag':'noindex'};
 const fail=(statusCode:number,error:string)=>({statusCode,headers,body:JSON.stringify({error})});
@@ -15,8 +15,10 @@ export const lambdaHandler:LambdaHandler=async event=>{
   const {origin}=websiteStripeConfiguration();
   if(event.headers.origin!==origin||process.env.CONTEXT&&process.env.CONTEXT!=='production')return fail(403,'Open your invitation on wonderlang.app.');
   const db=firestore(),stripe=websiteStripeClient();
-  const response=args.choice===undefined?await status(db,stripe,o):await checkout(db,stripe,o,args.choice,origin,args.agreed===true,(await dollarRate())?.rate);
-  return {statusCode:200,headers,body:JSON.stringify(args.choice===undefined && "options" in response ? {...response,usd:await dollarRate()}:response)};
+  const split=args.installments===2;
+  if(split&&!splitOffer(o))return fail(403,'This payment plan is unavailable.');
+  const response=args.choice===undefined?await status(db,stripe,o):await checkout(db,stripe,o,args.choice,origin,args.agreed===true,(await dollarRate())?.rate,split);
+  return {statusCode:200,headers,body:JSON.stringify(args.choice===undefined && "options" in response ? {...(split?splitOffer(o):response),usd:await dollarRate()}:response)};
  }catch(e){
   console.warn('WB upgrade unavailable',e instanceof Error?e.name:'unknown');
   return fail(503,'We could not confirm your checkout. Please refresh before trying again or contact Jonathan.');

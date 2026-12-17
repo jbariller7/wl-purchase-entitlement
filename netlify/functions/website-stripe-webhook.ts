@@ -38,7 +38,7 @@ export const lambdaHandler:LambdaHandler=async request=>{
  if(!event.livemode)return {statusCode:400,body:'Website checkout expects live events'};
  const store=new EntitlementStore(firestore());
  try{
-  if(await upgradeEvent(firestore(),event))return {statusCode:200,body:'Upgrade acknowledged'};
+  if(await upgradeEvent(firestore(),event,stripe))return {statusCode:200,body:'Upgrade acknowledged'};
   if(await isVipStripeEvent(event,stripe)){
    await processVipStripeEvent(firestore(),stripe,event);
    return {statusCode:200,body:'VIP reservation recorded'};
