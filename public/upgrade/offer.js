@@ -71,7 +71,7 @@ async function start(){
  if(returning==='cancel')add(content,'p','Checkout canceled. You can choose again below.');
  add(content,'h2','Choose your new reward');
  add(content,'p','Your original campaign pricing applies. Each button shows only the extra amount due. Any add-ons stay separate. If you skip this, your pledge stays as it is.');
- add(content,'p','One-time payment in euros, including applicable taxes. '+(o.usd?'US dollar estimates use the ECB rate from '+o.usd.date+'. Your bank’s rate may differ.':'Your bank may convert the charge to your local currency.'),'note');
+ add(content,'p','Prefer to pay in installments? For higher-priced rewards, we can arrange a payment plan. Just reply to your invitation email or Kickstarter message before paying.','result');
  const grid=add(content,'div','','grid');
  for(const item of o.options){
   const card=add(grid,'article','');
