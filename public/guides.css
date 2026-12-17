@@ -1,0 +1,30 @@
+.guide{background:var(--paper);color:var(--ink);line-height:1.6}
+.guide main,.guide header{width:min(1100px,91%);margin:auto}
+.guide header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-block:20px}
+.guide header details{max-width:60%}
+.guide header img{max-width:100%;height:auto}
+.guide main{padding-block:12px 64px;overflow-wrap:anywhere}
+.guide h1{font-size:clamp(2rem,4.7vw,4.5rem);line-height:1.1;max-width:24ch;margin:36px 0}
+.guide h2,.guide-footer h2{font-size:clamp(1.35rem,3vw,2.1rem);line-height:1.2;margin:32px 0 16px}
+.guide h3{line-height:1.25;margin:1.3em 0 .4em}
+.guide p{max-width:75ch;margin:.7rem 0 1.2rem}
+.guide-links{display:flex;gap:10px 20px;align-items:center;flex-wrap:wrap;margin:20px 0}
+.guide-links a:not(.button){color:#5633ad;font-weight:650;text-decoration:underline;text-underline-offset:.2em}
+.guide-links a:hover{color:#38166b}
+.guide details{padding:14px 0;border-bottom:1px solid var(--line)}
+.guide summary{cursor:pointer;font-weight:700}
+.guide-split,.guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;align-items:center;margin-block:30px}
+.guide-grid{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));align-items:start}
+.guide-grid article{border-top:3px solid #b59cde}
+.guide figure{margin:0}
+.guide iframe,.guide video,.guide figure img{display:block;width:100%;height:auto;aspect-ratio:16/9;border:0;border-radius:18px;background:var(--ink)}
+.guide figcaption{font-size:.92rem;color:var(--muted);margin-top:8px}
+.guide .exercise,.guide-demo{padding:clamp(16px,3vw,32px);border-radius:20px;background:var(--wash);margin:24px 0}
+.guide .exercise h2:first-child,.guide-demo h2{margin-top:0}
+.guide .speech{background:white;border-radius:15px 15px 15px 3px;padding:.6em 1em;font-size:1.2rem;width:fit-content}
+.guide .speech+.speech{margin-inline-start:auto;background:#5633ad;color:white;border-radius:15px 15px 3px 15px}
+.guide .pattern{font-weight:bold;font-size:1.18em}
+.guide-demo input{display:block;width:min(100%,32rem);margin:10px 0 16px;padding:14px;border:1px solid #8673ab;border-radius:10px;font:inherit}
+.guide-demo [role=alert]{color:#8f1833}
+.guide-footer{padding-block:24px}
+@media(max-width:720px){.guide-split{grid-template-columns:1fr;gap:10px}.guide-grid{gap:12px}.guide header{flex-wrap:wrap}.guide header details{max-width:100%}}

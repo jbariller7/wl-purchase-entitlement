@@ -1,4 +1,5 @@
 import '../steam-attribution.js';
+import {copy as guideCopy} from './guides.js';
 import {ui,slugs,labels} from './pages-content.js';
 import {measurementCopy} from './measurement-copy.js';
 import {additionalHomeLocales} from './home-translations/index.js';
@@ -7,6 +8,19 @@ import {additionalHomeLocales} from './home-translations/index.js';
 function renderDirectory(){
  const lang=document.documentElement.lang;
  const home=additionalHomeLocales[lang];
+ const guideFooter=document.querySelector('.guide-footer');
+ if(guideFooter&&guideCopy[lang]){
+  const copy=guideCopy[lang];
+  document.title='WonderLang — '+copy[9];
+  const cards=document.querySelectorAll('.language-card strong');
+  const label=document.querySelector('a[href="#languages"]');
+  if(label)guideFooter.querySelector('h2').textContent=label.textContent;
+  guideFooter.querySelectorAll(':scope > nav a').forEach((a,i)=>{
+   a.href=a.pathname+(lang==='en'?'':'?lang='+lang);
+   if(i<13&&cards[i])a.textContent=cards[i].textContent;
+   if(i===13||i===14)a.textContent=copy[i-13];
+  });
+ }
  const pageLang=Object.hasOwn(ui,lang)?lang:'en';
  const explore=home?.directoryTitle??ui[pageLang].explore;
  const disclosure=home?.consentCopy??measurementCopy[pageLang];
@@ -39,7 +53,7 @@ document.addEventListener('click',event=>{
  // In-page navigation must not acquire a new query string and reload the page.
  if(a.getAttribute('href')?.startsWith('#'))return;
  const target=new URL(a.href,location.href),query=new URLSearchParams(location.search);
- const publicRoute=document.body.dataset.publicSite==='true'&&(target.pathname==='/'||slugs.some(slug=>target.pathname==='/'+slug+'/')||target.pathname.startsWith('/versions/'));
+ const publicRoute=document.body.dataset.publicSite==='true'&&(target.pathname==='/'||/^\/(learn-[a-z-]+|about-wonderlang|editions)\/$/.test(target.pathname)||slugs.some(slug=>target.pathname==='/'+slug+'/')||target.pathname.startsWith('/versions/'));
  if(target.origin!==location.origin||(!publicRoute&&!/^\/(testsite|shop)\//.test(target.pathname)))return;
  for(const key of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','fbc','fbp','gclid','ttclid','metaOptOut','variant'])if(query.has(key)&&!target.searchParams.has(key))target.searchParams.set(key,query.get(key));
  let rejected=false;try{rejected=localStorage.getItem('wl_measurement')==='no'}catch{}

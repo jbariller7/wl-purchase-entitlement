@@ -95,6 +95,9 @@ function render(){
  const campaignOffers=campaign?(campaign.variants||[campaign]).map(c=>c.offer).filter(offerAvailable):[];
  renderSaleBanners(campaignOffers);
  const grid=document.getElementById('offers');grid.replaceChildren();
+ const structured=document.getElementById('catalog-data');
+ const listed=[];
+ if(structured)structured.textContent='{}';
  if(pricesLoading||pricesError){document.getElementById('status').textContent=pricesError?discountText[lang][0]:t[5];return;}
  if(campaignLoading||campaignError||(campaign&&!campaignOffers.length)){document.getElementById('status').textContent=campaignLoading?t[5]:discountText[lang][0];return;}
  if(campaign)document.getElementById('heading').textContent=campaign.name;
@@ -139,7 +142,19 @@ function render(){
   parent.postMessage({type:'wonderlang-shop-checkout',url:buy.href},'*');
  });
  card.append(buy);grid.append(card);
+ // Use the same unit rounding and sale as the visible card. Keep private
+ // campaigns, session tokens and personalized URLs out of public offers.
+ if(structured&&!explicitCampaign&&!embedded){
+  const minor=stripeMinorAmount(currency,amount);
+  const due=campaign?minor-Math.round(minor*campaign.percentOff/100):minor;
+  listed.push({'@type':'Product',name:heading.textContent,description:description.textContent,
+   image:'https://wonderlang.app/wonderlang-logo.png',brand:{'@type':'Brand',name:'WonderLang'},
+   offers:{'@type':'Offer',price:due/10**currencyFractionDigits(currency),priceCurrency:currency,
+    availability:'https://schema.org/InStock',url:'https://wonderlang.app/shop/'+(lang==='en'?'':'?lang='+encodeURIComponent(lang)),
+    ...(isMonthly?{priceSpecification:{'@type':'UnitPriceSpecification',billingDuration:'P1M',price:due/10**currencyFractionDigits(currency),priceCurrency:currency}}:{})}});
+ }
  });
+ if(structured&&listed.length)structured.textContent=JSON.stringify({'@context':'https://schema.org','@graph':listed});
  document.getElementById('status').textContent='';refreshBuyAttribution();
 }
 if(gameEmbedded)document.addEventListener('keydown',event=>{

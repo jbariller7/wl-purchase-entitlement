@@ -17,7 +17,7 @@ const ascii = value => value.replace(/[^\x00-\x7f]/g,c=>{
 });
 function publishIOS(text){
  if(text.includes('data-t="ios"'))text=text.replace('<p class="small muted" data-t="ios">','<a class="small" href="'+appStore+'" data-t="ios">').replace(/(data-t="ios">[^<]*)<\/p>/,'$1</a>');
- if(text.includes('Android</a>')){
+ if(text.includes('>Android</a>')&&!text.includes(appStore)){
   text=text.replace('Android</a>', 'Android</a> · <a href="'+appStore+'">iOS</a>')
    .replace('on desktop and Android with cross-platform cloud saves. You can request access to the iOS beta.', 'on PC/Mac, Android and iOS with cross-platform cloud saves.')
    .replace('sur ordinateur et Android et synchronisez vos sauvegardes entre les deux. Vous pouvez demander l’accès à la bêta iOS.', 'sur PC/Mac, Android et iOS et synchronisez vos sauvegardes dans le cloud.')
@@ -37,10 +37,12 @@ function publishIOS(text){
 }
 
 const root=fileURLToPath(new URL('../',import.meta.url));
+import {guides,guidePage,homeExtras,publishReference,shopLanguages,shopDocument,schema} from './guide-pages.mjs';
+import {copy as guideCopy} from '../integrations/web/testsite/guides.js';
 const origin='https://wonderlang.app';
 const languages=['en','fr','es'];
-const routes=['',...slugs];
-const routeLanguages=slug=>slug?languages:homeLanguages;
+const routes=['',...slugs,...guides,'shop'];
+const routeLanguages=slug=>slug==='shop'?shopLanguages:slugs.includes(slug)?languages:homeLanguages;
 export const canonical=(slug,lang)=>origin+'/'+(slug?slug+'/':'')+(lang==='en'?'':'?lang='+lang);
 export function seo(slug,lang,title,description){
  return `<link rel="canonical" href="${canonical(slug,lang)}">${routeLanguages(slug).map(l=>`<link rel="alternate" hreflang="${l}" href="${canonical(slug,l)}">`).join('')}<link rel="alternate" hreflang="x-default" href="${canonical(slug,'en')}"><meta property="og:type" content="website"><meta property="og:site_name" content="WonderLang"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${canonical(slug,lang)}"><meta property="og:image" content="${origin}/assets/snow.webp"><meta name="twitter:card" content="summary_large_image">`;
@@ -93,9 +95,12 @@ function homeDocument(template,lang){
  if(t.noScript)html=html.replace(/(data-t="privacyText"[^>]*>)[^<]*/,(_,open)=>open+escape(t.consentCopy));
  return html;
 }
-function documentHead(html,slug,lang,preview){
- const title=slug?pages[slug][lang].title+' — WonderLang':'WonderLang — '+content[lang].heroA.replaceAll('\n',' ');
- const description=slug?pages[slug][lang].intro:content[lang].intro;
+function documentHead(html,slug,lang,preview,guide){
+ const title=guide?(slug==='about-wonderlang'?guide.title:guide.title+' — WonderLang'):slug?pages[slug][lang].title+' — WonderLang':'WonderLang — '+guideCopy[lang][9];
+ const description=guide?guide.description:slug?pages[slug][lang].intro:content[lang].intro;
+ if(!slug&&html.includes('id="language-grid"'))html=homeExtras(html,lang);
+ if(slugs.includes(slug))html=html.replace('</head>',()=>schema(slug,lang,title,description)+'</head>');
+ if(!slug)html=html.replace(/<title>.*?<\/title>/,()=>'<title>'+escape(title)+'</title>');
  return publicCopy(html)
   .replace('</head>', '<script defer src="/marketing-pixel.js"></script></head>')
   .replace(/<meta name="robots" content="[^"]*">/,`<meta name="robots" content="${preview?'noindex,nofollow':'index,follow'}">`)
@@ -124,10 +129,15 @@ export async function buildSiteLaunch({outDir=join(root,'dist/site-launch'),prev
  }
  await mirror(source);
  const home=await readFile(join(source,'index.html'),'utf8');
+ const shopTemplate=await readFile(join(root,'public/shop/index.html'),'utf8');
+ await publishReference(destination);
  const redirects=[];
  for(const slug of routes)for(const lang of routeLanguages(slug)){
   let html;
-  if(!slug)html=homeDocument(home,lang);
+  const guide=guides.includes(slug)?guidePage(slug,lang):null;
+  if(guide)html=guide.html;
+  else if(slug==='shop')html=shopDocument(shopTemplate,lang);
+  else if(!slug)html=homeDocument(home,lang);
   else {
    html=await readFile(join(source,slug,'index.html'),'utf8');
    html=html.replace(/<html lang="en">/,`<html lang="${lang}">`).replace(/<body[^>]*>[\s\S]*<\/body>/,`<body id="top" data-page="${slug}">${renderPage(slug,lang)}</body>`)
@@ -137,7 +147,7 @@ export async function buildSiteLaunch({outDir=join(root,'dist/site-launch'),prev
   const route='/'+(slug?slug+'/':'');
   const target=lang==='en'?route+'index.html':'/__localized/'+lang+route+'index.html';
   await mkdir(join(destination,target,'..'),{recursive:true});
-  await writeFile(join(destination,target),documentHead(html,slug,lang,preview));
+  await writeFile(join(destination,target),slug==='shop'?html:documentHead(html,slug,lang,preview,guide));
   if(lang!=='en')redirects.push(`${route} lang=${lang} ${target} 200!`);
  }
  redirects.push('/about-us/ /crafting-the-game/ 301','/contact/ /contacts/ 301');
@@ -149,8 +159,9 @@ export async function buildSiteLaunch({outDir=join(root,'dist/site-launch'),prev
  await writeFile(join(destination,'robots.txt'),preview?'User-agent: *\nDisallow: /\n':`User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /account/\nDisallow: /shop/checkout/\nDisallow: /shop/complete/\nDisallow: /api/\nDisallow: /admin-api/\nDisallow: /__localized/\nSitemap: ${origin}/sitemap.xml\n`);
  const config=await readFile(join(root,'netlify.toml'),'utf8');
  const csp=config.match(/for = "\/testsite\/\*"[\s\S]*?Content-Security-Policy = "([^"]+)"/)[1];
- let headers=routes.map(slug=>`/${slug?slug+'/':''}\n  Content-Security-Policy: ${csp}\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Content-Type-Options: nosniff\n`).join('\n');
+ let headers=routes.filter(s=>s!=='shop').map(slug=>`/${slug?slug+'/':''}\n  Content-Security-Policy: ${csp}\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Content-Type-Options: nosniff\n`).join('\n');
  headers+=`\n/versions/*\n  Content-Security-Policy: ${csp}\n  X-Robots-Tag: ${preview?'noindex, nofollow':'index, follow'}\n\n/__localized/*\n  Content-Security-Policy: ${csp}\n`;
+ headers+='\n/reference/*\n  Content-Type: text/markdown; charset=utf-8\n  X-Robots-Tag: noindex\n';
  if(preview)headers+='\n/*\n  X-Robots-Tag: noindex, nofollow\n';
  await writeFile(join(destination,'_headers'),headers);
  const report={preparedAt:new Date().toISOString(),publicOrigin:origin,preview,blockers,routes:routes.reduce((total,slug)=>total+routeLanguages(slug).length,0),rootActivated:!preview};
