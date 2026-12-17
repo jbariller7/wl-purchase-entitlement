@@ -1,3 +1,4 @@
+import {upgradeEvent} from '../../src/upgrades/service.js';
 import {withLambda,type LambdaHandler} from '@netlify/aws-lambda-compat';
 import type Stripe from 'stripe';
 import {websiteStripeClient} from '../../src/providers/stripe/website-config.js';
@@ -37,6 +38,7 @@ export const lambdaHandler:LambdaHandler=async request=>{
  if(!event.livemode)return {statusCode:400,body:'Website checkout expects live events'};
  const store=new EntitlementStore(firestore());
  try{
+  if(await upgradeEvent(firestore(),event))return {statusCode:200,body:'Upgrade acknowledged'};
   if(await isVipStripeEvent(event,stripe)){
    await processVipStripeEvent(firestore(),stripe,event);
    return {statusCode:200,body:'VIP reservation recorded'};
