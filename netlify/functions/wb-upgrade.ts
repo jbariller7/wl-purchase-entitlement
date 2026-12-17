@@ -15,7 +15,7 @@ export const lambdaHandler:LambdaHandler=async event=>{
   const {origin}=websiteStripeConfiguration();
   if(event.headers.origin!==origin||process.env.CONTEXT&&process.env.CONTEXT!=='production')return fail(403,'Open your invitation on wonderlang.app.');
   const db=firestore(),stripe=websiteStripeClient();
-  const response=args.choice===undefined?await status(db,stripe,o):await checkout(db,stripe,o,args.choice,origin,args.agreed===true);
+  const response=args.choice===undefined?await status(db,stripe,o):await checkout(db,stripe,o,args.choice,origin,args.agreed===true,(await dollarRate())?.rate);
   return {statusCode:200,headers,body:JSON.stringify(args.choice===undefined && "options" in response ? {...response,usd:await dollarRate()}:response)};
  }catch(e){
   console.warn('WB upgrade unavailable',e instanceof Error?e.name:'unknown');

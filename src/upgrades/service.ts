@@ -36,7 +36,7 @@ export async function upgradeEvent(db:Firestore,e:Stripe.Event){
  if(s.payment_status==='paid')await paid(db,s);
  return true;
 }
-export async function checkout(db:Firestore,stripe:Stripe,o:Offer,choice:number,origin:string,agreed=false){
+export async function checkout(db:Firestore,stripe:Stripe,o:Offer,choice:number,origin:string,agreed=false,usdRate=1.0704){
  const item=o.options.find(x=>x.index===choice);
  if(!item||(item.discuss&&!agreed)||item.extra<=0)return {error:'Please select an available upgrade.'};
  const doc=db.collection(collection).doc(o.ref);
@@ -60,19 +60,20 @@ export async function checkout(db:Firestore,stripe:Stripe,o:Offer,choice:number,
   if(current&&!current.session&&now<current.expires){
    return current.target===item.name?current:null;
   }
-  const attempt={ref:o.ref,attempt:randomUUID(),target:item.name,cents:item.extra*100,expires:now+3600,from:o.current,wave:o.wave,paid:false};
+  const attempt={usdRate,ref:o.ref,attempt:randomUUID(),target:item.name,cents:item.extra*100,expires:now+3600,from:o.current,wave:o.wave,paid:false};
   tx.set(doc,attempt);
   return attempt;
  });
  if(!a)return {error:'Another checkout is in progress. Please refresh or contact Jonathan.'};
  const metadata={wl_checkout_flow:flow,upgrade_ref:o.ref,backer_number:String(o.id),from_reward:o.current,to_reward:item.name,
   price_wave:o.wave,base_eur:String(o.base),target_eur:String(item.price),upgrade_eur:String(item.extra),creative_terms:item.discuss?'accepted':'na',attempt:a.attempt};
+ const price=(eur:number)=>'€'+eur+' (≈ US$'+(Math.round(eur*(a.usdRate??1.0704)*100+1e-8)/100).toFixed(2)+')';
  const title=o.ref+' | WonderLang Beyond upgrade | '+o.current+' to '+item.name;
  const session=await stripe.checkout.sessions.create({mode:'payment',client_reference_id:o.ref,metadata,
   adaptive_pricing:{enabled:false},automatic_tax:{enabled:true},allow_promotion_codes:false,payment_method_types:['card'],
   payment_intent_data:{metadata,description:title},
   line_items:[{quantity:1,price_data:{currency:'eur',unit_amount:a.cents,tax_behavior:'inclusive',product_data:{name:title,
-   description:'Kickstarter backer #'+o.id+' · '+o.wave+' · €'+item.price+' less €'+o.base+' already pledged. Digital reward upgrade only.'}}}],
+   description:'Kickstarter backer #'+o.id+' · '+o.wave+' · Total '+price(item.price)+' less '+price(o.base)+' already pledged. Upgrade due '+price(item.extra)+'.'}}}],
   success_url:origin+'/upgrade/?return=success',cancel_url:origin+'/upgrade/?return=cancel',expires_at:a.expires},
   {idempotencyKey:'wb-upgrade-'+a.attempt});
  if(session.status!=='open'||!session.url)throw Error('Unavailable checkout');

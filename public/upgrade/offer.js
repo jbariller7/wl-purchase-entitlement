@@ -37,12 +37,16 @@ function done(o){
  content.replaceChildren();
  add(content,'p','Payment received for '+o.ref+'. '+(o.target||'Your upgrade')+' will be processed manually. We’ll contact you if we need anything else.','result');
 }
+function price(o,eur){
+ const cents=Math.round(eur*(o.usd?.rate??1.0704)*100+1e-8);
+ return '€'+eur+' (≈ US$'+(cents/100).toFixed(2)+')';
+}
 function choose(o,item){
  el('title').textContent=item.name;
- el('summary').textContent=o.ref+' · €'+item.price+' − €'+o.base+' already pledged = €'+item.extra+' due today';
+ el('summary').textContent=o.ref+' · Reward total '+price(o,item.price)+' · Already pledged '+price(o,o.base)+' · Due today '+price(o,item.extra);
  el('details').textContent=benefits[item.index];
  el('scope').hidden=!item.discuss;check.checked=false;
- el('error').textContent='';pay.textContent='Continue to Stripe · €'+item.extra;
+ el('error').textContent='';pay.textContent='Continue to Stripe · '+price(o,item.extra);
  pay.onclick=async()=>{
   if(item.discuss&&!check.checked){el('error').textContent='Please confirm the creative terms first.';return}
   pay.disabled=el('back').disabled=true;
@@ -67,7 +71,7 @@ async function start(){
   el('lead').textContent='Confirming your payment · '+o.ref;
   add(content,'p','Please don’t pay again. Refresh shortly to check your payment, or contact Jonathan with your reference.','result');return;
  }
- el('lead').textContent=o.ref+' · '+o.wave+' · '+o.current+' (€'+o.base+')';
+ el('lead').textContent=o.ref+' · '+o.wave+' · '+o.current+' · '+price(o,o.base);
  if(returning==='cancel')add(content,'p','Checkout canceled. You can choose again below.');
  add(content,'h2','Choose your new reward');
  add(content,'p','Your original campaign pricing applies. Each button shows only the extra amount due. Any add-ons stay separate. If you skip this, your pledge stays as it is.');
@@ -75,9 +79,9 @@ async function start(){
  const grid=add(content,'div','','grid');
  for(const item of o.options){
   const card=add(grid,'article','');
-  add(card,'strong','€'+item.price+' total · €'+o.base+' credited');
+ add(card,'strong','Total '+price(o,item.price)+' · Credit '+price(o,o.base));
   add(card,'h3',item.name);add(card,'p',benefits[item.index]);
-  add(card,'button','Upgrade for €'+item.extra+(o.usd?' (≈ US$'+(item.extra*o.usd.rate).toFixed(2)+')':'')).onclick=()=>choose(o,item);
+ add(card,'button','Upgrade for '+price(o,item.extra)).onclick=()=>choose(o,item);
  }
  add(content,'p','WonderLang Beyond is planned for summer 2027. For custom content or a sponsored language, contact Jonathan before paying to discuss your idea. All creative work must fit the game’s family-friendly world.','note');
 }
