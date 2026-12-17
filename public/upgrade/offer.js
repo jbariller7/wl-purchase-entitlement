@@ -1,7 +1,11 @@
 'use strict';
 const el=id=>document.getElementById(id);
-const token=location.hash.slice(1)||sessionStorage.getItem('wb-offer');
-if(location.hash){history.replaceState(null,'','/upgrade/');sessionStorage.setItem('wb-offer',token)}
+// A raw quoted-printable invitation can leave a soft break before the final three characters.
+// Only repair that specific copy artifact. The server still checks the entire token hash.
+const rawToken=location.hash.slice(1)||sessionStorage.getItem('wb-offer')||'';
+const token=rawToken.replace(/^([\w-]{45})(?:=|%3D)(?:%0D)?(?:%0A)?([\w-]{3})$/i,'$1$2');
+if(location.hash)history.replaceState(null,'','/upgrade/');
+if(token)sessionStorage.setItem('wb-offer',token);
 const dialog=document.querySelector('dialog'),check=document.querySelector('input');
 const content=el('content'),pay=el('pay');
 const returning=new URLSearchParams(location.search).get('return');
