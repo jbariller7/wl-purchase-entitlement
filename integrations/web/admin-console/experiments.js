@@ -50,10 +50,6 @@ export function renderExperiments(data){
  <section class="panel"><h3>Homepage privacy banner</h3>
  <p>Currently ${data.hideBanner?'hidden':'enabled'} across all languages. Hiding the request preserves existing choices. Visitors without a choice stay opted out of advertising. Privacy settings remain available in the footer.</p>
  <button class="button" type="button" id="banner-toggle">${data.hideBanner?'Show privacy banner':'Hide privacy banner'}</button>
- <h4>Live tracking on your devices</h4>
- <p>Open this link once in each browser and allow tracking. Both versions use real events in every language. Your visits count in production reports.</p>
- <div class="actions"><a href="https://wonderlang.app/tracking-test/" id="device-test" target="_blank" rel="noopener noreferrer">wonderlang.app/tracking-test/</a>
- <button class="button" type="button" id="copy-device-test">Copy link</button></div>
  <h4>Private previews</h4>
  <p>Simulate acceptance in a private preview. Demo submissions and Pixel events stay in the preview.</p>
  <div class="actions">${['A','B'].map(k=>'<a target="_blank" rel="noopener" href="/?variant='+k+'&simulate=accepted">Test '+k+'</a>').join('')}</div>
@@ -80,11 +76,6 @@ export function renderExperiments(data){
 }
 export function bindExperiments({api,toast,reload}){
  const run=async body=>{try{await api('/admin-api/v1/experiments',{method:'POST',body});reload()}catch(e){toast(e.message,'danger')}};
- document.querySelector('#copy-device-test')?.addEventListener('click',async e=>{
-   const button=e.currentTarget;
-   try{await navigator.clipboard.writeText(document.querySelector('#device-test').href);button.textContent='Copied'}
-   catch{button.textContent='Copy the link manually'}
- });
  document.querySelector('#banner-toggle')?.addEventListener('click',()=>run({action:'banner',hidden:!displayedData.hideBanner}));
  document.querySelector('#experiment-start')?.addEventListener('submit',e=>{e.preventDefault();run({action:'start',name:new FormData(e.target).get('name'),design:displayedData.prepared.id})});
  document.querySelectorAll('[data-experiment-action]').forEach(b=>b.onclick=()=>run({action:b.dataset.experimentAction}));
