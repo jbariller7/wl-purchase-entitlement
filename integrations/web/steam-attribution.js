@@ -30,7 +30,16 @@ function scan(){document.querySelectorAll('a[href]').forEach(decorate);
  // Cross-origin iframe clicks cannot be observed. Provide a real adjacent link.
  document.querySelectorAll('iframe[src*="store.steampowered.com/widget/"]').forEach((frame,i)=>{if(frame.dataset.wlTracked)return;const u=appUrl(frame.src);if(!u)return;frame.dataset.wlTracked='1';const a=document.createElement('a');a.href='https://store.steampowered.com/app/'+u.pathname.split('/')[2]+'/';a.dataset.steamWidget='steam-widget-'+i;a.className='button outline';a.textContent=({fr:'Voir sur Steam',es:'Ver en Steam'})[document.documentElement.lang]||'View on Steam';frame.after(a);const d=decorate(a);for(const [k,v]of d.u.searchParams)if(k.startsWith('utm_'))u.searchParams.set(k,v);frame.src=u.href;});
 }
-function clicked(event){if(event.type==='auxclick'&&event.button!==1)return;const a=event.target.closest?.('a[href]');if(!a)return;const d=decorate(a);if(!d||!allowed()||!event.isTrusted)return;
+function clicked(event){if(event.type==='auxclick'&&event.button!==1)return;const a=event.target.closest?.('a[href]');if(!a)return;const d=decorate(a);if(!d||!event.isTrusted)return;
+ if(!allowed()){
+  // No enrollment, cookie, URL, ad field or identifier. Never count opt-outs.
+  const query=new URLSearchParams(location.search);
+  if(navigator.globalPrivacyControl===true||query.get('metaOptOut')==='1'||query.has('variant'))return;
+  try{if(localStorage.getItem('wl_measurement')!==null)return}catch{return}
+  fetch(endpoint,{method:'POST',credentials:'omit',referrerPolicy:'origin',keepalive:true,
+   headers:{'content-type':'application/json'},body:'{"action":"total"}'}).catch(()=>{});
+  return;
+ }
  let visitorId=read('wl_visitor');if(!/^[0-9a-f-]{36}$/i.test(visitorId||'')){visitorId=crypto.randomUUID();try{localStorage.setItem('wl_visitor',visitorId)}catch{}}
  const data={id:crypto.randomUUID(),visitorId,appId:d.appId,widget:d.widget,page:location.pathname.slice(0,200),locale:document.documentElement.lang.slice(0,10),utm:Object.fromEntries(['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].map(k=>[k,d.u.searchParams.get(k)||''])),source:d.c,consent:true};
  const ticket=clickBudget.reserve(JSON.stringify([data.appId,data.widget,data.page,data.utm,data.source.fbc||'',data.source.fbp||'']));

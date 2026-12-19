@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import {steamDay} from './steam-day.js';
 import type { Firestore } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { HttpError } from '../http/auth.js';
@@ -127,5 +128,11 @@ export async function experimentReport(db:Firestore,id?:string){
  const selected=id?(visible.find(d=>d.id===id)||null):current;
  const result=selected?(await db.doc('websiteExperimentResults/'+selected.id).get()).data()||{}:{};
  const variants=Object.fromEntries(['A','B'].map(key=>{const v=result.variants?.[key]||{};return [key,{...v,interval:wilson(v.purchases||0,v.exposure||0)}]}));
- return {current,selected,history:visible.sort((a,b)=>b.startedAt-a.startedAt),variants,segments:result.segments||{},updatedAt:result.updatedAt||null,...await homepageConfiguration(db),prepared:designs.designs.find(d=>d.id===preparedDesign),designs:designs.designs};
+ const today=Date.parse(steamDay(Date.now())+'T00:00:00Z');
+ const days=Array.from({length:7},(_,i)=>new Date(today-i*86400000).toISOString().slice(0,10));
+ const dailySteam=selected&&selected.id===current?.id&&!selected.endedAt
+  ?await Promise.all(days.filter(day=>day>='2026-12-18'&&day>=steamDay(selected.startedAt)).map(async day=>({
+    day,clicks:Number((await db.doc('steamDailyTotals/'+day).get()).data()?.unassigned||0)
+  }))):[];
+ return {current,selected,dailySteam,history:visible.sort((a,b)=>b.startedAt-a.startedAt),variants,segments:result.segments||{},updatedAt:result.updatedAt||null,...await homepageConfiguration(db),prepared:designs.designs.find(d=>d.id===preparedDesign),designs:designs.designs};
 }

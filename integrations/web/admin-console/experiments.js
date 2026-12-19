@@ -58,6 +58,7 @@ export function renderExperiments(data){
  <p>${imbalance?'⚠ Allocation imbalance detected. Investigate collection or traffic before comparing conversions.':'No automatic winner is selected.'} Results remain provisional while visitors’ 14-day windows are open. At roughly two direct sales per day, a meaningful purchase comparison may take months, especially with consent and bot exclusions.</p>
  <div class="table-wrap"><table><thead><tr><th>Variant</th><th>Unique exposed browsers</th><th>Demo requests / rate</th><th>Demo / shop clicks</th><th>Steam / Android browsers</th><th>PayPal clicks / browsers</th><th>Stripe sessions / browsers</th><th>Monthly starts (not sales)</th><th>Paying browsers</th><th>Paid transactions / gross revenue</th></tr></thead><tbody>${rows}</tbody></table></div>
  ${steamTable(v,data.segments)}
+ ${s?.id===c?.id&&!s?.endedAt?'<h4>Steam clicks before a privacy choice</h4><p>Sitewide daily totals in Steam Pacific time, starting late on December 18, 2026. These clicks have no browser, variant or ad identifier and cannot be matched to sales. They are separate from the A/B totals.</p><p>'+((data.dailySteam||[]).map(r=>esc(r.day)+' · '+Number(r.clicks)).join(' &nbsp; | &nbsp; ')||'No clicks recorded yet.')+'</p>':''}
  <h4>Stripe checkout sessions by product</h4>
  ${checkoutTable(v,products)}
  <details><summary>One Language by language</summary>${checkoutTable(v,languages)}</details>

@@ -3,6 +3,27 @@ import {copy as guideCopy} from './guides.js';
 import {ui,slugs,labels} from './pages-content.js';
 import {measurementCopy} from './measurement-copy.js';
 import {additionalHomeLocales} from './home-translations/index.js';
+const steamNotice={
+ en:'Before you choose, we count clicks to Steam in a daily total without saving visitor or ad identifiers.',
+ fr:'Avant votre choix, nous comptons les clics vers Steam dans un total quotidien sans enregistrer d’identifiants de visiteur ou de publicité.',
+ es:'Antes de que elijas, sumamos los clics hacia Steam a un total diario sin guardar identificadores de visitantes ni de anuncios.',
+ de:'Bis du dich entscheidest, zählen wir Klicks auf Steam-Links pro Tag, ohne Besucher- oder Werbe-IDs zu speichern.',
+ pt:'Antes de você escolher, somamos os cliques nos links da Steam a um total diário sem salvar identificadores de visitantes ou de anúncios.',
+ it:'Prima della tua scelta, contiamo i clic verso Steam in un totale giornaliero senza salvare identificativi dei visitatori o degli annunci.',
+ nl:'Voordat je kiest, tellen we klikken op Steam-links per dag zonder bezoekers- of advertentie-ID’s op te slaan.',
+ pl:'Zanim dokonasz wyboru, zliczamy kliknięcia w linki do Steam w statystykach dziennych bez zapisywania identyfikatorów odwiedzających ani reklam.',
+ ja:'選択するまでは、訪問者や広告の識別子を保存せず、Steam へのリンクのクリック数を日ごとに集計します。',
+ ko:'선택하기 전에는 방문자 또는 광고 식별자를 저장하지 않고 Steam 링크 클릭 수만 일별로 집계합니다.',
+ 'zh-CN':'在您做出选择之前，我们只按天统计 Steam 链接的点击次数，不保存访客或广告标识符。',
+ ru:'До вашего выбора мы подсчитываем переходы в Steam за день, не сохраняя идентификаторы посетителей или рекламы.',
+ uk:'До вашого вибору ми підраховуємо переходи до Steam за день, не зберігаючи ідентифікаторів відвідувачів чи реклами.',
+ ar:'قبل أن تختار، نحصي النقرات على روابط Steam يوميًا من دون حفظ معرّفات الزوّار أو الإعلانات.',
+ id:'Sebelum Anda memilih, kami menghitung jumlah klik ke Steam per hari tanpa menyimpan ID pengunjung atau iklan.'
+};
+// A privacy signal is already a choice. Keep settings accessible in the footer.
+if(navigator.globalPrivacyControl===true||new URLSearchParams(location.search).get('metaOptOut')==='1'){
+ document.getElementById('consent')?.style.setProperty('display','none','important');
+}
 // Shared navigation is outside the frozen A/B page content. It is applied to
 // every design, without changing assignments, experiment tokens or previews.
 function renderDirectory(){
@@ -23,7 +44,7 @@ function renderDirectory(){
  }
  const pageLang=Object.hasOwn(ui,lang)?lang:'en';
  const explore=home?.directoryTitle??ui[pageLang].explore;
- const disclosure=home?.consentCopy??measurementCopy[pageLang];
+ const disclosure=steamNotice[pageLang]+' '+(home?.consentCopy??measurementCopy[pageLang]);
  document.querySelectorAll('[data-t="consentCopy"],[data-t="privacyText"]').forEach(n=>{n.textContent=disclosure});
  for(const n of document.querySelectorAll('.page-directory,.page-footer-links'))n.remove();
  const nav=document.createElement('nav');nav.className='page-directory';nav.setAttribute('aria-label',explore);

@@ -1,5 +1,7 @@
 import {withLambda,type LambdaHandler} from '@netlify/aws-lambda-compat';
 import {getContext} from '@netlify/functions';
+import {FieldValue} from 'firebase-admin/firestore';
+import {steamDay} from '../../src/analytics/steam-day.js';
 import {z} from 'zod';
 import {firestore} from '../../src/infrastructure/firebase.js';
 import {consumeRateLimit} from '../../src/http/rate-limit.js';
@@ -13,6 +15,12 @@ export const lambdaHandler:LambdaHandler=async event=>{try{
  if(event.httpMethod!=='POST')return json(405,{error:'Method not allowed'});
  if(event.headers.origin!=='https://wonderlang.app')throw new HttpError(403,'Invalid origin');
  if(event.isBase64Encoded||(event.body?.length||0)>12000)throw new HttpError(400,'Invalid body');
+ // This path is independent of attribution and never stores an event or an IP rate-limit key.
+ if(event.body==='{"action":"total"}'){
+  if(event.headers['sec-gpc']==='1'||/bot|crawler|spider|headless|preview|lighthouse/i.test(event.headers['user-agent']||''))return json(200,{ignored:true});
+  await firestore().doc('steamDailyTotals/'+steamDay(Date.now())).set({unassigned:FieldValue.increment(1)},{merge:true});
+  return json(200,{ok:true});
+ }
  const context=getContext(),ip=context.ip||'',country=context.geo?.country?.code||'';
  const now=new Date(),db=firestore();
  await consumeRateLimit({db,namespace:'api',subject:ip||'unknown',policy:{action:'steam-click',limit:30,windowSeconds:60},now});

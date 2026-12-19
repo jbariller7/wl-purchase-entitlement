@@ -8,6 +8,12 @@ const click={id:'1bd0b0ab-3a13-4369-b47a-424e1c47eaaa',visitorId:'1bd0b0ab-3a13-
 const call=(body:any=click,origin='https://wonderlang.app')=>(lambdaHandler as any)({httpMethod:'POST',headers:{origin,'user-agent':'Test Browser','x-country':'US','x-nf-client-connection-ip':'198.51.100.1'},body:JSON.stringify(body)});
 beforeEach(()=>{vi.clearAllMocks();mocks.country='FR';mocks.get.mockResolvedValue({exists:false,data:()=>undefined});});
 describe('Steam click collection',()=>{
+ it('only increments a counter for an unassigned click',async()=>{
+  expect((await call({action:'total'})).statusCode).toBe(200);
+  expect(mocks.set).toHaveBeenCalledWith({unassigned:expect.anything()},{merge:true});
+  expect(mocks.rate).not.toHaveBeenCalled();expect(mocks.create).not.toHaveBeenCalled();
+  expect((await call({action:'total',visitorId:click.visitorId})).statusCode).toBe(400);
+ });
  it('uses trusted Netlify country and IP instead of request headers',async()=>{expect((await call()).statusCode).toBe(200);expect(mocks.create.mock.calls[0]?.[1]).toMatchObject({country:'FR',ipAddress:'192.0.2.20',consent:true});});
  it('does not invent a country when geolocation is unavailable',async()=>{mocks.country='';await call();expect(mocks.create.mock.calls[0]?.[1].country).toBe('unknown');});
  it('is idempotent for a repeated click ID',async()=>{mocks.get.mockResolvedValue({exists:true});await call();expect(mocks.create).not.toHaveBeenCalled();});
