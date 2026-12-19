@@ -1,6 +1,6 @@
 {
   "fallback": "page-9c72f4a43288f55f8c29",
-  "current": "page-9c72f4a43288f55f8c29",
+  "current": "page-8680a5b29f5adfd5e53b",
   "designs": [
     {
       "id": "page-67ecf711e23b3d3b17ca",
@@ -95,6 +95,13 @@
     },
     {
       "id": "page-9c72f4a43288f55f8c29",
+      "variants": {
+        "A": "Control — button to demo form",
+        "B": "Demo form beside the trailer"
+      }
+    },
+    {
+      "id": "page-8680a5b29f5adfd5e53b",
       "variants": {
         "A": "Control — button to demo form",
         "B": "Demo form beside the trailer"

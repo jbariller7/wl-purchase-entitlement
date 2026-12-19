@@ -60,7 +60,20 @@ function start() {
   });
   window.addEventListener('storage', syncPixel);
   window.addEventListener('pageshow', syncPixel);
+  window.addEventListener('wl-measurement-changed', syncPixel);
   void syncPixel();
+  // Supporting pages can be a visitor's first entry point. They do not load
+  // the homepage controller, so apply the shared banner setting here too.
+  if (!document.getElementById('consent') && !query.has('variant') &&
+      navigator.globalPrivacyControl !== true && query.get('metaOptOut') !== '1') {
+    fetch('/.netlify/functions/website-experiment', {cache:'no-store',signal:AbortSignal.timeout(6000)})
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (data?.hideBanner !== true) return;
+        try { localStorage.setItem('wl_measurement', 'yes'); } catch { return; }
+        void syncPixel();
+      }).catch(() => {});
+  }
 }
 if (eligible) {
   if (document.prerendering) document.addEventListener('prerenderingchange', start, {once:true});

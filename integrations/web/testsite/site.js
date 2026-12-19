@@ -124,6 +124,11 @@ async function loadDefault(){
    if(/^page-[a-f0-9]{20}$/.test(data.defaultPage?.design)&&['A','B'].includes(data.defaultPage.variant))defaultPage=data.defaultPage;
   }
  }catch{}
+ if(hidden&&!preview&&!optedOut()){
+  consent='yes';
+  storage.set('wl_measurement','yes');
+  window.dispatchEvent(new Event('wl-measurement-changed'));
+ }
  $('consent').hidden=hidden||preview||optedOut()||Boolean(consent);
 }
 async function enroll(){const current=++revision;if(preview)return;if(consent!=='yes'||optedOut()){displayPage(defaultPage);return;}
@@ -133,7 +138,7 @@ async function enroll(){const current=++revision;if(preview)return;if(consent!==
  if(current!==revision||consent!=='yes')return;enrollment=data.enrollment||null;if(displayPage(enrollment||defaultPage)&&enrollment&&document.visibilityState==='visible')measure('exposure');}catch{if(current===revision)displayPage(defaultPage)}
 }
 async function choose(value){const old=enrollment;consent=value;storage.set('wl_measurement',value);$('consent').hidden=true;$('privacy-dialog')?.close();revision++;
- await loadDefault();
+ window.dispatchEvent(new Event('wl-measurement-changed'));
  if(value==='yes'){await enroll()}else{enrollment=null;storage.remove('wl_visitor');if(old)try{await api({action:'withdraw',token:old.token})}catch{}displayPage(defaultPage)}
 }
 const languageSelect=$('wl-lang-select');
@@ -182,9 +187,11 @@ fetch('https://assets.mailerlite.com/jsonp/1292227/forms/202396171826627602/take
 if(render()!==false)installPreviews(lang,content[lang],revised,updateShop);
 $('consent').hidden=true;
 if(!preview){
- loadDefault().then(enroll);
- if(location.pathname==='/'&&!optedOut()&&consent!=='no'){
-  const count=()=>fetch('/.netlify/functions/website-experiment',{method:'POST',credentials:'omit',referrerPolicy:'origin',headers:{'content-type':'application/json'},body:'{"action":"landing"}',keepalive:true}).catch(()=>{});
-  if(document.prerendering)document.addEventListener('prerenderingchange',count,{once:true});else count();
- }
+ loadDefault().then(()=>{
+  enroll();
+  if(location.pathname==='/'&&!optedOut()&&consent!=='no'){
+   const count=()=>fetch('/.netlify/functions/website-experiment',{method:'POST',credentials:'omit',referrerPolicy:'origin',headers:{'content-type':'application/json'},body:'{"action":"landing"}',keepalive:true}).catch(()=>{});
+   if(document.prerendering)document.addEventListener('prerenderingchange',count,{once:true});else count();
+  }
+ });
 }
