@@ -1,5 +1,6 @@
 // Bounded retries of read-only verification; this never creates a purchase or
 // queues a second server conversion. Stripe's session ID stays the event ID.
+import {fields} from './experiment-fields.js';
 export async function verifiedConversion(sessionId,credential,{fetcher=fetch,wait=ms=>new Promise(r=>setTimeout(r,ms))}={}) {
  for(let attempt=0;attempt<3;attempt++){
   if(attempt)await wait(attempt*1500);
@@ -55,7 +56,10 @@ export function restoreMetaCookies(meta,doc,now=Date.now()){
 }
 export async function reportMetaPurchase(conversion,{win=window,doc=document,nav=navigator,load=()=>loadMetaPixel(win,doc),now=Date.now()}={}){
  const meta=conversion.meta,sessionId=conversion.transactionId;
- const allowed=()=>nav.globalPrivacyControl!==true&&win.wlMarketingConsent!==false;
+ const allowed=()=>{
+  if(nav.globalPrivacyControl===true||win.wlMarketingConsent===false)return false;
+  try{return win.localStorage?.getItem('wl_measurement')!=='no'}catch{return true} // Verified receipt still carries checkout consent.
+ };
  if(!allowed()||!/^cs_live_[A-Za-z0-9]+$/.test(sessionId)||!/^\d+$/.test(meta?.pixelId)||meta.eventId!==sessionId||meta.eventName!=='Purchase')return false;
  // A fbq call is not delivery confirmation. Only throttle overlapping/rapid
  // retries; the same event ID lets Meta deduplicate a later successful retry.
@@ -69,7 +73,7 @@ export async function reportMetaPurchase(conversion,{win=window,doc=document,nav
   await load();
   if(!allowed())return false;
   win.fbq('init',meta.pixelId,meta.emailSha256?{em:meta.emailSha256}:{});
-  win.fbq('trackSingle',meta.pixelId,'Purchase',{value:conversion.value,currency:conversion.currency,content_ids:[meta.product],content_type:'product'},{eventID:sessionId});
+  win.fbq('trackSingle',meta.pixelId,'Purchase',{...fields(meta),value:conversion.value,currency:conversion.currency,content_ids:[meta.product],content_type:'product'},{eventID:sessionId});
   win.__wlMetaPurchaseTimes.set(sessionId,now);
   return true;
  }catch{return false;}finally{win.__wlMetaPurchases.delete(sessionId);}

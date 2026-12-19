@@ -1,6 +1,8 @@
 import {withLambda,type LambdaHandler} from '@netlify/aws-lambda-compat';
 import {z} from 'zod';
-import {experimentToken,recordExperiment} from '../../src/analytics/website-experiments.js';
+import {randomUUID} from 'node:crypto';
+import {EntitlementStore} from '../../src/infrastructure/entitlement-store.js';
+import {validEnrollment,experimentToken,recordExperiment} from '../../src/analytics/website-experiments.js';
 import {firestore} from '../../src/infrastructure/firebase.js';
 import {consumeRateLimit} from '../../src/http/rate-limit.js';
 import {requestHeader} from '../../src/http/origin.js';
@@ -11,6 +13,9 @@ export const config={rateLimit:{windowSize:60,windowLimit:12,aggregateBy:['domai
 const campaign=z.string().trim().min(1).max(255).optional();
 const signup=z.object({
  email:z.string().trim().email().max(254), consent:z.literal(true), experimentToken:experimentToken.optional(),
+ measurement:z.object({
+  fbp:z.string().max(255).optional(),fbc:z.string().max(4096).optional()
+ }).strict().optional(),
  utm_source:campaign,utm_medium:campaign,utm_campaign:campaign
 }).strict();
 let cached:{id:string,expires:number}|undefined;
@@ -46,7 +51,7 @@ export const lambdaHandler:LambdaHandler=async event=>{
   if(!header('content-type')?.startsWith('application/json')||event.isBase64Encoded||(event.body?.length??0)>5000)throw new HttpError(400,'Invalid signup');
   const parsed=signup.safeParse(parseJsonBody(event.body));
   if(!parsed.success)throw new HttpError(400,'Invalid signup');
-  const {email,consent,experimentToken:token,...campaignFields}=parsed.data;
+  const {email,consent,measurement,experimentToken:token,...campaignFields}=parsed.data;
   const ip=header('x-nf-client-connection-ip');
   if(!ip)throw new HttpError(503,'Request protection unavailable');
   const db=firestore(),now=new Date();
@@ -57,6 +62,18 @@ export const lambdaHandler:LambdaHandler=async event=>{
   if(!result?.id||!['active','unconfirmed'].includes(result.status))throw new HttpError(503,'Signup not confirmed');
   // Keep the experiment identifier out of MailerLite and the email out of analytics.
   if(token)await recordExperiment(db,token,'demo_signup').catch(()=>console.warn('Demo measurement unavailable'));
+  if(measurement && header('origin')==='https://wonderlang.app' && header('sec-gpc')!=='1'){
+   const eventId=randomUUID();
+   try{
+    const e=token?await validEnrollment(db,token).catch(()=>null):null;
+    const ids=Object.fromEntries(Object.entries(measurement).filter(([,v])=>/^fb\.\d+\.\d+\.[\w.-]+$/.test(v||'')));
+    if(process.env.AD_CONVERSIONS_ENABLED==='true')await new EntitlementStore(db).enqueue('meta_conversion','meta:'+eventId,{
+     eventName:'CompleteRegistration',eventId,eventTime:Math.floor(Date.now()/1000),eventSourceUrl:'https://wonderlang.app/thank-you/',
+     ...ids,...(e?{experimentId:e.experimentId,variant:e.variant}:{}),ipAddress:ip,userAgent:(header('user-agent')||'').slice(0,1024)
+    },new Date());
+   }catch{console.warn('Demo Meta queue unavailable')}
+   return json(200,{success:true,eventId});
+  }
   return json(200,{success:true});
  }catch(error){return errorResponse(error)}
 };

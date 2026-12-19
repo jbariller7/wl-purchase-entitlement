@@ -128,7 +128,11 @@ function render(){
  card.append(heading,price,description);
  if(campaign&&publicSales){const name=document.createElement('p');name.textContent=campaign.name;card.append(name);}
  if(campaign&&isMonthly){const terms=document.createElement('p');terms.textContent=discountText[lang][campaign.duration==='once'?1:campaign.duration==='forever'?2:3].replace('{MONTHS}',String(campaign.durationMonths));card.append(terms);}
- function update(){const params=new URLSearchParams({offer,lang,currency,...options});if(/^[a-f0-9]{64}$/.test(query.get('experimentToken')||''))params.set('experimentToken',query.get('experimentToken'));if(campaign)params.set('campaign',campaign.id);addAttribution(params,metaContext);for(const key of ['ttclid','gclid','gbraid','wbraid']){const value=query.get(key);if(value&&value.length<=255)params.set(key,value)}buy.href='/shop/checkout/?'+params}
+ function update(){const params=new URLSearchParams({offer,lang,currency,...options});if(/^[a-f0-9]{64}$/.test(query.get('experimentToken')||''))params.set('experimentToken',query.get('experimentToken'));if((window===window.parent || query.get('parentOrigin')===location.origin)&&location.hostname==='wonderlang.app'&&parentMarketingAllowed&&marketingAllowed()){
+  params.set('wlSite','1');
+  for(const key of ['experiment_id','ab_variant'])if(query.has(key))params.set(key,query.get(key));
+ }else if(!parentMarketingAllowed||!marketingAllowed())params.set('metaOptOut','1');
+ if(campaign)params.set('campaign',campaign.id);addAttribution(params,metaContext);for(const key of ['ttclid','gclid','gbraid','wbraid']){const value=query.get(key);if(value&&value.length<=255)params.set(key,value)}buy.href='/shop/checkout/?'+params}
  function choice(key,label,values){const wrapper=document.createElement('label'),text=document.createElement('span'),select=document.createElement('select');text.textContent=label;for(const [value,name]of values)select.add(new Option(name,value));if(campaign?.[key])options[key]=campaign[key];if(options[key])select.value=options[key];select.disabled=Boolean(campaign?.[key]);options[key]=select.value;select.onchange=()=>{options[key]=select.value;update()};wrapper.append(text,select);card.append(wrapper)}
  if(offer==='single')choice('learningLanguage',l.language,websiteLearningLanguages.map((x,i)=>[x,l.languages[i]]));
  if(!isMobile)choice('delivery',l.delivery,[['steam',l.steam],['direct',l.direct]]);

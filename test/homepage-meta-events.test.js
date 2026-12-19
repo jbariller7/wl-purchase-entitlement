@@ -7,9 +7,10 @@ async function visit(path,choice,age=0){
  const store=new Map([['wl-demo-receipt',receipt]]);
  vi.stubGlobal('localStorage',{getItem:()=>choice});
  vi.stubGlobal('sessionStorage',{getItem:k=>store.get(k),removeItem:k=>store.delete(k)});
- vi.stubGlobal('window',win);vi.stubGlobal('document',{addEventListener:vi.fn()});
+ vi.stubGlobal('window',win);vi.stubGlobal('document',{addEventListener:vi.fn(),getElementById:()=>null});
  vi.stubGlobal('location',{hostname:'wonderlang.app',pathname:path,search:''});
  vi.stubGlobal('navigator',{globalPrivacyControl:false});
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue(Response.json({hideBanner:false})));
  await import('../integrations/web/testsite/marketing-pixel.js');
  return {events:queue.mock.calls.filter(call=>call[0]==='trackSingle'),store};
 }

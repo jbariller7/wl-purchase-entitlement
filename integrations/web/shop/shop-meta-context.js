@@ -1,3 +1,4 @@
+import {shopFields} from './experiment-fields.js';
 import {loadMetaPixel,restoreMetaCookies} from './purchase-tracking.js';
 import {browserMetaAttribution,marketingAllowed} from './checkout-attribution.js';
 
@@ -15,7 +16,8 @@ export async function ensureShopMetaContext({waitMs=1500}={}){
   if(!marketingAllowed())return browserMetaAttribution();
   if(!window.__wlShopMetaInitialized){
    window.fbq('init','552284573796131');
-   window.fbq('trackSingle','552284573796131','PageView');
+   const experiment=shopFields();
+   window.fbq('trackSingle','552284573796131','PageView',...(experiment.ab_variant?[experiment]:[]));
    window.__wlShopMetaInitialized=true;
   }
   });

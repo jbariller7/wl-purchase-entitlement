@@ -1,3 +1,4 @@
+import {fields} from '../shop/experiment-fields.js';
 import {loadMetaPixel} from '../shop/purchase-tracking.js';
 import {marketingAllowed} from '../shop/checkout-attribution.js';
 
@@ -16,6 +17,9 @@ function allowed() {
 
 let viewed = false;
 let revoked = false;
+function receiptData(){
+ try{return JSON.parse(sessionStorage.getItem('wl-demo-receipt')||'null')}catch{return null}
+}
 function registration(){
  if(!/^\/thank-you\/?$/.test(location.pathname))return;
  try{
@@ -23,7 +27,7 @@ function registration(){
   const receipt=JSON.parse(sessionStorage.getItem(key)||'null');
   sessionStorage.removeItem(key);
   if(!receipt||!allowed()||!/^[a-f0-9-]{36}$/.test(receipt.id)||!(Date.now()-receipt.at>=0&&Date.now()-receipt.at<120000))return;
-  window.fbq('trackSingle',pixel,'CompleteRegistration',{content_name:'WonderLang demo'},{eventID:receipt.id});
+  window.fbq('trackSingle',pixel,'CompleteRegistration',{content_name:'WonderLang demo',...fields(receipt)},{eventID:receipt.id});
  }catch{}
 }
 async function syncPixel() {
@@ -42,10 +46,11 @@ async function syncPixel() {
   try {
     await loadMetaPixel(window, document);
     if (viewed || !allowed()) return;
+    if(document.getElementById?.('consent') && window.wlExperiment===undefined)return;
     // Keep signup and contact form data out of automatic event matching.
     window.fbq('set', 'autoConfig', false, pixel);
     window.fbq('init', pixel);
-    window.fbq('trackSingle', pixel, 'PageView');
+    window.fbq('trackSingle', pixel, 'PageView',fields(window.wlExperiment||receiptData()));
     viewed = true;
     registration();
   } catch {
@@ -70,7 +75,7 @@ function start() {
       .then(response => response.ok ? response.json() : null)
       .then(data => {
         if (data?.hideBanner !== true) return;
-        try { localStorage.setItem('wl_measurement', 'yes'); } catch { return; }
+        try { if(localStorage.getItem('wl_measurement')==='no')return; localStorage.setItem('wl_measurement', 'yes'); } catch { return; }
         void syncPixel();
       }).catch(() => {});
   }

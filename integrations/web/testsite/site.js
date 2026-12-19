@@ -73,7 +73,11 @@ function updateShop(){
  const allowed=!preview&&consent==='yes'&&!optedOut();
  if(allowed){addAttribution(url.searchParams,metaAttribution(location.search,document.cookie));for(const key of ['ttclid','gclid','gbraid','wbraid']){const value=q.get(key);if(value&&value.length<=255)url.searchParams.set(key,value)}}
  else url.searchParams.set('metaOptOut','1');
- if(enrollment)url.searchParams.set('experimentToken',enrollment.token);
+ if(allowed&&enrollment){
+  url.searchParams.set('experimentToken',enrollment.token);
+  url.searchParams.set('experiment_id',enrollment.experimentId);
+  url.searchParams.set('ab_variant',enrollment.variant);
+ }
  if (revised) {
   for (const key of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term']) {
    const value=q.get(key);
@@ -111,8 +115,11 @@ if(trailer){
 }
 function displayPage(page){
  // This experiment has the same hero/button and inline-form layouts as this release.
- if(page.design!==design&&page.design!=='page-9c72f4a43288f55f8c29'){const target=new URL('/testsite/versions/'+page.design+'/',location.origin);target.search=location.search;target.hash=location.hash;location.replace(target.href);return false;}
- variant=page.variant;return render()!==false;
+ if(page.design!==design&&!['page-9c72f4a43288f55f8c29','page-8680a5b29f5adfd5e53b'].includes(page.design)){const target=new URL('/testsite/versions/'+page.design+'/',location.origin);target.search=location.search;target.hash=location.hash;location.replace(target.href);return false;}
+ variant=page.variant;
+ window.wlExperiment=enrollment?{experimentId:enrollment.experimentId,variant}:null;
+ window.dispatchEvent(new Event('wl-measurement-changed'));
+ return render()!==false;
 }
 async function loadDefault(){
  let hidden=false;
@@ -124,7 +131,7 @@ async function loadDefault(){
    if(/^page-[a-f0-9]{20}$/.test(data.defaultPage?.design)&&['A','B'].includes(data.defaultPage.variant))defaultPage=data.defaultPage;
   }
  }catch{}
- if(hidden&&!preview&&!optedOut()){
+ if(hidden&&!preview&&!optedOut()&&consent!=='no'){
   consent='yes';
   storage.set('wl_measurement','yes');
   window.dispatchEvent(new Event('wl-measurement-changed'));
@@ -159,16 +166,21 @@ $('demo-form').addEventListener('submit',async event=>{
  button.textContent=content[lang].signupLoading;
  try{
   const data=new FormData(form),payload={email:data.get('email'),consent:true};
-  if(!preview&&!optedOut()&&consent==='yes'&&enrollment?.token)payload.experimentToken=enrollment.token;
+  if(!preview&&!optedOut()&&consent==='yes'&&location.hostname==='wonderlang.app'){
+   if(enrollment?.token)payload.experimentToken=enrollment.token;
+   payload.measurement=metaAttribution(location.search,document.cookie);
+   if(payload.measurement.fbc?.length>3000)delete payload.measurement.fbc;
+  }
   for(const key of ['utm_source','utm_campaign','utm_medium']){
    const value=data.get('fields['+key+']');
    if(value)payload[key]=value;
   }
   if(simulate){window.dispatchEvent(new Event('wl-simulated-signup'));return}
   const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(24000)});
-  if(!response.ok||(await response.json()).success!==true)throw Error();
+  const result=await response.json();
+  if(!response.ok||result.success!==true)throw Error();
   if(!preview&&!optedOut()&&storage.get('wl_measurement')==='yes'){
-   try{sessionStorage.setItem('wl-demo-receipt',JSON.stringify({id:crypto.randomUUID(),at:Date.now()}))}catch{}
+   try{sessionStorage.setItem('wl-demo-receipt',JSON.stringify({id:result.eventId||crypto.randomUUID(),at:Date.now(),...window.wlExperiment}))}catch{}
   }
   location.assign('/thank-you/?lang='+encodeURIComponent(lang)+(preview||q.get('metaOptOut')==='1'?'&metaOptOut=1':''));
  }catch{error.hidden=false}

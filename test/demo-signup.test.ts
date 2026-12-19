@@ -1,6 +1,8 @@
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 vi.mock('../src/http/rate-limit.js',()=>({consumeRateLimit:vi.fn()}));
 vi.mock('../src/infrastructure/firebase.js',()=>({firestore:()=>({})}));
+const enqueue=vi.hoisted(()=>vi.fn());
+vi.mock('../src/infrastructure/entitlement-store.js',()=>({EntitlementStore:class {enqueue=enqueue}}));
 const measure=vi.hoisted(()=>vi.fn());
 vi.mock('../src/analytics/website-experiments.js',async importOriginal=>({
  ...await importOriginal<typeof import('../src/analytics/website-experiments.js')>(),recordExperiment:measure
@@ -48,4 +50,17 @@ it('measures accepted requests only and does not forward the enrollment token',a
  expect((await call(payload)).statusCode).toBe(200);
  expect(send.mock.calls[2]![1].body).not.toContain(token);
  expect(measure).toHaveBeenCalledWith({},token,'demo_signup');
+});
+
+it('queues matching registration only after acceptance, without email',async()=>{
+ vi.stubEnv('AD_CONVERSIONS_ENABLED','true');
+ const body={email,consent:true,measurement:{fbp:'fb.1.123.123'}};
+ send.mockResolvedValueOnce(lists()).mockResolvedValueOnce(new Response('',{status:422}));
+ expect((await call(body)).statusCode).toBe(422);
+ expect(enqueue).not.toHaveBeenCalled();
+ send.mockResolvedValueOnce(Response.json({data:{id:'3',status:'active'}}));
+ const {eventId}=JSON.parse((await call(body)).body);
+ expect(eventId).toHaveLength(36);
+ expect(enqueue).toHaveBeenCalledWith('meta_conversion','meta:'+eventId,expect.objectContaining({eventName:'CompleteRegistration',eventId,fbp:'fb.1.123.123'}),expect.any(Date));
+ expect(JSON.stringify(enqueue.mock.calls)).not.toContain(email);
 });

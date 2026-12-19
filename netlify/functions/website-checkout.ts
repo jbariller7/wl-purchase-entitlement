@@ -15,10 +15,11 @@ export const lambdaHandler:LambdaHandler=async event=>{
   if(!event.body||event.body.length>8000||event.isBase64Encoded)throw new HttpError(400,'Invalid checkout request.');
   let payload:unknown;try{payload=JSON.parse(event.body)}catch{throw new HttpError(400,'Invalid JSON request.');}
   if(!payload||typeof payload!=='object'||Array.isArray(payload))throw new HttpError(400,'Invalid checkout request.');
-  const {claimSecret,...selection}=payload as Record<string,unknown>;
+  const {claimSecret,siteMeasurement,...selection}=payload as Record<string,unknown>;
   const parsed=websiteSessionSchema.safeParse(selection);if(!parsed.success||typeof claimSecret!=='string')throw new HttpError(400,'Invalid checkout selection.');
   const db=firestore();await consumeRateLimit({db,namespace:'api',subject:event.headers['x-nf-client-connection-ip']??'unknown',policy:{action:'website-checkout',limit:12,windowSeconds:600},now:new Date()});
   return json(201,await startWebsiteCheckout(new EntitlementStore(db),parsed.data,claimSecret,{
+    ...(siteMeasurement===true&&event.headers.origin==='https://wonderlang.app'&&event.headers['sec-gpc']!=='1'?{siteMeasurement:true}:{}),
     ...(event.headers['x-nf-client-connection-ip']?{ipAddress:event.headers['x-nf-client-connection-ip']}:{}),
     ...(event.headers['user-agent']?{userAgent:event.headers['user-agent'].slice(0,1024)}:{})
   }));

@@ -40,6 +40,7 @@ export const lambdaHandler:LambdaHandler=async event=>{
   const meta=quote?.request?.attribution?.metaOptOut!=='1'&&session.mode==='payment'&&session.metadata?.wl_ads_owner==='entitlement-v2'&&
     Number.isFinite(age)&&age>=0&&age<86400&&
     process.env.AD_CONVERSIONS_ENABLED==='true'&&/^\d+$/.test(pixel??'') ? {
+      ...(quote?.experimentId?{experimentId:quote.experimentId,variant:quote.variant}:{}),
       pixelId:pixel,eventId:session.id,eventName:'Purchase',product:session.metadata.wl_website_offer??'wonderlang',
       ...Object.fromEntries(['fbp','fbc'].flatMap(key=>typeof quote?.request?.attribution?.[key]==='string'?[[key,quote.request.attribution[key]]]:[])),
       ...(session.customer_details?.email?{emailSha256:createHash('sha256').update(session.customer_details.email.trim().toLowerCase()).digest('hex')}:{})

@@ -1,3 +1,4 @@
+import {stripeMajorValue} from '../../domain/regional-pricing.js';
 import { isGrantEffective } from "../../domain/entitlement-projector.js";
 import {WebsiteCatalogService, type DesktopKind} from '../../catalog/website-service.js';
 import {websiteOfferProducts} from '../../domain/website-offers.js';
@@ -129,7 +130,7 @@ export async function selectWebsiteMobilePlatform(store:EntitlementStore,user:De
  await store.recomputeEntitlements(user.uid,new Date());
  return {mobilePlatform:selected};
 }
-export async function startWebsiteCheckout(store:EntitlementStore,request:WebsiteSessionRequest,claimSecret:string,context:{ipAddress?:string;userAgent?:string}={}){
+export async function startWebsiteCheckout(store:EntitlementStore,request:WebsiteSessionRequest,claimSecret:string,context:{ipAddress?:string;userAgent?:string;siteMeasurement?:boolean}={}){
   // Apply only to new checkouts; historical paid iOS orders remain claimable.
   if(request.offer.startsWith('mobile_') && request.mobilePlatform==='ios')throw new HttpError(410,'This mobile platform is not available for purchase yet.');
   if(!/^[A-Za-z0-9_-]{43}$/.test(claimSecret))throw new HttpError(400,'Invalid purchase recovery secret.');
@@ -145,20 +146,39 @@ export async function startWebsiteCheckout(store:EntitlementStore,request:Websit
   const price=await stripe.prices.retrieve(priceId,{expand:['currency_options']});
   assertWebsitePrice(price,request,true,liveCatalog?.prices,liveCatalog?.adventurerPrices);
   const enrollment=request.experimentToken?await validEnrollment(store.firestore(),request.experimentToken):null;
+  const track=context.siteMeasurement && request.attribution?.metaOptOut!=='1';
+  const experiment=track&&enrollment?{experimentId:enrollment.experimentId,variant:enrollment.variant}:{};
+  const checkoutContext={...context,...websiteAttribution(request),...experiment,eventSourceUrl:origin+'/shop/'};
+  async function checkoutResponse(session:Stripe.Checkout.Session){
+    const base={url:session.url!,sessionId:session.id};
+    if(!track||!session.livemode||process.env.AD_CONVERSIONS_ENABLED!=='true')return base;
+    try{
+      const eventId='checkout_'+digest(session.id);
+      const currency=session.currency?.toUpperCase();
+      const price=currency&&session.amount_total!=null?{value:stripeMajorValue(currency.toLowerCase(),session.amount_total),currency}:{};
+      const {ipAddress,userAgent,fbp,fbc}=checkoutContext as Record<string,unknown>;
+      await store.enqueue('meta_conversion','meta:'+eventId,{
+        eventName:'InitiateCheckout',eventId,eventTime:Math.floor(Date.now()/1000),eventSourceUrl:origin+'/shop/checkout/',
+        ...(ipAddress?{ipAddress}:{}),...(userAgent?{userAgent}:{}),...(fbp?{fbp}:{}),...(fbc?{fbc}:{}),
+        ...experiment,...price,product:request.offer
+      },new Date()).catch(()=>console.warn('Meta checkout queue unavailable'));
+      return {...base,meta:{eventId,...price,product:request.offer,...experiment}};
+    }catch{console.warn('Meta checkout measurement unavailable');return base}
+  }
   const conversionToken=digest('wonderlang-conversion-v1:'+claimSecret);
   const quote:Quote={request,priceId,claimHash:digest(claimSecret),conversionTokenHash:digest(conversionToken),createdAt:new Date().toISOString(),...(request.experimentToken?{experimentToken:enrollment?.events?.exposure?request.experimentToken:null}:{})};
   if(campaign?.saleRevision)quote.saleRevision=campaign.saleRevision;
   const ref=store.firestore().collection('websiteCheckoutRequests').doc(request.requestId);
-  const attempt=await store.firestore().runTransaction(async tx=>{const previous=await tx.get(ref);if(previous.exists){const p=previous.data() as Quote;if(p.claimHash!==quote.claimHash||JSON.stringify(p.request)!==JSON.stringify(request)||p.priceId!==priceId)throw new HttpError(409,'Checkout request cannot be reused with different options.');return p;}tx.create(ref,quote);return quote;});
+  const attempt=await store.firestore().runTransaction(async tx=>{const previous=await tx.get(ref);if(previous.exists){const p=previous.data() as Quote;if(p.claimHash!==quote.claimHash||JSON.stringify(p.request)!==JSON.stringify(request)||p.priceId!==priceId)throw new HttpError(409,'Checkout request cannot be reused with different options.');return p;}tx.create(ref,{...quote,...experiment});return quote;});
   const previousSession=attempt.sessionId;
   if(previousSession){
-    await store.saveCheckoutContext(previousSession,{...context,...websiteAttribution(request),eventSourceUrl:origin+'/shop/'},new Date());
+    await store.saveCheckoutContext(previousSession,checkoutContext,new Date());
     const previous=await stripe.checkout.sessions.retrieve(previousSession);
     if(previous.status==='complete')return {completed:true,sessionId:previous.id};
     if(previous.status==='open'&&previous.url){
       await recordCheckout(store.firestore(),previous.metadata?.wl_experiment_token,{sessionId:previous.id,offer:attempt.request.offer,learningLanguage:attempt.request.learningLanguage}).catch(()=>console.warn('Experiment checkout measurement unavailable'));
       if(campaign && campaigns) await campaigns.registerSession(campaign,previous,new Date());
-      return {url:previous.url,sessionId:previous.id};
+      return checkoutResponse(previous);
     }
     throw new HttpError(409,'This checkout has expired. Please select your offer again.');
   }
@@ -186,11 +206,11 @@ export async function startWebsiteCheckout(store:EntitlementStore,request:Websit
   if(attempt.experimentToken&&parameters.cancel_url){const cancel=new URL(parameters.cancel_url);cancel.searchParams.set('experimentToken',attempt.experimentToken);parameters.cancel_url=cancel.href;}
   const session=await stripe.checkout.sessions.create(parameters,{idempotencyKey:`website-session-v1:${request.requestId}`});
   if(!session.url)throw new Error('Stripe checkout URL is missing.');
-  await store.saveCheckoutContext(session.id,{...context,...websiteAttribution(request),eventSourceUrl:origin+'/shop/'},new Date());
+  await store.saveCheckoutContext(session.id,checkoutContext,new Date());
   await ref.set({sessionId:session.id},{merge:true});
   await recordCheckout(store.firestore(),parameters.metadata.wl_experiment_token as string|undefined,{sessionId:session.id,offer:attempt.request.offer,learningLanguage:attempt.request.learningLanguage}).catch(()=>console.warn('Experiment checkout measurement unavailable'));
   if(campaign && campaigns) await campaigns.registerSession(campaign,session,new Date());
-  return {url:session.url,sessionId:session.id};
+  return checkoutResponse(session);
 }
 export function websiteDesktopRoute(r:WebsiteSessionRequest){
   if(r.offer.startsWith('mobile_'))return undefined;

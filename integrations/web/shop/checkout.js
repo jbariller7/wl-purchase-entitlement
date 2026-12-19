@@ -1,3 +1,4 @@
+import {fields} from './experiment-fields.js';
 import ui from '../../../catalog/website-shop-ui.json';
 import discountText from '../../../catalog/website-discount-locales.json';
 import {browserMetaAttribution,marketingAllowed} from './checkout-attribution.js';
@@ -33,12 +34,27 @@ try{
   const ttclid=q.get('ttclid');if(ttclid&&ttclid.length<=255)attribution.ttclid=ttclid;
   attempt={requestId:crypto.randomUUID(),claimSecret:btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=',''),...(Object.keys(attribution).length?{attribution}:{})};try{sessionStorage.setItem(storageKey,JSON.stringify(attempt))}catch{}
  }
- const response=await fetch('/.netlify/functions/website-checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...selection,...attempt})});
+ let siteMeasurement=false;try{siteMeasurement=q.get('wlSite')==='1'&&marketingAllowed()&&location.hostname==='wonderlang.app'&&localStorage.getItem('wl_measurement')==='yes'}catch{}
+ const response=await fetch('/.netlify/functions/website-checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...selection,...attempt,...(siteMeasurement?{siteMeasurement:true}:{})})});
  if(!response.ok){if(response.status===409)try{sessionStorage.removeItem(storageKey)}catch{}throw new Error(response.status===410?'campaign-unavailable':'Checkout unavailable');}
  const result=await response.json();
  if(!/^cs_[A-Za-z0-9_]+$/.test(result.sessionId||''))throw new Error('Invalid checkout reference');
  const googleClick={};for(const key of ['gclid','gbraid','wbraid']){const value=q.get(key);if(value&&value.length<=255)googleClick[key]=value;}
  saveRecovery(result.sessionId,{claimSecret:attempt.claimSecret,locale,googleClick,marketingAllowed:marketingAllowed()});
  if(result.completed===true){location.replace('/shop/complete/?session_id='+encodeURIComponent(result.sessionId));}
- else{const url=new URL(result.url);if(url.origin!=='https://checkout.stripe.com')throw new Error('Invalid checkout destination');location.replace(url.href);}
+ else{const url=new URL(result.url);if(url.origin!=='https://checkout.stripe.com')throw new Error('Invalid checkout destination');
+  try{
+   const meta=result.meta;
+   if(siteMeasurement&&marketingAllowed()&&meta?.eventId&&window.__wlShopMetaInitialized){
+    const key='wl-init:'+meta.eventId;
+    if(!sessionStorage.getItem(key)){
+     window.fbq('trackSingle','552284573796131','InitiateCheckout',{
+      ...fields(meta),content_type:'product',content_ids:[meta.product],
+      ...(meta.currency?{currency:meta.currency,value:meta.value}:{})
+     },{eventID:meta.eventId});
+     sessionStorage.setItem(key,'1');
+    }
+   }
+  }catch{/* Tracking cannot block checkout. */}
+  location.replace(url.href);}
 }catch(error){document.getElementById('heading').textContent=t[0];document.getElementById('status').textContent=error.message==='campaign-unavailable'?discountText[locale][0]:t[4];}

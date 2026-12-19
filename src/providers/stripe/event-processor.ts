@@ -161,6 +161,7 @@ async function enqueueAdConversion(input: {
   const payload = {
     eventName: input.eventName,
     eventId: input.eventSourceId,
+    ...(contextString('experimentId')&&contextString('variant')?{experimentId:context.experimentId,variant:context.variant}:{}),
     eventTime: input.event.created,
     eventSourceUrl: contextString("eventSourceUrl") ?? stripeEnv().PUBLIC_APP_ORIGIN,
     ...(input.email ? { emailSha256: sha256(input.email.trim().toLowerCase()) } : {}),

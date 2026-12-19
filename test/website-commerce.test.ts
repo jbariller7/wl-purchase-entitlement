@@ -179,3 +179,18 @@ describe('website checkout runtime',()=>{
   await expect(recordWebsitePayment(store,{livemode:false} as Stripe.Checkout.Session,{} as Stripe.Event)).rejects.toThrow(/must be live/);
  });
 });
+
+it.each(['A','B'])('queues the real total with a shared checkout ID for variant %s',async variant=>{
+ vi.stubEnv('AD_CONVERSIONS_ENABLED','true');
+ try{
+  const {store,docs,enqueue}=database();
+  enqueue.mockResolvedValue(true);
+  const experimentToken='b'.repeat(64);
+  docs.set('websiteExperimentEnrollments/'+experimentToken,{experimentId:'experiment',variant,createdAt:Date.now(),events:{exposure:true}});
+  api.checkout.sessions.create.mockResolvedValueOnce({id:'cs_live_meta',url:'https://checkout.stripe.com/c/pay/cs_live_meta',livemode:true,currency:'eur',amount_total:4299});
+  const result=await startWebsiteCheckout(store,{...request,experimentToken},secret,{siteMeasurement:true});
+  const eventId=(result as any).meta.eventId;
+  expect(enqueue).toHaveBeenCalledWith('meta_conversion','meta:'+eventId,expect.objectContaining({eventName:'InitiateCheckout',eventId,experimentId:'experiment',variant,currency:'EUR',value:42.99}),expect.any(Date));
+  expect(store.saveCheckoutContext).toHaveBeenCalledWith('cs_live_meta',expect.objectContaining({variant,experimentId:'experiment'}),expect.any(Date));
+ }finally{vi.unstubAllEnvs()}
+});

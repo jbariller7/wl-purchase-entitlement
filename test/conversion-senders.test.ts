@@ -127,3 +127,13 @@ describe("advertising conversion delivery", () => {
     expect(tiktokError?.message).not.toContain("private TikTok diagnostic");
   });
 });
+
+it.each(['CompleteRegistration','InitiateCheckout','Purchase'])('sends variant fields and drops expired app click identifiers for %s',async eventName=>{
+ vi.mocked(fetch).mockResolvedValue(Response.json({events_received:1}));
+ await sendMetaConversion({...payload,eventName,eventSourceUrl:'https://wonderlang.app/shop/',experimentId:'exp',variant:'B',fbc:'fb.1.1234567890000.old'});
+ const e=JSON.parse(String(vi.mocked(fetch).mock.calls[0]![1]!.body)).data[0];
+ expect(e.user_data.fbc).toBeUndefined();
+ expect(e.custom_data).toMatchObject({experiment_id:'exp',ab_variant:'B'});
+ if(eventName==='CompleteRegistration')expect(e.custom_data.value).toBeUndefined();
+ else expect(e.custom_data).toMatchObject({currency:'USD',value:59.99});
+});
