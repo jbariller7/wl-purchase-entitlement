@@ -1,5 +1,4 @@
-// Suppress repeated identical placement/cohort clicks before they consume a
-// function request. New ads/placements still produce distinct observations.
+// Mark identical repeats for aggregate counts without a new attribution record.
 export function createClickBudget(storage, now=()=>Date.now()) {
  const key='wl_steam_click_budget',windowMs=30*60*1000;
  let entries=[];try{const saved=JSON.parse(storage?.getItem(key)||'[]');if(Array.isArray(saved))entries=saved.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&Number.isFinite(x[1])).slice(-100)}catch{}

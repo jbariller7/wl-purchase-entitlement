@@ -16,6 +16,16 @@ function allowed() {
 
 let viewed = false;
 let revoked = false;
+function registration(){
+ if(!/^\/thank-you\/?$/.test(location.pathname))return;
+ try{
+  const key='wl-demo-receipt';
+  const receipt=JSON.parse(sessionStorage.getItem(key)||'null');
+  sessionStorage.removeItem(key);
+  if(!receipt||!allowed()||!/^[a-f0-9-]{36}$/.test(receipt.id)||!(Date.now()-receipt.at>=0&&Date.now()-receipt.at<120000))return;
+  window.fbq('trackSingle',pixel,'CompleteRegistration',{content_name:'WonderLang demo'},{eventID:receipt.id});
+ }catch{}
+}
 async function syncPixel() {
   if (!allowed()) {
     if (viewed && !revoked) {
@@ -37,6 +47,7 @@ async function syncPixel() {
     window.fbq('init', pixel);
     window.fbq('trackSingle', pixel, 'PageView');
     viewed = true;
+    registration();
   } catch {
     // A blocked Pixel must never interfere with the page or checkout.
   }
@@ -54,4 +65,14 @@ function start() {
 if (eligible) {
   if (document.prerendering) document.addEventListener('prerenderingchange', start, {once:true});
   else start();
+}
+// No real Pixel, consent changes, email collection or ad identifiers in the simulator.
+if(window.top===window&&['A','B'].includes(query.get('variant'))&&query.get('simulate')==='accepted'){
+ const panel=document.createElement('output');
+ panel.style.cssText='display:block;position:sticky;top:0;z-index:101;padding:10px;background:#231738;color:white;text-align:center';
+ document.body.prepend(panel);
+ const events=[];
+ const log=name=>{events.push(name);panel.textContent='Test only · '+events.join(' → ')};
+ log('PageView');
+ window.addEventListener('wl-simulated-signup',()=>log('CompleteRegistration'));
 }

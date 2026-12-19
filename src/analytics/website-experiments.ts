@@ -8,8 +8,9 @@ export const preparedDesign = designs.current;
 const knownDesign = (id:string) => designs.designs.some(d=>d.id===id);
 const designOf = (value:any):string => knownDesign(value?.design) ? value.design : designs.fallback;
 export async function homepageConfiguration(db:Firestore) {
- const saved=(await db.doc('websitePageSettings/default').get()).data();
- return {defaultPage:{design:designOf(saved),variant:saved?.variant==='B'?'B':'A'}};
+ const [page,privacy]=await Promise.all(['default','privacy'].map(key=>db.doc('websitePageSettings/'+key).get()));
+ const saved=page!.data();
+ return {defaultPage:{design:designOf(saved),variant:saved?.variant==='B'?'B':'A'},hideBanner:privacy!.data()?.hideBanner===true};
 }
 export const WINDOW_MS=14*86400000;
 export const experimentToken=z.string().regex(/^[a-f0-9]{64}$/);
@@ -86,6 +87,7 @@ export async function recordExperiment(db:Firestore,token:string|undefined,event
  });
 }
 export const experimentControl=z.discriminatedUnion('action',[
+ z.object({action:z.literal('banner'),hidden:z.boolean()}).strict(),
  z.object({action:z.literal('start'),name:z.string().trim().min(3).max(100),design:z.string().optional()}).strict(),
  z.object({action:z.literal('pause')}).strict(),
  z.object({action:z.literal('resume')}).strict(),
@@ -96,6 +98,11 @@ export async function controlExperiment(db:Firestore,input:z.infer<typeof experi
  return db.runTransaction(async tx=>{const ref=db.doc('websiteExperiments/current'),snap=await tx.get(ref),previous=snap.data();
  const now=Date.now();
  const audit=(targetId:string)=>tx.create(db.collection('adminAudit').doc(),{action:'website_experiment_'+input.action,actorUid:actor,targetId,createdAt:new Date(now).toISOString()});
+ if(input.action==='banner'){
+  tx.set(db.doc('websitePageSettings/privacy'),{hideBanner:input.hidden,updatedAt:now});
+  audit(input.hidden?'hidden':'visible');
+  return {hideBanner:input.hidden};
+ }
  if(input.action==='delete'){
   const target=db.doc('websiteExperiments/'+input.id),record=(await tx.get(target)).data();
   if(!record||record.deletedAt)throw new HttpError(404,'Experiment not found.');
@@ -134,5 +141,6 @@ export async function experimentReport(db:Firestore,id?:string){
   ?await Promise.all(days.filter(day=>day>='2026-12-18'&&day>=steamDay(selected.startedAt)).map(async day=>({
     day,clicks:Number((await db.doc('steamDailyTotals/'+day).get()).data()?.unassigned||0)
   }))):[];
- return {current,selected,dailySteam,history:visible.sort((a,b)=>b.startedAt-a.startedAt),variants,segments:result.segments||{},updatedAt:result.updatedAt||null,...await homepageConfiguration(db),prepared:designs.designs.find(d=>d.id===preparedDesign),designs:designs.designs};
+ const landingViews=await Promise.all(days.map(async day=>({day,views:(await db.doc('homepageDailyTotals/'+day).get()).data()?.views??null})));
+ return {current,selected,dailySteam,landingViews,history:visible.sort((a,b)=>b.startedAt-a.startedAt),variants,segments:result.segments||{},updatedAt:result.updatedAt||null,...await homepageConfiguration(db),prepared:designs.designs.find(d=>d.id===preparedDesign),designs:designs.designs};
 }

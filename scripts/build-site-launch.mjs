@@ -121,6 +121,9 @@ export async function buildSiteLaunch({outDir=join(root,'dist/site-launch'),prev
    if(entry.isDirectory()){await mkdir(target,{recursive:true});await mirror(path);continue;}
    if(/\.(html|js|css)$/.test(entry.name)){
     let text=await readFile(path,'utf8');
+    // Keep existing public bookmarks on the active experiment's corrected runtime.
+    if(rel.replaceAll('\\','/')==='versions/page-9c72f4a43288f55f8c29/site.js')text=await readFile(join(source,'site.js'),'utf8');
+    if(rel.replaceAll('\\','/')==='versions/page-9c72f4a43288f55f8c29/site.css')text=await readFile(join(source,'site.css'),'utf8');
     if(entry.name==='index.html'&&rel.startsWith('versions'))text=documentHead(text,'','en',preview);
     else text=publicCopy(text);
     await writeFile(target,text);

@@ -3,6 +3,23 @@ import {copy as guideCopy} from './guides.js';
 import {ui,slugs,labels} from './pages-content.js';
 import {measurementCopy} from './measurement-copy.js';
 import {additionalHomeLocales} from './home-translations/index.js';
+const shortNotice={
+ en:'Allow cookies for site testing and ad measurement? We may share signup and purchase data with ad platforms.',
+ fr:'Acceptez-vous les cookies pour tester le site et mesurer les publicités ? Nous pouvons partager des données d’inscription et d’achat avec les plateformes publicitaires.',
+ es:'¿Permites cookies para probar el sitio y medir los anuncios? Podemos compartir datos de registro y compra con plataformas publicitarias.',
+ de:'Cookies für Website-Tests und Werbemessung zulassen? Wir können Anmelde- und Kaufdaten an Werbeplattformen weitergeben.',
+ pt:'Permitir cookies para testar o site e medir o desempenho dos anúncios? Podemos compartilhar dados de cadastro e compra com plataformas de anúncios.',
+ it:'Accetti i cookie per testare il sito e misurare l’efficacia degli annunci? Possiamo condividere dati di registrazione e acquisto con le piattaforme pubblicitarie.',
+ nl:'Sta je cookies toe om de site te testen en advertenties te meten? We kunnen gegevens over aanmeldingen en aankopen delen met advertentieplatforms.',
+ pl:'Czy zezwalasz na pliki cookie do testowania strony i pomiaru skuteczności reklam? Możemy udostępniać platformom reklamowym dane o rejestracji i zakupach.',
+ ja:'サイトのテストと広告効果の測定に Cookie を使用してもよろしいですか？登録や購入に関するデータを広告配信サービスと共有する場合があります。',
+ ko:'사이트 테스트와 광고 효과 측정을 위한 쿠키를 허용하시겠어요? 가입 및 구매 정보를 광고 플랫폼과 공유할 수 있습니다.',
+ 'zh-CN':'是否允许使用 Cookie 测试网站并衡量广告效果？我们可能会与广告平台分享注册和购买数据。',
+ ru:'Разрешить файлы cookie для тестирования сайта и оценки рекламы? Мы можем передавать рекламным платформам данные о регистрации и покупках.',
+ uk:'Дозволити файли cookie для тестування сайту й оцінки реклами? Ми можемо передавати рекламним платформам дані про реєстрацію та покупки.',
+ ar:'هل تسمح باستخدام ملفات تعريف الارتباط لاختبار الموقع وقياس فعالية الإعلانات؟ قد نشارك بيانات التسجيل والشراء مع منصات الإعلانات.',
+ id:'Izinkan cookie untuk menguji situs dan mengukur efektivitas iklan? Kami dapat membagikan data pendaftaran dan pembelian kepada platform iklan.'
+};
 const steamNotice={
  en:'Before you choose, we count clicks to Steam in a daily total without saving visitor or ad identifiers.',
  fr:'Avant votre choix, nous comptons les clics vers Steam dans un total quotidien sans enregistrer d’identifiants de visiteur ou de publicité.',
@@ -45,7 +62,20 @@ function renderDirectory(){
  const pageLang=Object.hasOwn(ui,lang)?lang:'en';
  const explore=home?.directoryTitle??ui[pageLang].explore;
  const disclosure=steamNotice[pageLang]+' '+(home?.consentCopy??measurementCopy[pageLang]);
- document.querySelectorAll('[data-t="consentCopy"],[data-t="privacyText"]').forEach(n=>{n.textContent=disclosure});
+ const banner=document.getElementById('consent');
+ if(banner){
+  const message=banner.querySelector('[data-t="consentCopy"]');
+  const dialog=document.getElementById('privacy-dialog');
+  if(message&&dialog){
+   const details=document.createElement('button');
+   details.type='button';details.className='text-button';
+   details.textContent=dialog.querySelector('h2').textContent;
+   details.onclick=()=>dialog.showModal();
+   message.replaceChildren(shortNotice[pageLang]+' ',details);
+   dialog.querySelector('[data-t="privacyText"]').textContent=disclosure;
+   if(banner.previousElementSibling!==document.querySelector('.site-header'))document.querySelector('.site-header')?.after(banner);
+  }
+ }
  for(const n of document.querySelectorAll('.page-directory,.page-footer-links'))n.remove();
  const nav=document.createElement('nav');nav.className='page-directory';nav.setAttribute('aria-label',explore);
  const footer=document.createElement('nav');footer.className='page-footer-links';footer.setAttribute('aria-label',explore);

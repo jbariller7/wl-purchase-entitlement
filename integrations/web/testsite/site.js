@@ -8,6 +8,8 @@ const storage={get(k){try{return localStorage.getItem(k)}catch{return null}},set
 let lang=[q.get('lang'),storage.get('wl_lang'),navigator.language].map(homeLocale).find(Boolean)||'en';
 const originalSections=[...$('main').children];
 const preview=['A','B'].includes(q.get('variant'));
+const simulate=preview&&q.get('simulate')==='accepted';
+const optedOut=()=>navigator.globalPrivacyControl===true||q.get('metaOptOut')==='1';
 const revised = document.body.dataset.redesign === 'home';
 const design=HOMEPAGE_DESIGN,assetRoot='/testsite/versions/'+design+'/assets/';
 let defaultPage={design:HOMEPAGE_FALLBACK,variant:'A'};
@@ -68,7 +70,7 @@ function render(){
 let frame=null,frameContext='';
 function updateShop(){
  const url=new URL('/shop/',location.origin);url.searchParams.set('lang',shopLocale(lang,navigator.language));
- const allowed=consent==='yes'&&navigator.globalPrivacyControl!==true&&q.get('metaOptOut')!=='1';
+ const allowed=!preview&&consent==='yes'&&!optedOut();
  if(allowed){addAttribution(url.searchParams,metaAttribution(location.search,document.cookie));for(const key of ['ttclid','gclid','gbraid','wbraid']){const value=q.get(key);if(value&&value.length<=255)url.searchParams.set(key,value)}}
  else url.searchParams.set('metaOptOut','1');
  if(enrollment)url.searchParams.set('experimentToken',enrollment.token);
@@ -108,11 +110,23 @@ if(trailer){
  window.addEventListener('message',watchPlayback);
 }
 function displayPage(page){
- if(page.design!==design){const target=new URL('/testsite/versions/'+page.design+'/',location.origin);target.search=location.search;target.hash=location.hash;location.replace(target.href);return false;}
+ // This experiment has the same hero/button and inline-form layouts as this release.
+ if(page.design!==design&&page.design!=='page-9c72f4a43288f55f8c29'){const target=new URL('/testsite/versions/'+page.design+'/',location.origin);target.search=location.search;target.hash=location.hash;location.replace(target.href);return false;}
  variant=page.variant;return render()!==false;
 }
-async function loadDefault(){try{const r=await fetch('/.netlify/functions/website-experiment',{cache:'no-store'});if(r.ok){const data=await r.json();if(/^page-[a-f0-9]{20}$/.test(data.defaultPage?.design)&&['A','B'].includes(data.defaultPage.variant))defaultPage=data.defaultPage;}}catch{}}
-async function enroll(){const current=++revision;if(preview)return;if(consent!=='yes'){displayPage(defaultPage);return;}
+async function loadDefault(){
+ let hidden=false;
+ try{
+  const r=await fetch('/.netlify/functions/website-experiment',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+  if(r.ok){
+   const data=await r.json();
+   hidden=data.hideBanner===true;
+   if(/^page-[a-f0-9]{20}$/.test(data.defaultPage?.design)&&['A','B'].includes(data.defaultPage.variant))defaultPage=data.defaultPage;
+  }
+ }catch{}
+ $('consent').hidden=hidden||preview||optedOut()||Boolean(consent);
+}
+async function enroll(){const current=++revision;if(preview)return;if(consent!=='yes'||optedOut()){displayPage(defaultPage);return;}
  let visitorId=storage.get('wl_visitor');if(!/^[0-9a-f-]{36}$/i.test(visitorId||'')){visitorId=crypto.randomUUID();storage.set('wl_visitor',visitorId)}
  const medium=(q.get('utm_medium')||'').toLowerCase();const source=q.has('fbclid')||q.has('gclid')||q.has('ttclid')||['cpc','ppc','paid','paid_social'].includes(medium)?'paid':medium==='email'?'email':medium==='social'?'social':medium?'other':'direct';
  try{const data=await api({action:'enroll',visitorId,locale:lang,device:matchMedia('(max-width:760px)').matches?'mobile':'desktop',source});
@@ -140,13 +154,17 @@ $('demo-form').addEventListener('submit',async event=>{
  button.textContent=content[lang].signupLoading;
  try{
   const data=new FormData(form),payload={email:data.get('email'),consent:true};
-  if(!preview&&consent==='yes'&&enrollment?.token)payload.experimentToken=enrollment.token;
+  if(!preview&&!optedOut()&&consent==='yes'&&enrollment?.token)payload.experimentToken=enrollment.token;
   for(const key of ['utm_source','utm_campaign','utm_medium']){
    const value=data.get('fields['+key+']');
    if(value)payload[key]=value;
   }
+  if(simulate){window.dispatchEvent(new Event('wl-simulated-signup'));return}
   const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(24000)});
   if(!response.ok||(await response.json()).success!==true)throw Error();
+  if(!preview&&!optedOut()&&storage.get('wl_measurement')==='yes'){
+   try{sessionStorage.setItem('wl-demo-receipt',JSON.stringify({id:crypto.randomUUID(),at:Date.now()}))}catch{}
+  }
   location.assign('/thank-you/?lang='+encodeURIComponent(lang)+(preview||q.get('metaOptOut')==='1'?'&metaOptOut=1':''));
  }catch{error.hidden=false}
  finally{button.disabled=false;button.textContent=content[lang].demoSubmit}
@@ -162,5 +180,11 @@ window.ml_webform_success_47615861=()=>{
 fetch('https://assets.mailerlite.com/jsonp/1292227/forms/202396171826627602/takel').catch(()=>{});
 // The page must remain usable if configuration is slow or unavailable.
 if(render()!==false)installPreviews(lang,content[lang],revised,updateShop);
-if(!preview){loadDefault().then(enroll)}
-$('consent').hidden=preview||Boolean(consent);
+$('consent').hidden=true;
+if(!preview){
+ loadDefault().then(enroll);
+ if(location.pathname==='/'&&!optedOut()&&consent!=='no'){
+  const count=()=>fetch('/.netlify/functions/website-experiment',{method:'POST',credentials:'omit',referrerPolicy:'origin',headers:{'content-type':'application/json'},body:'{"action":"landing"}',keepalive:true}).catch(()=>{});
+  if(document.prerendering)document.addEventListener('prerenderingchange',count,{once:true});else count();
+ }
+}

@@ -30,6 +30,18 @@ function database(){
 }
 const visitor={visitorId:'550e8400-e29b-41d4-a716-446655440000',locale:'fr',device:'mobile',source:'direct'};
 describe('homepage experiment measurement',()=>{
+ it('lets admins hide and restore the banner independently of assignments and promotion',async()=>{
+  const {db,docs}=database();
+  await controlExperiment(db,{action:'start',name:'Banner test'},'admin');
+  const before=structuredClone(docs.get('websiteExperiments/current'));
+  expect((await homepageConfiguration(db)).hideBanner).toBe(false);
+  for(const hidden of [true,false]){
+   await controlExperiment(db,{action:'banner',hidden},'admin');
+   expect((await experimentReport(db)).hideBanner).toBe(hidden);
+   expect(docs.get('websiteExperiments/current')).toEqual(before);
+  }
+  expect(experimentControl.safeParse({action:'banner',hidden:true,consent:true}).success).toBe(false);
+ });
  it('does not enroll before an admin starts an experiment; persists 50/50 assignments',async()=>{
   const {db}=database();expect(await enroll(db,visitor,'FR',1000)).toBeNull();
   const config=await controlExperiment(db,{action:'start',name:'Hero comparison'},'admin');
@@ -67,7 +79,7 @@ describe('homepage experiment measurement',()=>{
   const {db,docs}=database();const test=await controlExperiment(db,{action:'start',name:'Prepared pair',design:preparedDesign},'admin');
   const e=(await enroll(db,visitor,'FR',1000))!;await recordExperiment(db,e.token,'exposure',undefined,1100);
   await controlExperiment(db,{action:'promote',design:preparedDesign,variant:'B'},'admin');
-  expect(await homepageConfiguration(db)).toEqual({defaultPage:{design:preparedDesign,variant:'B'}});
+  expect(await homepageConfiguration(db)).toEqual({defaultPage:{design:preparedDesign,variant:'B'},hideBanner:false});
   expect(await enroll(db,visitor,'FR',1200)).toBeNull();
   await expect(controlExperiment(db,{action:'resume'},'admin')).rejects.toThrow('ended');
   await recordExperiment(db,e.token,'purchase',{id:'cs_after_promotion',amount:1000,currency:'eur'},1300);

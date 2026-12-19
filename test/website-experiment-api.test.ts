@@ -1,6 +1,6 @@
 import {beforeEach,it,expect,vi} from 'vitest';
-const calls=vi.hoisted(()=>({enroll:vi.fn(),record:vi.fn(),withdraw:vi.fn(),limit:vi.fn(),configuration:vi.fn()}));
-vi.mock('../src/infrastructure/firebase.js',()=>({firestore:()=>({})}));
+const calls=vi.hoisted(()=>({enroll:vi.fn(),record:vi.fn(),withdraw:vi.fn(),limit:vi.fn(),configuration:vi.fn(),increment:vi.fn()}));
+vi.mock('../src/infrastructure/firebase.js',()=>({firestore:()=>({doc:(path:string)=>({set:(fields:unknown)=>calls.increment(path,fields)})})}));
 vi.mock('../src/http/rate-limit.js',()=>({consumeRateLimit:calls.limit}));
 vi.mock('../src/analytics/website-experiments.js',async importActual=>({...await importActual<any>(),enroll:calls.enroll,recordExperiment:calls.record,withdraw:calls.withdraw,homepageConfiguration:calls.configuration}));
 import {lambdaHandler} from '../netlify/functions/website-experiment.js';
@@ -8,6 +8,16 @@ async function request(body:unknown,origin='https://wonderlang.app',ua='Mozilla/
  return await (lambdaHandler as any)({httpMethod:'POST',body:JSON.stringify(body),headers:{origin,'user-agent':ua,'x-nf-client-connection-ip':'192.0.2.1'}},{});
 }
 beforeEach(()=>{vi.clearAllMocks();calls.enroll.mockResolvedValue(null)});
+it('counts only a daily aggregate, ignoring bots, opt-outs and extra fields',async()=>{
+ const body={action:'landing'};
+ expect((await request(body)).statusCode).toBe(200);
+ expect((await request({...body,visitorId:'unexpected'})).statusCode).toBe(400);
+ await request(body,'https://wonderlang.app','Googlebot');
+ await (lambdaHandler as any)({httpMethod:'POST',body:JSON.stringify(body),headers:{origin:'https://wonderlang.app','sec-gpc':'1'}},{});
+ expect(calls.increment).toHaveBeenCalledTimes(1);
+ expect(calls.increment).toHaveBeenCalledWith(expect.stringMatching(/^homepageDailyTotals\/\d{4}-\d\d-\d\d$/),{views:expect.anything()});
+ expect(calls.enroll).not.toHaveBeenCalled();expect(calls.limit).not.toHaveBeenCalled();
+});
 it('rejects browser attempts to submit a purchase or server checkout event',async()=>{
  for(const event of ['purchase','checkout','trial'])expect((await request({action:'event',token:'a'.repeat(64),event})).statusCode).toBe(400);
  expect(calls.record).not.toHaveBeenCalled();
