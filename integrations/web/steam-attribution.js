@@ -33,8 +33,10 @@ function scan(){document.querySelectorAll('a[href]').forEach(decorate);
 function clicked(event){if(event.type==='auxclick'&&event.button!==1)return;const a=event.target.closest?.('a[href]');if(!a)return;const d=decorate(a);if(!d||!allowed()||!event.isTrusted)return;
  let visitorId=read('wl_visitor');if(!/^[0-9a-f-]{36}$/i.test(visitorId||'')){visitorId=crypto.randomUUID();try{localStorage.setItem('wl_visitor',visitorId)}catch{}}
  const data={id:crypto.randomUUID(),visitorId,appId:d.appId,widget:d.widget,page:location.pathname.slice(0,200),locale:document.documentElement.lang.slice(0,10),utm:Object.fromEntries(['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].map(k=>[k,d.u.searchParams.get(k)||''])),source:d.c,consent:true};
- const ticket=clickBudget.reserve(JSON.stringify([data.appId,data.widget,data.page,data.utm,data.source.fbc||'',data.source.fbp||'']));if(!ticket)return;
- fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data),keepalive:true}).then(r=>{if(!r.ok)clickBudget.release(ticket)}).catch(()=>clickBudget.release(ticket));
+ const ticket=clickBudget.reserve(JSON.stringify([data.appId,data.widget,data.page,data.utm,data.source.fbc||'',data.source.fbp||'']));
+ if(!ticket)data.repeat=true;
+ const release=()=>{if(ticket)clickBudget.release(ticket)};
+ fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data),keepalive:true}).then(r=>{if(!r.ok)release()}).catch(release);
 }
 document.addEventListener('click',clicked,true);document.addEventListener('auxclick',clicked,true);
 document.addEventListener('pointerdown',e=>{const a=e.target.closest?.('a[href]');if(a)decorate(a)},true);

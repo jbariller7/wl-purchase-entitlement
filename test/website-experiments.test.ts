@@ -2,6 +2,25 @@ import {describe,it,expect} from 'vitest';
 import {randomUUID} from 'node:crypto';
 import {enroll,recordCheckout,recordExperiment,withdraw,controlExperiment,variantFor,wilson,WINDOW_MS,homepageConfiguration,experimentReport,preparedDesign,validEnrollment,experimentControl} from '../src/analytics/website-experiments.js';
 import type {Firestore} from 'firebase-admin/firestore';
+import {countSteamHit} from '../src/analytics/steam-metrics.js';
+it('counts Steam clicks, unique browsers and matchable clicks per assigned variant and locale',async()=>{
+ const {db,docs}=database(),id=randomUUID(),now=Date.now();
+ docs.set('websiteExperiments/current',{id,active:true});
+ for(const variant of ['A','B']){
+  let visitorId=randomUUID();while(variantFor(id,visitorId)!==variant)visitorId=randomUUID();
+  const e=await enroll(db,{visitorId,locale:'es',device:'mobile',source:'paid'},'MX',now);
+  const hit={visitorId,country:'MX',locale:'es',source:{fbc:'click',fbp:'browser'},ipAddress:'192.0.2.1',userAgent:'test'};
+  const count=(repeat=false)=>db.runTransaction(tx=>countSteamHit(db,tx,hit,repeat,now));
+  expect(await count()).toBe(false);
+  await recordExperiment(db,e!.token,'exposure',undefined,now);
+  await count();await count(true);hit.locale='zh-CN';hit.source.fbc='';await count();
+  await withdraw(db,e!.token);expect(await count()).toBe(false);
+  const data=docs.get('websiteExperimentResults/'+id);
+  expect(data.variants[variant]).toMatchObject({exposure:1,steam_clicks:3,steam_click:1,steam_meta_clicks:1});
+  expect(data.segments['steamLocale:es:'+variant]).toMatchObject({steam_clicks:2,steam_click:1,steam_meta_clicks:1});
+  expect(data.segments['steamLocale:zh-CN:'+variant]).toEqual({steam_clicks:1,steam_click:1});
+ }
+});
 function database(){
  const docs=new Map<string,any>();
  const ref=(path:string):any=>({path,get:async()=>({exists:docs.has(path),data:()=>structuredClone(docs.get(path))})});

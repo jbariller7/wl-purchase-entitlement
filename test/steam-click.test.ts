@@ -6,7 +6,7 @@ vi.mock('../src/infrastructure/firebase.js',()=>({firestore:()=>({doc:(path:stri
 import {lambdaHandler} from '../netlify/functions/steam-click.js';
 const click={id:'1bd0b0ab-3a13-4369-b47a-424e1c47eaaa',visitorId:'1bd0b0ab-3a13-4369-b47a-424e1c47eaab',appId:'3599480',widget:'hero',page:'/',locale:'en',consent:true,utm:{utm_source:'meta',utm_medium:'paid',utm_campaign:'c',utm_content:'a',utm_term:'hero'},source:{}};
 const call=(body:any=click,origin='https://wonderlang.app')=>(lambdaHandler as any)({httpMethod:'POST',headers:{origin,'user-agent':'Test Browser','x-country':'US','x-nf-client-connection-ip':'198.51.100.1'},body:JSON.stringify(body)});
-beforeEach(()=>{vi.clearAllMocks();mocks.country='FR';mocks.get.mockResolvedValue({exists:false});});
+beforeEach(()=>{vi.clearAllMocks();mocks.country='FR';mocks.get.mockResolvedValue({exists:false,data:()=>undefined});});
 describe('Steam click collection',()=>{
  it('uses trusted Netlify country and IP instead of request headers',async()=>{expect((await call()).statusCode).toBe(200);expect(mocks.create.mock.calls[0]?.[1]).toMatchObject({country:'FR',ipAddress:'192.0.2.20',consent:true});});
  it('does not invent a country when geolocation is unavailable',async()=>{mocks.country='';await call();expect(mocks.create.mock.calls[0]?.[1].country).toBe('unknown');});
