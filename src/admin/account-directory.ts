@@ -10,7 +10,7 @@ import type { EffectiveEntitlements, LedgerGrant, Product } from "../domain/mode
 import { websiteOfferProducts } from "../domain/website-offers.js";
 
 export const directoryQuery = z.object({
-  source: z.enum(["registered", "pending", "purchases"]).default("registered"),
+  source: z.enum(["registered", "pending", "purchases", "buyerEmail"]).default("registered"),
   access: z.enum(["all", "premium_lifetime", "adventurer", "permanent", "subscription", "legacy", "desktop", "none"]).default("all"),
   cloud: z.enum(["all", "yes", "no"]).default("all"),
   platform: z.enum(["all", "android", "ios", "desktop"]).default("all"),
@@ -58,7 +58,7 @@ export async function accountDirectory(db: Firestore, auth: Auth, f: Filters, no
     rows.push(...matched.map(row => ({
       ...row, unclaimedPurchaseCount: row.email ? unclaimed.get(row.email)?.length ?? 0 : 0,
     })));
-  } else if (f.source === "purchases") {
+  } else if (f.source === "purchases" || f.source === "buyerEmail") {
     let query = db.collection("websiteOrders").orderBy(FieldPath.documentId()).limit(101);
     if (f.cursor) query = query.startAfter(f.cursor);
     const page = await query.get();
@@ -69,6 +69,8 @@ export async function accountDirectory(db: Firestore, auth: Auth, f: Filters, no
     for (let i = 0; i < docs.length; i += 10) {
       const batch = await Promise.all(docs.slice(i, i + 10).map(async doc => {
       const data = doc.data();
+      // Only fetch account data for orders matching the buyer email in combined searches.
+      if(f.source==="buyerEmail" && (!f.q || typeof data.buyerEmail!=="string" || !data.buyerEmail.toLowerCase().includes(f.q.toLowerCase()))) return null;
       const product = products[data.request?.offer];
       if (!product) return null;
       const uid = typeof data.claimedByUid === "string" ? data.claimedByUid : null;
@@ -78,7 +80,7 @@ export async function accountDirectory(db: Firestore, auth: Auth, f: Filters, no
       // Purchase filters describe this order, not unrelated account grants.
       entitlements.pcMacAccess = Boolean(PRODUCT_CAPABILITIES[product].pcMacAccess);
       const row = { uid, email: typeof data.buyerEmail === "string" ? data.buyerEmail : null, name: account?.displayName || null, disabled: account?.disabled || false, entitlements };
-      return matchesDirectory(row, f) ? { ...row, entitlements: summary(entitlements), emailVerified: account?.emailVerified || false, createdAt: data.createdAt || null, lastSignInAt: account?.metadata.lastSignInTime || null, purchase: { sessionId: doc.id, offer: data.request.offer, productLabel: PURCHASE_LABELS[data.request.offer], delivery: data.request.delivery || null, claimed: Boolean(uid) } } : null;
+      return matchesDirectory(row, f) ? { ...row, entitlements: summary(entitlements), emailVerified: account?.emailVerified || false, createdAt: data.createdAt || null, lastSignInAt: account?.metadata.lastSignInTime || null, purchase: { sessionId: doc.id, orderedAt: new Date(data.sourceEventCreated * 1000).toISOString(), offer: data.request.offer, productLabel: PURCHASE_LABELS[data.request.offer], delivery: data.request.delivery || null, claimed: Boolean(uid) } } : null;
       }));
       rows.push(...batch.filter(row => row !== null));
     }

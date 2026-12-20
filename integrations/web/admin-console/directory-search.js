@@ -20,3 +20,14 @@ export async function searchDirectory({filters, fetchPage, isCurrent = () => tru
   } while (cursor);
   return {rows, scanned, nextCursor: null, source: filters.source, completeSearch: true};
 }
+
+export async function searchCustomers(options) {
+  const {filters}=options;
+  if(filters.source!=='registered'||!filters.q?.trim()||filters.status!=='all')return searchDirectory(options);
+  const accounts=await searchDirectory(options);
+  if(!accounts)return null;
+  const orders=await searchDirectory({...options,filters:{...filters,source:'buyerEmail'},
+    onProgress:({scanned,matches})=>options.onProgress?.({scanned:accounts.scanned+scanned,matches:accounts.rows.length+matches})});
+  if(!orders)return null;
+  return {...accounts,scanned:accounts.scanned+orders.scanned,rows:[...accounts.rows,...orders.rows]};
+}

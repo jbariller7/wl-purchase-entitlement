@@ -3,7 +3,7 @@ import {renderSteamAttribution,bindSteamAttribution} from './steam-attribution.j
 import {bindManualAccess} from './manual-access.js';
 import {renderCustomerSupport, bindCustomerSupport} from './customer-support.js';
 import websiteDefaultPrices from '../../../catalog/website-prices.json';
-import {hasDirectoryFilters, searchDirectory} from './directory-search.js';
+import {hasDirectoryFilters, searchCustomers} from './directory-search.js';
 import {currencyFractionDigits} from '../../../src/domain/regional-pricing.ts';
 import { runImportBatches } from "./import-runner.js";
 import {renderVip,bindVip} from './beyond-vip.js';
@@ -267,17 +267,22 @@ function renderDirectory() {
   const visibleRows = result.completeSearch ? result.rows.slice(directory.resultPage * 100, (directory.resultPage + 1) * 100) : result.rows;
   const pending = directory.filters.source === "pending";
   const purchases = directory.filters.source === "purchases";
-  return `<section id="customer-directory" class="panel form-panel customer-directory"><header><div><p class="section-kicker">ACCOUNT DIRECTORY</p><h3>${purchases ? "Website purchasers" : pending ? "Pending grants" : "Registered accounts"}</h3></div></header>
+  return `<section id="customer-directory" class="panel form-panel customer-directory"><header><div><p class="section-kicker">ACCOUNT DIRECTORY</p><h3>${purchases ? "Website purchasers" : pending ? "Pending grants" : "Accounts and website purchases"}</h3></div></header>
   <form id="directory-filters" class="stack-form"><label>Search part of an email, name or UID<input name="q" type="search" value="${escapeHtml(directory.filters.q)}" placeholder="e.g. gmail, Alice, or part of an account ID"></label>
   <div class="customer-filter-grid">
-  ${directorySelect("source", "List", [["registered", "Registered accounts"], ["pending", "Pending first sign-in"], ["purchases", "Website purchases (all buyers)"]])}
+  ${directorySelect("source", "List", [["registered", "Accounts + buyer search"], ["pending", "Pending first sign-in"], ["purchases", "Website purchases (all buyers)"]])}
   ${directorySelect("access", "Access", [["all", "All access types"], ["adventurer", "WonderLang — Polyglot (Multiplatform)"], ...Object.entries(accessLabels)])}
   ${directorySelect("cloud", "Cloud saves", [["all", "All"], ["yes", "Included"], ["no", "Not included"]])}
   ${directorySelect("platform", "Platform", [["all", "All"], ["android", "Android"], ["ios", "iOS"], ["desktop", "PC / Mac"]])}
   ${directorySelect("status", "Account status", [["all", "All"], ["enabled", "Enabled"], ["disabled", "Disabled"]])}
   </div><button class="button primary">Apply filters / Refresh</button></form>
-  <p class="panel-copy">${purchases ? "Every recorded website checkout, including buyers who have not signed in. Unclaimed rows show the purchased product, not active account access; payment eligibility is verified with Stripe when claimed. A buyer with multiple orders appears once per order." : pending ? "These imported grants are waiting for the exact verified email to sign in. Access shown is what the pending grant provides; it is not an active account or a sent invitation." : "Open an account to review active access and any website purchases awaiting claim."}</p>
-  ${table(purchases ? ["Email", "Purchased product", "Action", "Status"] : ["Email", "Name", "Access", "Platforms", "Cloud saves", "Status", "Last sign-in", "Action"], visibleRows.map(row => purchases ? [row.email || "Email unavailable", (row.purchase?.productLabel || row.purchase?.offer || "Unknown product") + (row.purchase?.delivery === "steam" ? " - Steam" : row.purchase?.delivery === "direct" ? " - Direct download" : ""), htmlCell(`<button class="text-button" data-purchase-open="${escapeHtml(row.purchase.sessionId)}">View purchase</button>`), row.purchase?.claimed ? "Claimed" : "Unclaimed purchase"] : [row.email || "Email unavailable", row.name || "—", directoryAccess(row), [...row.entitlements.mobilePlatforms, ...(row.entitlements.pcMacAccess ? ["PC / Mac"] : [])].join(", ") || "—", row.entitlements.cloudSave ? "Included" : "No", pending ? "Pending sign-in" : row.disabled ? "Disabled" : row.unclaimedPurchaseCount && !row.emailVerified ? "Email verification needed" : "Enabled", formatDate(row.lastSignInAt), row.uid ? htmlCell(`<button class="text-button" data-directory-open="${escapeHtml(row.uid)}">Open account</button>`) :
+  <p class="panel-copy">${purchases ? "Every recorded website checkout, including buyers who have not signed in. Unclaimed rows show the purchased product, not active account access; payment eligibility is verified with Stripe when claimed. A buyer with multiple orders appears once per order." : pending ? "These imported grants are waiting for the exact verified email to sign in. Access shown is what the pending grant provides; it is not an active account or a sent invitation." : "Search by email to see matching accounts and website orders, even before first sign-in. Choose All account statuses to include buyers without accounts."}</p>
+  ${table(purchases ? ["Email", "Purchased product", "Action", "Status"] : ["Email", "Name", "Access", "Platforms", "Cloud saves", "Status", "Last sign-in / order", "Action"], visibleRows.map(row => !purchases && row.purchase ? [
+    row.email, "Website order", row.purchase.productLabel || row.purchase.offer,
+    row.purchase.delivery==="steam"?"Steam":row.purchase.delivery==="direct"?"Direct download":"Mobile",
+    "—", row.purchase.claimed?"Claimed":"Unclaimed purchase",
+    formatDate(row.purchase.orderedAt),htmlCell(`<button type="button" class="text-button" data-purchase-open="${escapeHtml(row.purchase.sessionId)}">View purchase</button>`)
+  ] : purchases ? [row.email || "Email unavailable", (row.purchase?.productLabel || row.purchase?.offer || "Unknown product") + (row.purchase?.delivery === "steam" ? " - Steam" : row.purchase?.delivery === "direct" ? " - Direct download" : ""), htmlCell(`<button class="text-button" data-purchase-open="${escapeHtml(row.purchase.sessionId)}">View purchase</button>`), row.purchase?.claimed ? "Claimed" : "Unclaimed purchase"] : [row.email || "Email unavailable", row.name || "—", directoryAccess(row), [...row.entitlements.mobilePlatforms, ...(row.entitlements.pcMacAccess ? ["PC / Mac"] : [])].join(", ") || "—", row.entitlements.cloudSave ? "Included" : "No", pending ? "Pending sign-in" : row.disabled ? "Disabled" : row.unclaimedPurchaseCount && !row.emailVerified ? "Email verification needed" : "Enabled", formatDate(row.lastSignInAt), row.uid ? htmlCell(`<button class="text-button" data-directory-open="${escapeHtml(row.uid)}">Open account</button>`) :
     pending && row.hasPendingLifetimePass && row.email
       ? htmlCell(`<button class="text-button" data-revoke-pending-lifetime="${escapeHtml(row.email)}">Revoke Lifetime Pass</button>`)
       : "Awaiting sign-in"]))}
@@ -779,7 +784,7 @@ async function loadView(view) {
       const filters = {...directory.filters};
       const params = new URLSearchParams(filters);
       if (directory.cursor) params.set("cursor", directory.cursor);
-      const accountRequest = hasDirectoryFilters(filters) ? searchDirectory({
+      const accountRequest = hasDirectoryFilters(filters) ? searchCustomers({
         filters,
         fetchPage: page => api(`/admin-api/v1/customers?${new URLSearchParams(page)}`),
         isCurrent: () => revision === viewLoadRevision && state.view === view,

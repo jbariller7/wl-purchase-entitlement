@@ -35,3 +35,14 @@ describe('complete customer directory searches',()=>{
     for(const filters of [{q:'meyers'},{access:'permanent'},{platform:'desktop'},{cloud:'no'},{status:'disabled'}]) expect(hasDirectoryFilters(filters)).toBe(true);
   });
 });
+
+it('finds an unregistered buyer after empty account and purchase pages',async()=>{
+ const {searchCustomers}=await import('../integrations/web/admin-console/directory-search.js');
+ const order={email:'buyer@example.com',uid:null,purchase:{claimed:false}};
+ const fetchPage=vi.fn().mockResolvedValueOnce({rows:[],scanned:10})
+   .mockResolvedValueOnce({rows:[],scanned:100,nextCursor:'next'})
+   .mockResolvedValueOnce({rows:[order],scanned:1});
+ const filters={q:'buyer@example.com',source:'registered',status:'all'};
+ expect(await searchCustomers({filters,fetchPage})).toMatchObject({rows:[order],scanned:111});
+ expect(fetchPage).toHaveBeenLastCalledWith({...filters,source:'buyerEmail',cursor:'next'});
+});
