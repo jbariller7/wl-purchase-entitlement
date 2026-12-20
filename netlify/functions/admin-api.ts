@@ -26,6 +26,7 @@ import { AdminImportService } from "../../src/admin/import-service.js";
 import { AdminOperationsService } from "../../src/admin/operations-service.js";
 import { AdminProviderDiagnosticService } from "../../src/admin/provider-diagnostic-service.js";
 import type { AdminActor } from "../../src/admin/audit.js";
+import {salesMonth,stripeSales} from '../../src/analytics/stripe-sales.js';
 import { experimentControl,controlExperiment,experimentReport } from '../../src/analytics/website-experiments.js';
 import { deploymentControls } from "../../src/config/env.js";
 import { requireAppCheck } from "../../src/http/app-check.js";
@@ -201,8 +202,14 @@ async function dispatch(event: HandlerEvent): Promise<HandlerResponse> {
     }
     if (event.httpMethod === "POST") return json(201, await discounts.create(discountLinkSchema.parse(body(discountLinkSchema, event)), actor, now));
   }
+  if(path==='/v1/stripe-sales'&&event.httpMethod==='GET')return json(200,await salesMonth(db,event.queryStringParameters?.month));
   if(path==='/v1/experiments'){
-    if(event.httpMethod==='GET')return json(200,await experimentReport(db,event.queryStringParameters?.id));
+    if(event.httpMethod==='GET'){
+      const report=await experimentReport(db,event.queryStringParameters?.id);
+      const test=report.selected;
+      const sales=test?await stripeSales(db,test.startedAt,test.endedAt??Date.now()):null;
+      return json(200,{...report,paidOrders:sales?.counts});
+    }
     if(event.httpMethod==='POST')return json(200,await controlExperiment(db,body(experimentControl,event),actor.uid));
   }
   const discountAction = path.match(/^\/v1\/discount-links\/([0-9a-f-]+)\/(active|provision|website-sale|edit-website-sale)$/i);

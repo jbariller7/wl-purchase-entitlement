@@ -14,6 +14,7 @@ export const websiteSessionSchema = z.object({
   currency: z.string().refine(x => Object.hasOwn(prices, x)),
   requestId: z.string().uuid(),
   campaignId: z.string().uuid().optional(),
+  storefront:z.enum(["app_A","app_B","net","demo","unknown"]).optional(),
   experimentToken: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   attribution: z.object({
     metaOptOut:z.literal('1').optional(),
@@ -44,7 +45,7 @@ export function websiteSessionParams(request: WebsiteSessionRequest, priceId: st
   const l=locales[request.locale as keyof typeof locales];
   if (!l || !/^price_/.test(priceId)) throw new Error("Invalid website checkout configuration.");
   const monthly=request.offer==="mobile_monthly";
-  const metadata={wl_checkout_flow:"website-session-v1",wl_ads_owner:"entitlement-v2",wl_website_offer:request.offer,wl_locale:request.locale,
+  const metadata={...(request.storefront?{wl_storefront:request.storefront}:{}),wl_checkout_flow:"website-session-v1",wl_ads_owner:"entitlement-v2",wl_website_offer:request.offer,wl_locale:request.locale,
     wl_desktop_delivery:request.delivery??"",wl_learning_language:request.learningLanguage??"",wl_mobile_platform:request.mobilePlatform??"later",
     // Stripe metadata has a 500-character limit. Keep longer genuine click
     // IDs intact in checkoutContexts, which is the server reporting source.

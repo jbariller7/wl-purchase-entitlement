@@ -13,6 +13,13 @@ import {ensureShopMetaContext} from './shop-meta-context.js';
 import {REGIONAL_PRICES,stripeMinorAmount,currencyFractionDigits} from '../../../src/domain/regional-pricing.ts';
 const native={en:'English',fr:'Français',de:'Deutsch',es:'Español','es-MX':'Español (Latinoamérica)','pt-BR':'Português (Brasil)','pt-PT':'Português (Portugal)',it:'Italiano',nl:'Nederlands',sv:'Svenska',pl:'Polski',uk:'Українська',ru:'Русский',id:'Bahasa Indonesia',ko:'한국어',ja:'日本語','zh-CN':'简体中文','zh-TW':'繁體中文',ar:'العربية',hy:'Հայերեն'};
 const query=new URLSearchParams(location.search);
+// Preserve the entry point even when the checkout opens in a new browser.
+const sourceHint=query.get('storefront');
+const netOrigin=/^https:\/\/(?:(?:www|lp)\.)?wonderlang\.net(?:\/|$)/;
+const storefront=query.get('gameEmbed')==='1'||sourceHint==='demo'?'demo':
+ netOrigin.test(query.get('parentOrigin')||'')||netOrigin.test(document.referrer||'')?'net':
+ ['app_A','app_B','net'].includes(sourceHint)?sourceHint:
+ query.get('placement')==='website'&&!query.has('parentOrigin')?'demo':'unknown';
 let metaContext=browserMetaAttribution();
 let parentMetaContext={};
 let parentMarketingAllowed=true;
@@ -128,7 +135,7 @@ function render(){
  card.append(heading,price,description);
  if(campaign&&publicSales){const name=document.createElement('p');name.textContent=campaign.name;card.append(name);}
  if(campaign&&isMonthly){const terms=document.createElement('p');terms.textContent=discountText[lang][campaign.duration==='once'?1:campaign.duration==='forever'?2:3].replace('{MONTHS}',String(campaign.durationMonths));card.append(terms);}
- function update(){const params=new URLSearchParams({offer,lang,currency,...options});if(/^[a-f0-9]{64}$/.test(query.get('experimentToken')||''))params.set('experimentToken',query.get('experimentToken'));if((window===window.parent || query.get('parentOrigin')===location.origin)&&location.hostname==='wonderlang.app'&&parentMarketingAllowed&&marketingAllowed()){
+ function update(){const params=new URLSearchParams({offer,lang,currency,...options,storefront});if(/^[a-f0-9]{64}$/.test(query.get('experimentToken')||''))params.set('experimentToken',query.get('experimentToken'));if((window===window.parent || query.get('parentOrigin')===location.origin)&&location.hostname==='wonderlang.app'&&parentMarketingAllowed&&marketingAllowed()){
   params.set('wlSite','1');
   for(const key of ['experiment_id','ab_variant'])if(query.has(key))params.set(key,query.get(key));
  }else if(!parentMarketingAllowed||!marketingAllowed())params.set('metaOptOut','1');

@@ -203,6 +203,11 @@ export async function startWebsiteCheckout(store:EntitlementStore,request:Websit
     if(attempt.saleRevision!==campaign.saleRevision)throw new HttpError(409,'This sale has changed. Please select your offer again.');
     applyDiscountToSession(parameters,campaign,origin,new Date(attempt.createdAt));
   }
+  if(request.storefront&&parameters.cancel_url){
+    const cancel=new URL(parameters.cancel_url);
+    cancel.searchParams.set('storefront',request.storefront);
+    parameters.cancel_url=cancel.href;
+  }
   if(attempt.experimentToken&&parameters.cancel_url){const cancel=new URL(parameters.cancel_url);cancel.searchParams.set('experimentToken',attempt.experimentToken);parameters.cancel_url=cancel.href;}
   const session=await stripe.checkout.sessions.create(parameters,{idempotencyKey:`website-session-v1:${request.requestId}`});
   if(!session.url)throw new Error('Stripe checkout URL is missing.');
@@ -234,7 +239,7 @@ export async function recordWebsitePayment(store:EntitlementStore,session:Stripe
   const buyerEmail=session.customer_details?.email?.trim().toLowerCase();
   if(!buyerEmail)throw new Error('Website purchase email is missing.');
   const ref=store.firestore().collection('websiteOrders').doc(session.id);
-  await store.firestore().runTransaction(async tx=>{const previous=await tx.get(ref);if(!previous.exists)tx.create(ref,{...quote,sessionId:session.id,buyerEmail,sourceEventId:event.id,sourceEventCreated:event.created});});
+  await store.firestore().runTransaction(async tx=>{const previous=await tx.get(ref);if(!previous.exists)tx.create(ref,{...quote,sessionId:session.id,buyerEmail,sourceEventId:event.id,sourceEventCreated:event.created,paidAmount:session.amount_total??0,paidCurrency:session.currency??"",paymentStatus:session.payment_status});});
   const route=websiteDesktopRoute(quote.request);
   if(route){const transactionId=id(session.payment_intent);const order:LegacyOrder={id:session.id,stripeCheckoutSessionId:session.id,...(transactionId?{stripePaymentIntentId:transactionId}:{}),buyerEmail,productCode:route.productCode,playMode:route.playMode,quantity:1,amountTotal:session.amount_total??0,currency:session.currency?.toUpperCase()??'USD',paidAt:new Date(event.created*1000).toISOString()};await store.saveLegacyOrder(order);}
   const token=session.metadata?.wl_experiment_token;

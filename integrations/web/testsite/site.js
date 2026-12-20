@@ -69,7 +69,7 @@ function render(){
 }
 let frame=null,frameContext='';
 function updateShop(){
- const url=new URL('/shop/',location.origin);url.searchParams.set('lang',shopLocale(lang,navigator.language));
+ const url=new URL('/shop/',location.origin);url.searchParams.set('storefront','app_'+variant);url.searchParams.set('lang',shopLocale(lang,navigator.language));
  const allowed=!preview&&consent==='yes'&&!optedOut();
  if(allowed){addAttribution(url.searchParams,metaAttribution(location.search,document.cookie));for(const key of ['ttclid','gclid','gbraid','wbraid']){const value=q.get(key);if(value&&value.length<=255)url.searchParams.set(key,value)}}
  else url.searchParams.set('metaOptOut','1');
@@ -87,7 +87,7 @@ function updateShop(){
   return;
  }
  $('shop-fallback').href=url.href;
- const context=(enrollment?.token||'')+':'+consent;
+ const context=variant+':'+(enrollment?.token||'')+':'+consent;
  if(!frame||context!==frameContext){url.searchParams.set('embedded','1');url.searchParams.set('parentOrigin',location.origin);url.searchParams.set('parentLanguage','1');
  const next=el('iframe');next.title=content[lang].shopLoading;next.src=url.href;next.loading='lazy';next.style.cssText='width:100%;height:1650px;border:0;display:block';next.referrerPolicy='strict-origin-when-cross-origin';$('shop-host').replaceChildren(next);frame=next;frameContext=context;}
  document.querySelectorAll('.steam-link').forEach(n=>{const u=new URL(n.href);for(const key of ['utm_source','utm_medium','utm_campaign','utm_content'])u.searchParams.delete(key);if(enrollment){u.searchParams.set('utm_source','wonderlang');u.searchParams.set('utm_medium','website');u.searchParams.set('utm_campaign',enrollment.experimentId);u.searchParams.set('utm_content',enrollment.variant)}n.href=u.href});
@@ -115,7 +115,7 @@ if(trailer){
 }
 function displayPage(page){
  // This experiment has the same hero/button and inline-form layouts as this release.
- if(page.design!==design&&!['page-9c72f4a43288f55f8c29','page-8680a5b29f5adfd5e53b'].includes(page.design)){const target=new URL('/testsite/versions/'+page.design+'/',location.origin);target.search=location.search;target.hash=location.hash;location.replace(target.href);return false;}
+ if(page.design!==design&&!['page-9dca316dfa7ba9911c7f','page-9c72f4a43288f55f8c29','page-8680a5b29f5adfd5e53b'].includes(page.design)){const target=new URL('/testsite/versions/'+page.design+'/',location.origin);target.search=location.search;target.hash=location.hash;location.replace(target.href);return false;}
  variant=page.variant;
  window.wlExperiment=enrollment?{experimentId:enrollment.experimentId,variant}:null;
  window.dispatchEvent(new Event('wl-measurement-changed'));

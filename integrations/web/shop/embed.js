@@ -19,6 +19,7 @@ import './landing-attribution.js';
   };
   url.searchParams.set('lang',pageLanguage());
   url.searchParams.set('embedded','1');
+  if(/^(www\.|lp\.)?wonderlang\.net$/.test(location.hostname))url.searchParams.set('storefront','net');
   url.searchParams.set('parentOrigin',location.origin);
   if(document.getElementById('wl-lang-select'))url.searchParams.set('parentLanguage','1');
   if (script.dataset.currency) url.searchParams.set('currency', script.dataset.currency);

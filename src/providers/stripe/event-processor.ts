@@ -346,6 +346,13 @@ async function invoicePaid(store: EntitlementStore, invoice: Stripe.Invoice, eve
   const synced = await syncSubscription({ store, subscriptionId, event });
   if (!synced.subscription) return;
   if(event.livemode===true&&invoice.status==='paid'&&invoice.amount_paid>0&&invoice.id){
+    const meta=synced.subscription.metadata;
+    if(meta.wl_checkout_flow==='website-session-v1'||meta.wl_storefront){
+      await store.firestore().collection('storefrontInvoices').doc(invoice.id).set({
+        time:(invoice.status_transitions?.paid_at??event.created)*1000,amount:invoice.amount_paid,
+        currency:invoice.currency,source:meta.wl_storefront??'unknown'
+      });
+    }
     await recordExperiment(store.firestore(),synced.subscription.metadata.wl_experiment_token,'purchase',{id:invoice.id,amount:invoice.amount_paid,currency:invoice.currency},event.created*1000);
   }
   await queueInvoiceConfirmation(store,invoice,event,synced.subscription);

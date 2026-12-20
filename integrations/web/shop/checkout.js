@@ -12,6 +12,8 @@ try{
  if(q.has('campaign'))selection.campaignId=q.get('campaign');
  if(/^[a-f0-9]{64}$/.test(q.get('experimentToken')||''))selection.experimentToken=q.get('experimentToken');
  for(const key of ['delivery','learningLanguage','mobilePlatform'])if(q.has(key))selection[key]=q.get(key);
+ const storefront=q.get('storefront');
+ if(['app_A','app_B','net','demo','unknown'].includes(storefront))selection.storefront=storefront;
  const storageKey='wl-checkout-attempt:'+JSON.stringify(selection);
  let attempt;try{attempt=JSON.parse(sessionStorage.getItem(storageKey)||'null')}catch{}
  // A new ad visit must not reuse an older attempt's attribution. Keep retries

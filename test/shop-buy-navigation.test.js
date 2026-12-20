@@ -43,6 +43,11 @@ async function shop(extra='', adventurer, campaign){
  await new Promise(setImmediate);return {nodes,requests};
 }
 describe('shop Buy navigation',()=>{
+ it.each([['storefront=app_A','app_A'],['storefront=app_B','app_B'],['parentOrigin=https://www.wonderlang.net','net'],['gameEmbed=1','demo'],['storefront=demo','demo'],['storefront=invalid','unknown']])('carries %s through opted-out Buy links',async (query,key)=>{
+  const {nodes}=await shop('&metaOptOut=1&'+query);
+  const buy=nodes.get('offers').children[0].children.find(node=>node.className==='buy');
+  expect(new URL(buy.href,'https://wonderlang.app').searchParams.get('storefront')).toBe(key);
+ });
  it('offers Arabic and Russian as single languages and sends their stable checkout values',async()=>{
   const {nodes}=await shop();
   const card=nodes.get('offers').children[0];

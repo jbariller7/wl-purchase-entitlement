@@ -199,9 +199,27 @@ function majorAmount(currency, unitAmount) {
   return (Number(unitAmount) / 10 ** digits).toFixed(digits);
 }
 
-const views = { steam: "Steam attribution", overview: "Overview", customers: "Customers", contacts: "Contacts", vip: "Beyond VIP", discounts: "Discount links", sales: "Website sales", experiments: "Website A/B tests", billing: "Billing & prices", imports: "Imports", operations: "Operations", inventory: "Key inventory", audit: "Audit history", settings: "Settings" };
+function stripeHistory(data){
+ const labels={app_A:'.app A',app_B:'.app B',net:'.net',demo:'Demo',unknown:'Unassigned'};
+ const esc=escapeHtml;
+ const cards=Object.entries(labels).map(([key,title])=>`<button class="button" data-channel="${key}" aria-pressed="false">${title} · ${data.counts[key]}</button>`).join('');
+ const rows=data.rows.map(r=>{
+  const currency=r.currency.toUpperCase();
+  const money=currency&&r.amount!=null?new Intl.NumberFormat('en',{style:'currency',currency,currencyDisplay:'code'}).format(r.amount/10**new Intl.NumberFormat('en',{style:'currency',currency}).resolvedOptions().maximumFractionDigits):'—';
+  return `<tr data-origin="${esc(r.source)}"><td>${new Date(r.time).toISOString().slice(0,19).replace('T',' ')}</td><td>${labels[r.source]}</td><td>${esc(r.product)}</td><td>${esc(money)}</td><td>…${esc(r.reference)}</td></tr>`;
+ }).join('');
+ return `<section class="panel" id="stripe-history"><h2>Paid storefront orders</h2>
+ <p>Gross payments before refunds. Includes paid subscription invoices. Excludes free trials and Kickstarter upgrades. Older orders without a reliable source are unassigned.</p>
+ <label>Month (UTC) <input type="month" id="stripe-month" value="${esc(data.month)}"></label>
+ <div style="display:flex;flex-wrap:wrap;gap:8px;margin:18px 0"><button class="button primary" aria-pressed="true" data-channel="">All · ${data.rows.length}</button>${cards}</div>
+ <div style="overflow:auto"><table><thead><tr><th>Paid (UTC)</th><th>Storefront</th><th>Edition</th><th>Amount</th><th>Reference</th></tr></thead><tbody>${rows}</tbody></table></div>
+ <p id="no-sales" ${rows?'hidden':''}>No payments for this selection.</p></section>`;
+}
+let stripeMonth='';
+const views = { stripe:"Stripe sales", steam: "Steam attribution", overview: "Overview", customers: "Customers", contacts: "Contacts", vip: "Beyond VIP", discounts: "Discount links", sales: "Website sales", experiments: "Website A/B tests", billing: "Billing & prices", imports: "Imports", operations: "Operations", inventory: "Key inventory", audit: "Audit history", settings: "Settings" };
 const endpoints = {
   steam: "/.netlify/functions/steam-attribution-admin",
+  stripe: "/admin-api/v1/stripe-sales",
   experiments: "/admin-api/v1/experiments",
   contacts: "/admin-api/v1/contacts",
   vip: "/admin-api/v1/beyond-vip",
@@ -473,6 +491,7 @@ async function api(path, options = {}) {
   return body;
 }
 function demoApi(path, options) {
+  if(path.startsWith('/admin-api/v1/stripe-sales'))return {month:stripeMonth||new Date().toISOString().slice(0,7),rows:[],counts:{app_A:0,app_B:0,net:0,demo:0,unknown:0}};
   if (path === "/admin-api/v1/customer-email-verification" || path === "/admin-api/v1/customer-password-recovery") {
     if (demoProfile !== "purchase-claim") throw Error("Customer support links are unavailable in this demo profile.");
     const password = path.endsWith("password-recovery");
@@ -775,10 +794,24 @@ async function loadView(view) {
       directory.result = accounts;
     }
     else if (view === "imports") data = await api("/admin-api/v1/imports");
+    else if(view==='stripe')data=await api(endpoints.stripe+(stripeMonth?'?month='+encodeURIComponent(stripeMonth):''));
     else if (["steam", "vip", "contacts", "discounts", "sales", "experiments", "billing", "operations", "inventory", "audit", "settings"].includes(view)) data = await api(endpoints[view]);
     if (revision !== viewLoadRevision || state.view !== view) return;
-    const content = view === "steam" ? renderSteamAttribution(data) : view === "vip" ? renderVip(data) : view === "contacts" ? renderContacts(data) : view === "experiments" ? renderExperiments(data) : (view === "discounts" || view === "sales") ? renderDiscountLinks(data,view === "sales") : view === "overview" ? renderOverview(data) : view === "customers" ? renderCustomers() : view === "billing" ? renderBilling(data) : view === "imports" ? renderImports(data) : view === "operations" ? renderOperations(data) : view === "inventory" ? renderInventory(data) : view === "audit" ? renderAudit(data) : renderSettings(data);
+    const content = view==='stripe'?stripeHistory(data):view === "steam" ? renderSteamAttribution(data) : view === "vip" ? renderVip(data) : view === "contacts" ? renderContacts(data) : view === "experiments" ? renderExperiments(data) : (view === "discounts" || view === "sales") ? renderDiscountLinks(data,view === "sales") : view === "overview" ? renderOverview(data) : view === "customers" ? renderCustomers() : view === "billing" ? renderBilling(data) : view === "imports" ? renderImports(data) : view === "operations" ? renderOperations(data) : view === "inventory" ? renderInventory(data) : view === "audit" ? renderAudit(data) : renderSettings(data);
     appNode.innerHTML = shell(content); bindShell(); bindView();
+    if(view==='stripe'){
+      document.querySelector('#stripe-month').onchange=e=>{stripeMonth=e.target.value;loadView('stripe')};
+      const filters=document.querySelectorAll('#stripe-history [data-channel]');
+      filters.forEach(button=>button.onclick=()=>{
+        filters.forEach(b=>{b.classList.toggle('primary',b===button);b.setAttribute('aria-pressed',String(b===button))});
+        let count=0;
+        document.querySelectorAll('#stripe-history [data-origin]').forEach(row=>{
+          row.hidden=!!button.dataset.channel&&row.dataset.origin!==button.dataset.channel;
+          if(!row.hidden)count++;
+        });
+        document.querySelector('#no-sales').hidden=count>0;
+      });
+    }
     if(view === "steam") bindSteamAttribution({api,toast,reload:()=>loadView(view)},data);
     if(view === "experiments") bindExperiments({api,toast,reload:()=>loadView(view)});
     if(view === "vip") bindVip({api,toast},data);
