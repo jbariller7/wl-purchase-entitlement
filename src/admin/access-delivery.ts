@@ -42,7 +42,7 @@ export async function sendAccessDelivery(job:OutboxJob,store:EntitlementStore):P
    const offer=d.product==='multiplatform_adventurer'?'adventurer':d.product==='premium_lifetime_pass'?'premium':'mobile_permanent';
    const desktop=offer!=='mobile_permanent';
    const selection=desktop?(d.delivery==='none'?{}:{delivery:d.delivery as 'steam'|'direct'}):{mobilePlatform:d.mobilePlatform as 'android'|'ios'};
-   const content=renderConfirmation({request:{offer,...selection,locale:d.locale,currency:'EUR',requestId:id},email:d.email,reference:`manual-access-${id}`,amount:0,accountOnlyLifetimeGrant:desktop && d.delivery === 'none',omitAmount:true,currency:'eur',keys:d.key?[d.key]:[]});
+   const content=renderConfirmation({request:{offer,...selection,locale:d.locale,currency:'EUR',requestId:id},email:d.email,reference:`manual-access-${id}`,amount:0,accountUpgrade:d.actorUid==='stripe-classic-upgrade',accountOnlyLifetimeGrant:desktop && d.delivery === 'none',omitAmount:true,currency:'eur',keys:d.key?[d.key]:[]});
    const transport=confirmationTransport(),messageId=`<wl-manual-access-${id}@wonderlang.app>`;
    try{
     await transport.verify();

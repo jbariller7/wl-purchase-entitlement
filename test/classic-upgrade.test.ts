@@ -3,7 +3,7 @@ import {eligibility,classicEvent,params,begin} from '../src/upgrades/classic.js'
 import {queueAccessDelivery} from '../src/admin/access-delivery.js';
 vi.mock('../src/admin/access-delivery.js',()=>({queueAccessDelivery:vi.fn()}));
 const grant=(product:string,state='active')=>({product,state,startsAt:'2020-01-01'}) as any;
-const order={uid:'a',email:'test@example.com',ref:'WL-CLASSIC-11111111-2222-3333-4444-555555555555',target:'multi',currency:'usd',base:'classic',cents:1299,delivery:'direct',created:123,session:'cs_1'} as const;
+const order={uid:'a',email:'test@example.com',ref:'WL-UPGRADE-11111111-2222-3333-4444-555555555555',target:'multi',currency:'usd',base:'classic',cents:1299,delivery:'none',created:123,session:'cs_1'} as const;
 it('honours all three price points, including receipt-verified Steam owners',()=>{
  for(const g of [[],[grant('desktop_language')],[grant('desktop_polyglot')]])expect(eligibility(g,true).prices).toEqual({multi:1299,lifetime:3299});
  expect(eligibility([grant('multiplatform_adventurer')],true).prices).toEqual({lifetime:2000});
@@ -33,4 +33,14 @@ it('binds paid events to the order, rejects mismatches and deduplicates fulfillm
  await classicEvent(store,event({}));await classicEvent(store,event({}));
  expect(store.upsertGrant).toHaveBeenCalledTimes(1);expect(store.upsertGrant.mock.calls[0][0]).toMatchObject({uid:'a',product:'multiplatform_adventurer',providerTransactionId:'pi_1'});
  expect(queueAccessDelivery).toHaveBeenCalledTimes(1);expect(row.paid).toBe(true);
+ expect(queueAccessDelivery).toHaveBeenCalledWith(store,expect.objectContaining({delivery:'none',sendEmail:true}));
+});
+import {renderConfirmation} from '../src/email/template.js';
+it('keeps the existing desktop edition and avoids promising a new key',()=>{
+ for(const g of [[],[grant('desktop_language')],[grant('desktop_polyglot')],[grant('multiplatform_adventurer')]])expect(eligibility(g,true).delivery).toBe('none');
+ for(const offer of ['adventurer','premium'] as const){
+ const receipt=renderConfirmation({request:{offer,locale:'en',currency:'EUR',requestId:'WL-UPGRADE-example'},email:'test@example.com',reference:'WL-UPGRADE-example',amount:0,accountOnlyLifetimeGrant:true,accountUpgrade:true,omitAmount:true,currency:'eur',keys:[]});
+ expect(receipt.text).toContain('Steam languages stay the same');
+ expect(receipt.text+receipt.html+receipt.subject).not.toMatch(/polyglot|classic|all learning languages/i);
+ }
 });

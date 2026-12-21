@@ -15,6 +15,7 @@ export interface Confirmation {
  amount: number;
  omitAmount?: boolean;
  accountOnlyLifetimeGrant?: boolean;
+ accountUpgrade?: boolean;
  currency: string;
  country?: string | null | undefined;
  keys: string[];
@@ -32,8 +33,12 @@ export function renderConfirmation(input:Confirmation,channel:'email'|'web'='ema
  const {offer,delivery,learningLanguage,mobilePlatform}=input.request;
  const isMobile=offer.startsWith('mobile_');
  const includesBothPlatforms=offer==='premium'||offer==='adventurer';
- const product=offer==='adventurer'?ADVENTURER_NAME:isMobile?m[offer==='mobile_monthly'?0:1]!:p[offer as 'single'|'polyglot'|'premium'];
- const description=offer==='adventurer'?adventurerText[locale]:isMobile?m[offer==='mobile_monthly'?2:3]!:p[`${offer as 'single'|'polyglot'|'premium'}Description`];
+ const upgrade=input.accountUpgrade && includesBothPlatforms && locale==='en';
+ const product=upgrade?(offer==='premium'?'WonderLang Lifetime Pass':'WonderLang Multiplatform'):offer==='adventurer'?ADVENTURER_NAME:isMobile?m[offer==='mobile_monthly'?0:1]!:p[offer as 'single'|'polyglot'|'premium'];
+ const description=upgrade?
+  'Your upgrade is active. Sign in on Android or iOS with the same WonderLang account to use cloud saves. Your desktop edition and Steam languages stay the same.'+
+  (offer==='premium'?' Your Lifetime Pass also includes WonderLang Beyond when it launches and future WonderLang content.':''):
+  offer==='adventurer'?adventurerText[locale]:isMobile?m[offer==='mobile_monthly'?2:3]!:p[`${offer as 'single'|'polyglot'|'premium'}Description`];
  const amount=new Intl.NumberFormat(locale,{style:'currency',currency:input.currency.toUpperCase()}).format(stripeMajorValue(input.currency,input.amount));
  const paragraphs=[c[1],product,description,...(input.omitAmount?[]:[`${c[2]}: ${amount}`]),`${c[3]}: ${input.reference}`];
  if(learningLanguage){const index=websiteLearningLanguages.indexOf(learningLanguage);paragraphs.push(`${p.language}: ${p.languages[index]}`);}

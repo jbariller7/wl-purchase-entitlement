@@ -18,25 +18,25 @@ export function eligibility(grants:LedgerGrant[],approved=false){
  const level:Level=owns('premium_lifetime_pass','mobile_full_lifetime','desktop_lifetime')?'lifetime':
   owns('multiplatform_adventurer')?'multi':owns('desktop_language','desktop_polyglot')||approved?'classic':'unknown';
  return {level,prices:level==='classic'?{multi:1299,lifetime:3299}:level==='multi'?{lifetime:2000}:{},
-  delivery:level==='classic'&&!owns('desktop_polyglot')?'direct' as const:'none' as const};
+  delivery:'none' as const};
 }
-type Order={uid:string;email:string;currency:'eur'|'usd';target:Target;base:Level;delivery:'direct'|'none';cents:number;ref:string;created:number;session?:string;paid?:boolean};
+type Order={uid:string;email:string;currency:'eur'|'usd';target:Target;base:Level;delivery:'none';cents:number;ref:string;created:number;session?:string;paid?:boolean};
 export function params(a:Order,origin:string):Stripe.Checkout.SessionCreateParams {
  const metadata={wl_checkout_flow:flow,upgrade_ref:a.ref,from:a.base,target:products[a.target]};
- const page=origin+'/upgrade-classic/';
+ const page=origin+'/upgrade-wonderlang/';
  return {mode:'payment',customer_email:a.email,client_reference_id:a.ref,metadata,
  payment_method_types:['card'],automatic_tax:{enabled:true},expires_at:a.created+3600,
  success_url:page+'?payment=return',cancel_url:page+'?payment=cancel',
- payment_intent_data:{metadata,description:'WonderLang Classic upgrade · '+a.ref},
+ payment_intent_data:{metadata,description:'WonderLang upgrade · '+a.ref},
  line_items:[{quantity:1,price_data:{currency:a.currency,unit_amount:a.cents,tax_behavior:'inclusive',
- product_data:{name:'WonderLang Classic upgrade — '+(a.target==='multi'?'Multiplatform':'Lifetime Pass'),
+ product_data:{name:'WonderLang upgrade — '+(a.target==='multi'?'Multiplatform':'Lifetime Pass'),
  tax_code:'txcd_10201001',description:'One-time upgrade for your existing WonderLang account. Includes cross-platform cloud saves.'}}}]};
 }
 export async function begin(store:EntitlementStore,stripe:Stripe,origin:string,uid:string,email:string,target:Target,currency:'eur'|'usd',offer:ReturnType<typeof eligibility>):Promise<string>{
  const cents=offer.prices[target];
  if(!cents)throw new HttpError(403,'This upgrade isn’t available on this account.');
  const db=store.firestore(),lock=db.collection('classicUpgradeLocks').doc(sha256(uid));
- const now=Math.floor(Date.now()/1000),ref='WL-CLASSIC-'+randomUUID();
+ const now=Math.floor(Date.now()/1000),ref='WL-UPGRADE-'+randomUUID();
  const a=await db.runTransaction(async tx=>{
   const prior=(await tx.get(lock)).data();
   if(prior){
@@ -71,7 +71,7 @@ export async function classicEvent(store:EntitlementStore,event:Stripe.Event){
  const s=event.data.object;
  if(s.metadata?.wl_checkout_flow!==flow)return false;
  const ref=s.metadata.upgrade_ref;
- if(!ref||!/^WL-CLASSIC-[a-f0-9-]{36}$/.test(ref))throw new Error('Invalid upgrade reference');
+ if(!ref||!/^WL-UPGRADE-[a-f0-9-]{36}$/.test(ref))throw new Error('Invalid upgrade reference');
  const doc=store.firestore().collection(collection).doc(ref);
  const a=(await doc.get()).data() as Order|undefined;
  if(!a||!s.livemode||s.id!==a.session||s.client_reference_id!==a.ref||s.mode!=='payment'||s.currency!==a.currency||
@@ -84,7 +84,7 @@ export async function classicEvent(store:EntitlementStore,event:Stripe.Event){
   startsAt:new Date(event.created*1000).toISOString(),metadata:{classicUpgrade:ref,stripeCheckoutSessionId:s.id}},
   {id:event.id,created:event.created});
  if(!written)return true;
- await queueAccessDelivery(store,{requestId:ref,uid:a.uid,email:a.email,product,delivery:a.delivery,sendEmail:true,locale:'en',actorUid:'stripe-classic-upgrade'});
+ await queueAccessDelivery(store,{requestId:ref,uid:a.uid,email:a.email,product,delivery:'none',sendEmail:true,locale:'en',actorUid:'stripe-classic-upgrade'});
  await doc.update({paid:true,payment:pi,paidAt:new Date().toISOString()});
  return true;
 }

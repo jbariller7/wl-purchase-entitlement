@@ -73,6 +73,11 @@
   status = 302
 
 [[redirects]]
+  from = "/upgrade-wonderlang/"
+  to = "/upgrade-classic/index.html"
+  status = 200
+
+[[redirects]]
   from = "/login"
   to = "/account/"
   status = 302
