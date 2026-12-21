@@ -1,0 +1,23 @@
+body{margin:0;color-scheme:light;background:#fcfaf5;color:#31233d;font:16px/1.53 system-ui,sans-serif}
+#classic{max-width:960px;margin:auto;padding:0 22px 30px}
+#classic header{position:relative;text-align:center;padding:24px 12px 12px}
+#classic header:before{content:'';position:absolute;inset:0 calc((100% - 100vw)/2);z-index:-1;background:linear-gradient(180deg,#fcfaf5bb,#fcfaf5ed 75%,#fcfaf5),url(/testsite/assets/forest.webp) center 51%/cover}
+#classic header img{width:168px;height:95px;object-fit:contain}
+#classic h1,#classic h2{color:#422b61;line-height:1.13;letter-spacing:-.03em;margin:8px 0 12px;font-family:Georgia,serif}
+#classic h1{font-size:clamp(31px,4vw,47px)}
+#classic h2{font-size:29px}#classic p{margin:10px 0}
+#bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;color:#604875;margin:15px 0}
+#currency{font:inherit;border:1px solid #c9b8d7;border-radius:8px;padding:7px;background:white;color:#422b61}
+#cards{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+#cards article,#proof{border:1px solid #dcd1e7;border-radius:20px;padding:clamp(18px,3vw,30px);background:white;box-shadow:0 8px 24px #4421530b}
+#cards article{display:flex;flex-direction:column;align-items:flex-start}
+#cards #lifetime{background:linear-gradient(135deg,#fff3d4,#fffafa 65%);border-color:#edc77a}
+#cards strong{font-size:34px;line-height:1.1;color:#673992}
+#cards small{color:#695877}
+#cards ul{flex:1;padding-left:22px;margin:17px 0 24px}#cards li{margin:6px 0}#cards li::marker{color:#9964b2}
+#cards button{width:100%;padding:14px 8px;border:0;border-radius:12px;color:white;background:#66408c;font:700 16px system-ui;cursor:pointer}
+#cards #lifetime button{background:#462369}#cards button:hover{filter:brightness(1.15)}#cards button:disabled{opacity:.6;cursor:default}
+#classic #step,#classic #details,#classic footer{text-align:center;font-size:14px;margin:18px auto;color:#624e6b}
+#classic a{color:#613489}#notice{background:#e8f5ee;padding:15px;border-radius:12px;overflow-wrap:anywhere}#notice.error{background:#ffeadf}
+#classic [hidden]{display:none!important}#login{padding-top:12px}#login wonderlang-account{color-scheme:dark}
+@media(max-width:670px){#cards{grid-template-columns:1fr}#classic{padding:0 14px 20px}#classic header img{height:74px}#bar{justify-content:center;text-align:center}}

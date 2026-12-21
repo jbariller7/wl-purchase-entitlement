@@ -1,3 +1,4 @@
+import {classicEvent} from '../../src/upgrades/classic.js';
 import {upgradeEvent} from '../../src/upgrades/service.js';
 import {withLambda,type LambdaHandler} from '@netlify/aws-lambda-compat';
 import type Stripe from 'stripe';
@@ -22,7 +23,9 @@ export async function isWebsiteStripeEvent(event:Stripe.Event,stripe:Stripe):Pro
  if(event.type==='charge.refunded'||event.type==='charge.dispute.created'){
   const charge=event.type==='charge.refunded'?value:typeof value.charge==='string'?await stripe.charges.retrieve(value.charge):value.charge;
   const paymentId=objectId(charge?.payment_intent);
-  return paymentId?website(await stripe.paymentIntents.retrieve(paymentId)):false;
+  if(!paymentId)return false;
+  const payment=await stripe.paymentIntents.retrieve(paymentId);
+  return website(payment)||payment.metadata?.wl_checkout_flow==='classic-upgrade-v1';
  }
  return false;
 }
@@ -38,6 +41,7 @@ export const lambdaHandler:LambdaHandler=async request=>{
  if(!event.livemode)return {statusCode:400,body:'Website checkout expects live events'};
  const store=new EntitlementStore(firestore());
  try{
+  if(await classicEvent(store,event))return {statusCode:200,body:'Classic upgrade acknowledged'};
   if(await upgradeEvent(firestore(),event,stripe))return {statusCode:200,body:'Upgrade acknowledged'};
   if(await isVipStripeEvent(event,stripe)){
    await processVipStripeEvent(firestore(),stripe,event);
