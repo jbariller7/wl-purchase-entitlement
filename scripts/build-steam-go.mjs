@@ -49,8 +49,8 @@ await writeFile(out+'/polyglot/index.html',head+`<title>WonderLang Polyglot · S
 <noscript><meta http-equiv="refresh" content="0;url=${steam(poly)}"></noscript>
 </head><body><a id="auto" href="${steam(poly)}">WonderLang Polyglot → Steam</a></body></html>`);
 await writeFile(out+'/all/index.html',head+`<title>${locales.en.title}</title>
-<link rel="stylesheet" href="/go/steam/style.css"></head><body><main>
-<header><img alt="WonderLang" src="/testsite/assets/logo.webp">
+<link rel="stylesheet" href="/go/steam/style.css?v=2"></head><body><main>
+<header><img alt="WonderLang" src="/go/steam/wonderlang-hat.png" width="457" height="400">
 <select aria-label="${locales.en.pageLanguage}" hidden>${homeLanguages.map(l=>`<option value="${l}">${homeLanguageLabel(l)}</option>`).join('')}</select></header>
 <h1>${locales.en.title}</h1>
 <nav>${choices.map(([key,id,native],i)=>`
