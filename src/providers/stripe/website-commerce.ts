@@ -68,7 +68,8 @@ export async function ownedWebsitePurchases(db: FirebaseFirestore.Firestore, uid
     grant: grants.find(item => item.uid === uid && item.metadata?.stripeCheckoutSessionId === id)
   }));
   return Promise.all([...entries, ...historical.filter(row => row !== null)].map(async entry => {
-    const { id, offer, learningLanguage, delivery, grant } = entry;
+    const { id, learningLanguage, delivery, grant } = entry;
+    const offer = grant?.product==='desktop_polyglot' && grant.metadata?.previousGrantId ? 'polyglot' : entry.offer;
     let keys: string[] = [];
     let deliveryStatus = "inactive";
     if (grant && isGrantEffective(grant, now.getTime()) && entry.sheetTab) {

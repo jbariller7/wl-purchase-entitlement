@@ -354,7 +354,7 @@ function renderCustomers() {
     htmlCell(`<button class="text-button" data-second-platform-open="${escapeHtml(request.uid)}">Open customer</button>`)
   ]);
   const requestQueue = `<section class="panel"><header><div><p class="section-kicker">PREMIUM BENEFIT REQUESTS</p><h3>Other mobile platform</h3></div><span class="state-pill">${openRequestRows.length} open</span></header><p class="panel-copy">Premium Lifetime customers may request permanent access on their other mobile platform. Approval creates one audited, idempotent grant; no payment is taken.</p>${table(["Customer", "Requested", "Submitted", "State", "Action"], openRequestRows)}</section>`;
-  const paymentRows = (c?.payments || []).map((p) => [formatDate(p.createdAt), `${p.id} (${p.livemode ? "LIVE" : "TEST"})`, formatMoney(p.amountReceived || p.amount, p.currency), formatMoney(p.amountRefunded || 0, p.currency), p.status, p.refundableAmount > 0 ? htmlCell(`<button class="text-button" data-refund="${escapeHtml(p.id)}" data-website-payment="${p.websitePayment===true}" data-amount="${Number(p.refundableAmount)}" data-currency="${escapeHtml(p.currency)}">Refund</button>`) : "—"]);
+  const paymentRows = (c?.payments || []).map((p) => [formatDate(p.createdAt), `${p.id} (${p.livemode ? "LIVE" : "TEST"})`, formatMoney(p.amountReceived || p.amount, p.currency), formatMoney(p.amountRefunded || 0, p.currency), p.status, p.refundableAmount > 0 ? htmlCell(`<button class="text-button" data-refund="${escapeHtml(p.id)}" data-website-payment="${p.websitePayment===true}" data-amount="${Number(p.refundableAmount)}" data-currency="${escapeHtml(p.currency)}">Refund</button>${p.websitePayment&&p.amountRefunded>0&&c.purchases?.some(o=>o.offer==="premium"&&o.delivery==="direct"&&o.state==="active")?`<button class="text-button" data-keep-itch="${escapeHtml(p.id)}">Keep itch.io Polyglot only</button>`:""}`) : "—"]);
   const providerRows = (c?.providerIdentities || []).map((p) => [p.provider, p.product, p.customerId || "—", p.transactionId, p.subscriptionId || "—", p.state]);
   const cloudProfileRows = (c?.cloudSaveProfiles || []).map((profile) => {
     const revisions = Array.isArray(profile.revisions) ? profile.revisions : [];
@@ -1030,6 +1030,14 @@ function bindView() {
   grantForm?.elements.product.addEventListener("change",syncGrantPlatform);
   if(grantForm)syncGrantPlatform();
   grantForm?.addEventListener("submit", async (event) => { event.preventDefault(); const f = new FormData(event.currentTarget); const body = { product: f.get("product"), reason: f.get("reason"), ...(f.get("mobilePlatform")?{mobilePlatform:f.get("mobilePlatform")} : {}), ...(f.get("endsAt") ? { endsAt: new Date(f.get("endsAt")).toISOString() } : {}) }; if (await mutate(`/admin-api/v1/customers/${state.customer.user.uid}/grants`, body, "Access granted.")) { state.customer = await api(`/admin-api/v1/customers/${state.customer.user.uid}`); loadView("customers"); } });
+  document.querySelectorAll("[data-keep-itch]").forEach(b=>b.onclick=async()=>{
+    const uid=state.customer.user.uid,paymentId=b.dataset.keepItch;
+    const r=await reason("Remove Lifetime Pass benefits and keep the original PC/Mac itch.io Polyglot download for "+state.customer.user.email+"? No further refund will be issued. Enter audit reason.");
+    if(r&&await mutate("/admin-api/v1/grants/retain-itch-polyglot",{uid,paymentId,reason:r},"Retained itch.io Polyglot only.")){
+      state.customer=await api("/admin-api/v1/customers/"+uid);
+      loadView("customers");
+    }
+  });
   document.querySelectorAll("[data-revoke-grant]").forEach((b) => b.addEventListener("click", async () => { const r = await reason("Why are you revoking this manual grant?"); if (r && await mutate(`/admin-api/v1/grants/${b.dataset.revokeGrant}/revoke`, { reason: r }, "Grant revoked.")) { state.customer = await api(`/admin-api/v1/customers/${state.customer.user.uid}`); loadView("customers"); } }));
   document.querySelectorAll("[data-customer-action]").forEach((b) => b.addEventListener("click", async () => {
     const action = b.dataset.customerAction;

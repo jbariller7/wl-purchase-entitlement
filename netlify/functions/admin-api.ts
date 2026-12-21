@@ -350,6 +350,10 @@ async function dispatch(event: HandlerEvent): Promise<HandlerResponse> {
       now
     }));
   }
+  if(event.httpMethod==='POST'&&path==='/v1/grants/retain-itch-polyglot'){
+    const input=body(z.object({uid:z.string().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/),paymentId:z.string().regex(/^pi_[A-Za-z0-9]+$/),reason}).strict(),event);
+    return json(200,await operations.retainItchPolyglot({actor,now,...input}));
+  }
   const revokeGrantMatch = path.match(/^\/v1\/grants\/([A-Za-z0-9_-]{1,128})\/revoke$/);
   if (event.httpMethod === "POST" && revokeGrantMatch?.[1]) {
     return json(200, await operations.revokeAdminGrant({ actor, grantId: revokeGrantMatch[1], ...body(reasonSchema, event), now }));

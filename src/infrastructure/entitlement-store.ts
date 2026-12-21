@@ -116,6 +116,7 @@ export class EntitlementStore {
       // A one-time Stripe refund/dispute may arrive before the customer claims
       // the purchase. Read its tombstone in the same transaction as the grant.
       if (grant.provider === "stripe" && !grant.providerSubscriptionId && transactionLink.data()?.blockedState) return false;
+      if (grant.provider === 'stripe' && transactionLink.data()?.retainedProduct) return false;
       if (data && data.sourceEventCreated > sourceEvent.created) return false;
       transaction.set(ref, {
         ...grant,

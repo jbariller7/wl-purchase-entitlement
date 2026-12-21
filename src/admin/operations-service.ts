@@ -14,7 +14,9 @@ import { invalidateDeviceSignInsForUid } from "../device-sign-in/service.js";
 import { EntitlementStore } from "../infrastructure/entitlement-store.js";
 import { SHEET_TAB_BY_PRODUCT } from "../legacy/catalog.js";
 import { stripeClient } from "../providers/stripe/client.js";
-import { websitePaymentsForUid } from '../providers/stripe/website-admin-payments.js';
+import {projectEntitlements} from '../domain/entitlement-projector.js';
+import {stableDocumentId} from '../infrastructure/ids.js';
+import {ownedWebsitePayment, websitePaymentsForUid } from '../providers/stripe/website-admin-payments.js';
 import { websiteStripeClient } from "../providers/stripe/website-config.js";
 import { recordAdminAudit, type AdminActor } from "./audit.js";
 import { AccountDeletionService } from "../account-deletion/service.js";
@@ -559,6 +561,46 @@ export class AdminOperationsService {
     await recordAdminAudit({ db: this.db, actor: input.actor, action: "purchase.reconcile.completed", targetType: "user", targetId: input.uid,
       summary: "Linked the original Stripe purchase", metadata: { sessionId: input.sessionId }, now: input.now });
     return this.customerDetail(input.uid);
+  }
+
+  async retainItchPolyglot(input:{actor:AdminActor;uid:string;paymentId:string;reason:string;now:Date}) {
+    const {uid,paymentId,now}=input;
+    const payment=await ownedWebsitePayment(this.db,uid,paymentId);
+    const charge=payment.latest_charge;
+    if(payment.status!=='succeeded'||!payment.livemode||!charge||typeof charge==='string'||charge.disputed||
+       !(charge.amount_refunded>0&&charge.amount_refunded<charge.amount))throw new HttpError(409,'A partially refunded live payment is required.');
+    const link=this.db.doc('providerTransactions/'+stableDocumentId('stripe',paymentId));
+    const entitlement=this.db.doc('entitlements/'+uid);
+    const newId=this.store.grantId({provider:'stripe',providerTransactionId:paymentId,product:'desktop_polyglot'});
+    const replacement=this.db.doc('grants/'+newId);
+    const at=now.toISOString();
+    return this.db.runTransaction(async tx=>{
+      const identity=(await tx.get(link)).data();
+      if(identity?.uid!==uid||!identity.grantId||identity.blockedState||identity.retainedProduct)throw new HttpError(409,'Payment is no longer eligible.');
+      const grants=await tx.get(this.db.collection('grants').where('uid','==',uid));
+      const original=grants.docs.find(d=>d.id===identity.grantId);
+      const old=original?.data() as LedgerGrant|undefined;
+      const session=old?.metadata?.stripeCheckoutSessionId;
+      if(!original||!old||old.provider!=='stripe'||old.providerTransactionId!==paymentId||old.product!=='premium_lifetime_pass'||
+         old.state!=='active'||old.providerSubscriptionId||typeof session!=='string'||!/^cs_live_[a-zA-Z0-9_]+$/.test(session))
+        throw new HttpError(409,'Expected an active website Lifetime Pass.');
+      const order=(await tx.get(this.db.doc('websiteOrders/'+session))).data();
+      if(order?.claimedByUid!==uid||order.request?.offer!=='premium'||order.request?.delivery!=='direct')
+        throw new HttpError(409,'Expected a claimed itch.io Lifetime Pass.');
+      const revision=Number((await tx.get(entitlement)).data()?.revision||0)+1;
+      const next:LedgerGrant={...old,id:newId,product:'desktop_polyglot',metadata:{websiteCheckout:true,stripeCheckoutSessionId:session,
+        productCode:old.metadata?.productCode??null,previousGrantId:original.id}};
+      const effective=projectEntitlements(uid,[...grants.docs.filter(d=>d.id!==original.id).map(d=>d.data() as LedgerGrant),next],now,revision);
+      const audit=await recordAdminAudit({db:this.db,transaction:tx,actor:input.actor,action:'grant.retain_itch_polyglot',
+        targetType:'grant',targetId:original.id,summary:'Lifetime Pass changed to itch.io Polyglot after partial refund',
+        metadata:{uid,paymentId,session,newId,reason:input.reason,amountRefunded:charge.amount_refunded,currency:payment.currency},now});
+      tx.update(original.ref,{state:'revoked',endsAt:at,updatedAt:at,'metadata.stripeCheckoutSessionId':FieldValue.delete(),
+        'metadata.originalSessionId':session,'metadata.replacedBy':newId});
+      tx.create(replacement,{...next,updatedAt:at,sourceEventId:audit,sourceEventCreated:Math.floor(now.getTime()/1000)});
+      tx.update(link,{grantId:newId,retainedProduct:next.product,updatedAt:at});
+      tx.set(entitlement,effective);
+      return {effective};
+    });
   }
 
   async revokeAdminGrant(input: { actor: AdminActor; grantId: string; reason: string; now: Date }): Promise<Record<string, unknown>> {
