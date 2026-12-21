@@ -27,6 +27,7 @@ export function trafficPanel(data){
  <button class="button secondary" id="steam-reload">Refresh clicks</button>
  <button class="button secondary" id="steam-export">Export filtered results (JSON)</button>
  <p>Redirects and language selections count departures, not purchases. Anonymous counts and repeats are separate from individual records. Their breakdown starts with this update. Earlier anonymous traffic cannot be assigned to a route.</p>
+ ${data.totalsUnavailable?'<p role="alert">Anonymous and repeat counts are temporarily unavailable. Showing detailed clicks only.</p>':''}
  ${data.clickLimit?'<p role="alert">Partial results. Only the latest 2,000 detailed records were loaded.</p>':''}
  <div id="steam-traffic"></div></section>`;
 }

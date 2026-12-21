@@ -1,4 +1,4 @@
-import {FieldPath} from 'firebase-admin/firestore';
+
 import {steamDay} from '../../src/analytics/steam-day.js';
 import {withLambda,type LambdaHandler} from '@netlify/aws-lambda-compat';
 import {z} from 'zod';
@@ -23,15 +23,20 @@ export const lambdaHandler:LambdaHandler=async event=>{try{
  const recent=new Date(now-30*86400000).toISOString();
  if(event.httpMethod==='GET'){
   const destination=(await db.doc('configuration/languagePreview').get()).get('destination')==='shop'?'shop':'steam';
+  const days=[...new Set(Array.from({length:31},(_,i)=>steamDay(now-i*86400000)))];
   const [daily,clicks,reports,allocations]=await Promise.all([
-   db.collection('steamDailyTotals').orderBy(FieldPath.documentId(),'desc').startAt(steamDay(now)).endAt(steamDay(Date.parse(recent))).get(),
+   Promise.all(days.map(day=>db.doc('steamDailyTotals/'+day).get())).catch(()=>null),
    db.collection('steamClicks').where('createdAt','>=',recent).orderBy('createdAt','desc').limit(2001).get(),db.collection('steamReports').where('importedAt','>=',recent).limit(501).get(),db.collection('steamAllocations').where('approvedAt','>=',recent).limit(501).get()]);
   const delivery=await Promise.all(allocations.docs.slice(0,500).map(async d=>{const a=d.data(),job=(await db.doc('outbox/'+String(a.jobId)).get()).data();return {id:d.id,...a,deliveryState:job?.result?.skipped?'skipped':job?.state||'unknown',eventsReceived:job?.result?.eventsReceived??null}}));
-  const records=clicks.docs.slice(0,2000).filter(d=>d.get('consent')===true&&d.get('expiresAt')?.toMillis()>now);
+  const records=clicks.docs.slice(0,2000).filter(d=>{
+   const c=d.data();
+   const expiry=c.expiresAt?.toMillis?.()??Date.parse(c.expiresAt);
+   return c.consent===true&&typeof c.visitorId==='string'&&Number.isFinite(Date.parse(c.createdAt))&&expiry>now;
+  });
   const visitors=[...new Set(records.map(d=>hash(d.get('visitorId'))))];
   const excluded=new Set<string>();
   for(let i=0;i<visitors.length;i+=400){
-   const withdrawals=await db.getAll(...visitors.slice(i,i+400).map(id=>db.doc('steamWithdrawals/'+id)));
+   const withdrawals=await db.getAll(...visitors.slice(i,i+400).map(id=>db.doc('steamWithdrawals/'+id))).catch(()=>{throw new HttpError(503,'Could not verify Steam withdrawal status. Please retry.')});
    for(const doc of withdrawals)if(doc.exists)excluded.add(doc.id);
   }
   const visible=records.filter(d=>!excluded.has(hash(d.get('visitorId')))).map(d=>{
@@ -40,8 +45,8 @@ export const lambdaHandler:LambdaHandler=async event=>{try{
     widget:c.widget,page:c.page,utm:c.utm,source:{campaign_id:c.source?.campaign_id,adset_id:c.source?.adset_id,ad_id:c.source?.ad_id},
     hasFbc:!!c.source?.fbc,hasFbp:!!c.source?.fbp};
   });
-  const totals=daily.docs.map(d=>({day:d.id,anonymous:d.get('goAnonymous')||{},repeats:d.get('goRepeats')||{}}));
-  return json(200,{destination,clicks:visible,totals,clickLimit:clicks.size>2000,reports:reports.docs.slice(0,500).map(d=>({id:d.id,...d.data()})),allocations:delivery,truncated:clicks.size>2000||reports.size>500||allocations.size>500});
+  const totals=(daily||[]).filter(d=>d.exists).map(d=>({day:d.id,anonymous:d.data()?.goAnonymous||{},repeats:d.data()?.goRepeats||{}}));
+  return json(200,{destination,clicks:visible,totals,totalsUnavailable:daily===null,clickLimit:clicks.size>2000,reports:reports.docs.slice(0,500).map(d=>({id:d.id,...d.data()})),allocations:delivery,truncated:clicks.size>2000||reports.size>500||allocations.size>500});
  }
  if(event.headers.origin!=='https://wonderlang.app')throw new HttpError(403,'Invalid origin');
  if(event.isBase64Encoded||(event.body?.length||0)>1100000)throw new HttpError(400,'Invalid body');
