@@ -1,3 +1,5 @@
+import {FieldPath} from 'firebase-admin/firestore';
+import {steamDay} from '../../src/analytics/steam-day.js';
 import {withLambda,type LambdaHandler} from '@netlify/aws-lambda-compat';
 import {z} from 'zod';
 import {firestore} from '../../src/infrastructure/firebase.js';
@@ -21,9 +23,25 @@ export const lambdaHandler:LambdaHandler=async event=>{try{
  const recent=new Date(now-30*86400000).toISOString();
  if(event.httpMethod==='GET'){
   const destination=(await db.doc('configuration/languagePreview').get()).get('destination')==='shop'?'shop':'steam';
-  const [clicks,reports,allocations]=await Promise.all([db.collection('steamClicks').where('createdAt','>=',recent).orderBy('createdAt','desc').limit(501).get(),db.collection('steamReports').where('importedAt','>=',recent).limit(501).get(),db.collection('steamAllocations').where('approvedAt','>=',recent).limit(501).get()]);
+  const [daily,clicks,reports,allocations]=await Promise.all([
+   db.collection('steamDailyTotals').orderBy(FieldPath.documentId(),'desc').startAt(steamDay(now)).endAt(steamDay(Date.parse(recent))).get(),
+   db.collection('steamClicks').where('createdAt','>=',recent).orderBy('createdAt','desc').limit(2001).get(),db.collection('steamReports').where('importedAt','>=',recent).limit(501).get(),db.collection('steamAllocations').where('approvedAt','>=',recent).limit(501).get()]);
   const delivery=await Promise.all(allocations.docs.slice(0,500).map(async d=>{const a=d.data(),job=(await db.doc('outbox/'+String(a.jobId)).get()).data();return {id:d.id,...a,deliveryState:job?.result?.skipped?'skipped':job?.state||'unknown',eventsReceived:job?.result?.eventsReceived??null}}));
-  return json(200,{destination,clicks:clicks.docs.slice(0,500).map(d=>{const c=d.data();return {id:d.id,appId:c.appId,country:c.country,createdAt:c.createdAt,widget:c.widget,page:c.page,utm:c.utm,source:{adset_id:c.source?.adset_id,ad_id:c.source?.ad_id},hasFbc:!!c.source?.fbc}}),reports:reports.docs.slice(0,500).map(d=>({id:d.id,...d.data()})),allocations:delivery,truncated:clicks.size>500||reports.size>500||allocations.size>500});
+  const records=clicks.docs.slice(0,2000).filter(d=>d.get('consent')===true&&d.get('expiresAt')?.toMillis()>now);
+  const visitors=[...new Set(records.map(d=>hash(d.get('visitorId'))))];
+  const excluded=new Set<string>();
+  for(let i=0;i<visitors.length;i+=400){
+   const withdrawals=await db.getAll(...visitors.slice(i,i+400).map(id=>db.doc('steamWithdrawals/'+id)));
+   for(const doc of withdrawals)if(doc.exists)excluded.add(doc.id);
+  }
+  const visible=records.filter(d=>!excluded.has(hash(d.get('visitorId')))).map(d=>{
+   const c=d.data();
+   return {id:d.id,appId:c.appId,country:c.country,createdAt:c.createdAt,day:steamDay(Date.parse(c.createdAt)),locale:c.locale,
+    widget:c.widget,page:c.page,utm:c.utm,source:{campaign_id:c.source?.campaign_id,adset_id:c.source?.adset_id,ad_id:c.source?.ad_id},
+    hasFbc:!!c.source?.fbc,hasFbp:!!c.source?.fbp};
+  });
+  const totals=daily.docs.map(d=>({day:d.id,anonymous:d.get('goAnonymous')||{},repeats:d.get('goRepeats')||{}}));
+  return json(200,{destination,clicks:visible,totals,clickLimit:clicks.size>2000,reports:reports.docs.slice(0,500).map(d=>({id:d.id,...d.data()})),allocations:delivery,truncated:clicks.size>2000||reports.size>500||allocations.size>500});
  }
  if(event.headers.origin!=='https://wonderlang.app')throw new HttpError(403,'Invalid origin');
  if(event.isBase64Encoded||(event.body?.length||0)>1100000)throw new HttpError(400,'Invalid body');
@@ -71,7 +89,7 @@ export const lambdaHandler:LambdaHandler=async event=>{try{
  const utmSnapshot=await db.collection('steamUtmEvidence').where('appId','==',r.appId).limit(5001).get();if(utmSnapshot.size>5000)throw new HttpError(409,'UTM history requires pagination.');
  const utmEvidence=utmSnapshot.docs.map(d=>({...d.data(),id:d.id,purchases:Math.max(0,Number(d.data().purchases)-Number(d.data().allocated||0))}) as UtmEvidence);
  const available=propose(remaining,clicks,input.threshold,used,utmEvidence);
- if(input.action==='preview')return json(200,{report:r,alreadyAllocated:already,threshold:input.threshold,provisional:now<Date.parse(r.end)+72*3600000,candidates:available.map(c=>({clickId:c.click.id,appId:c.click.appId,country:c.click.country,createdAt:c.click.createdAt,widget:c.click.widget,score:c.score,reasons:c.reasons,utm:c.click.utm,hasFbc:!!c.click.source.fbc,hasFbp:!!c.click.source.fbp}))});
+ if(input.action==='preview')return json(200,{report:r,alreadyAllocated:already,threshold:input.threshold,provisional:now<Date.parse(r.end)+72*3600000,candidates:available.map(c=>({clickId:c.click.id,appId:c.click.appId,country:c.click.country,createdAt:c.click.createdAt,widget:c.click.widget,page:c.click.page,source:{ad_id:c.click.source.ad_id},score:c.score,reasons:c.reasons,utm:c.click.utm,hasFbc:!!c.click.source.fbc,hasFbp:!!c.click.source.fbp}))});
  if(process.env.CONTEXT&&process.env.CONTEXT!=='production')throw new HttpError(403,'Sending is disabled outside production.');
  if(!deploymentControls().AD_CONVERSIONS_ENABLED)throw new HttpError(503,'Ad reporting is disabled.');
  if(now<Date.parse(r.end))throw new HttpError(409,'Review is available after the sales window closes.');

@@ -39,7 +39,7 @@ function record(a,widget){
  if(navigator.globalPrivacyControl||query.get('metaOptOut')==='1'||query.has('variant')||
     /bot|crawler|spider|facebookexternalhit|meta-external|preview/i.test(navigator.userAgent))return;
  const consent=localStorage.getItem('wl_measurement');
- if(consent===null){send({action:'total'}).catch(()=>{});return}
+ if(consent===null){send({action:'total',widget}).catch(()=>{});return}
  if(consent!=='yes')return;
  const appId=new URL(a.href).pathname.split('/')[2];
  const source=metaAttribution(location.search,document.cookie);
@@ -58,10 +58,10 @@ function record(a,widget){
   visitorId=crypto.randomUUID();
   localStorage.setItem('wl_visitor',visitorId);
  }
- budget??=createClickBudget(sessionStorage);
+ try{budget??=createClickBudget(sessionStorage)}catch{budget??=createClickBudget()}
  const ticket=budget.reserve(JSON.stringify([appId,widget,utm,source.fbc,source.fbp]));
  const release=()=>{if(ticket)budget.release(ticket)};
- send({id:crypto.randomUUID(),visitorId,appId,widget,page:location.pathname,locale:document.documentElement.lang,
+ return send({id:crypto.randomUUID(),visitorId,appId,widget,page:location.pathname,locale:document.documentElement.lang,
   consent:true,utm,source,...(!ticket?{repeat:true}:{})}).then(r=>{if(!r.ok)release()}).catch(release);
 }
 if(auto){

@@ -40,11 +40,16 @@ for(const lang of languages){
  assert.deepEqual(sent.map(s=>Number(s.appId)),ids);
 }
 assert.equal(titles.size,15);
+const expected=JSON.parse(read('../../'+'../src/analytics/steam-go.json'));
+const anon=load(false,'en',null);
+anon.links.forEach(a=>a.onclick?.({isTrusted:true,type:'click'}));
+assert.deepEqual(anon.sent.map(e=>Number(expected[e.widget])),ids);
+assert.ok(anon.sent.every(e=>e.action==='total'&&Object.keys(e).length===2));
 for(const [choice,gpc] of [['yes',false],['no',false],[null,false],['blocked',false],['yes',true]]){
  const {redirect,sent}=load(true,'en',choice,gpc);
  assert.equal(redirect.split('?')[0],'https://store.steampowered.com/app/3599480/');
  assert.ok(!redirect.includes('test_click'));
- if(choice===null)assert.deepEqual(sent,[{action:'total'}]);
+ if(choice===null)assert.deepEqual(sent,[{action:'total',widget:'go-auto-polyglot'}]);
  else if(choice==='yes'&&!gpc){
   assert.equal(sent[0].source.ad_id,'123');
   assert.match(sent[0].source.fbc,/\.test_click$/);
