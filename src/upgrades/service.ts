@@ -7,10 +7,10 @@ const collection='beyondKickstarterUpgrades';
 const waves=['VIP','Early bird','Early Bird 2','Early Bird 3','Black Friday','Regular'] as const;
 export function offer(token:string){
  if(!/^[\w-]{48}$/.test(token)||!catalog.allowed.includes(createHash('sha256').update(token).digest('hex')))return null;
- const data=Buffer.from(token,'base64url'), id=data.readUInt16BE(),from=data[2]!,wave=waves[data[3]!]!;
- const prices=catalog.prices[wave],base=prices[from]!;
+ const data=Buffer.from(token,'base64url'), id=data.readUInt16BE(),from=data[2]===255?-1:data[2]!,wave=waves[data[3]!]!;
+ const prices=catalog.prices[wave],base=from===-1?3:id===620?87:prices[from]!;
  const ref='WB-UP-'+String(id).padStart(4,'0');
- return {ref,id,from,wave:wave==='Early bird'?'Early Bird 1':wave,current:catalog.names[from]!,base,
+ return {ref,id,from,wave:wave==='Early bird'?'Early Bird 1':wave,current:from===-1?'Support the Adventure':catalog.names[from]!,base,
  options:catalog.names.map((name,index)=>({index,name,price:prices[index]!,extra:prices[index]!-base,
  discuss:index>=6})).slice(from+1)};
 }
