@@ -3,7 +3,7 @@
 // Every build freezes the HTML, CSS, JS and assets under a content-addressed URL.
 export const variants = {
   A: { label: 'Control — button to demo form', heroKey: 'heroA', primary: 'play', reverseHero: false, content: {}, sectionOrder: [] },
-  B: { label: 'Demo form beside the trailer', heroKey: 'heroA', primary: 'play', reverseHero: false, content: {}, sectionOrder: [] }
+  B: { label: 'Control with translated Steam reviews', heroKey: 'heroA', primary: 'play', reverseHero: false, content: {}, sectionOrder: [] }
 };
 export function variantContent(shared, overrides) {
   const result = { ...shared };

@@ -1,6 +1,6 @@
 {
   "fallback": "page-9c72f4a43288f55f8c29",
-  "current": "page-26c77970c78626faebe3",
+  "current": "page-fabad4bfdf9b952ae968",
   "designs": [
     {
       "id": "page-67ecf711e23b3d3b17ca",
@@ -119,6 +119,13 @@
       "variants": {
         "A": "Control — button to demo form",
         "B": "Demo form beside the trailer"
+      }
+    },
+    {
+      "id": "page-fabad4bfdf9b952ae968",
+      "variants": {
+        "A": "Control — button to demo form",
+        "B": "Control with translated Steam reviews"
       }
     }
   ]

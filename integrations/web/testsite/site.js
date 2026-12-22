@@ -1,5 +1,7 @@
 import {homeContent as content, homeLanguages, homeLanguageLabel, homeLocale, pageDirection, shopLocale} from './home-locales.js';
 import {installPreviews} from './language-preview.js';
+import {showReviews} from './player-reviews.js';
+import ios from './ios-release.json';
 import funding from './funding.json';
 import {variants,variantContent} from './variants.js';
 import {metaAttribution,addAttribution} from '../shop/attribution.js';
@@ -35,17 +37,29 @@ function placeDemo(inHero){
   slot.remove();
  }
 }
+let legacyLayout=false;
 function render(){
  if(revised){
   q.set('variant','B');
   location.replace('/testsite/versions/'+design+'/?'+q+location.hash);
   return false;
  }
- placeDemo(variant==='B');
+ placeDemo(legacyLayout&&variant==='B');
+ showReviews(lang,!legacyLayout&&variant==='B',assetRoot);
  const spec=variants[variant],t=variantContent(content[lang],spec.content[lang]);document.documentElement.lang=lang;document.documentElement.dir=pageDirection(lang);$('wl-lang-select').value=lang;
  document.querySelectorAll('[data-t]').forEach(n=>{const value=n.dataset.t.split('.').reduce((v,k)=>v?.[k],t);if(typeof value==='string')n.textContent=value});
  if(t.consentCopy&&t.noScript)$('privacy-dialog').querySelector('[data-t="privacyText"]').textContent=t.consentCopy;
  if(t.emailPlaceholder)$('newsletter-email').placeholder=t.emailPlaceholder;
+ const iosLink=document.querySelector('[data-t="ios"]');
+ if(iosLink){
+  const link=el('a',ios[lang][0],'small');
+  link.dataset.t='ios';
+  link.href='https://apps.apple.com/us/app/wonderlang/id6780447024';
+  iosLink.replaceWith(link);
+ }
+ document.querySelector('[data-t="platforms"]').textContent='Windows · macOS · Steam Deck · Android · iOS';
+ t.benefits[2][1]=ios[lang][1];
+ t.faq[5][1]=ios[lang][2];
  document.title='WonderLang — '+t[spec.heroKey].replace('\n',' ');document.querySelector('meta[name=description]').content=t.intro;
  for(const link of document.querySelectorAll('a[href="/account/"]'))link.href='/account/?lang='+encodeURIComponent(shopLocale(lang,navigator.language));
  $('hero-title').textContent=t[spec.heroKey];document.body.dataset.variant=variant;document.body.classList.toggle('variant-b',spec.reverseHero);
@@ -114,7 +128,8 @@ if(trailer){
  window.addEventListener('message',watchPlayback);
 }
 function displayPage(page){
- // This experiment has the same hero/button and inline-form layouts as this release.
+ // Keep the previous inline-form treatment for existing assignments during deployment.
+ legacyLayout=page.design!==design;
  if(page.design!==design&&!['page-9dca316dfa7ba9911c7f','page-9c72f4a43288f55f8c29','page-8680a5b29f5adfd5e53b'].includes(page.design)){const target=new URL('/testsite/versions/'+page.design+'/',location.origin);target.search=location.search;target.hash=location.hash;location.replace(target.href);return false;}
  variant=page.variant;
  window.wlExperiment=enrollment?{experimentId:enrollment.experimentId,variant}:null;
