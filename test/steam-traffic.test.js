@@ -10,6 +10,8 @@ const data={clicks:[
 it('filters route and Pacific day without merging anonymous and detailed traffic',()=>{
  const all=steamTraffic(data,'all',day);
  expect(all.clicks).toHaveLength(1);
+ expect(adId({utm:{utm_content:'120252471018320511.pricing-polyglot'}})).toBe('120252471018320511');
+ expect(adId({utm:{utm_campaign:'120252471018320511'}})).toBe('—');
  expect(adId(all.clicks[0])).toBe('1234567890123456789');
  expect(all.rows.find(r=>r.choice==='Spanish')).toMatchObject({total:4,anonymous:2,repeats:1,detailed:1,withCountry:1,appId:'3408810'});
  expect(steamTraffic(data,'polyglot',day).rows).toMatchObject([{total:5,withCountry:0,edition:'Polyglot'}]);

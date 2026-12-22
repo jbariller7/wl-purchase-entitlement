@@ -3,7 +3,7 @@ const auto='go-auto-polyglot';
 const route=w=>w===auto?'polyglot':Object.hasOwn(targets,w)?'all':'site';
 const title=w=>w===auto?'Automatic redirect':w.replace(/^go-language-/,'').replace(/^./,x=>x.toUpperCase());
 const edition=id=>id==='3599480'?'Polyglot':title(Object.keys(targets).find(k=>targets[k]===id)||id);
-export const adId=c=>c.source?.ad_id||'—';
+export const adId=c=>c.source?.ad_id||/^(\d{12,22})(?:[._-][\w.-]+)?$/.exec(c.utm?.utm_content||'')?.[1]||'—';
 
 export function steamTraffic(data,page='',day=''){
  const match=w=>!page||route(w)===page;
