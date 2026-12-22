@@ -86,9 +86,10 @@ export function applyDiscountToSession(parameters: Stripe.Checkout.SessionCreate
   if(!link.couponId)throw new HttpError(409,'This product discount is not ready.');
   delete parameters.allow_promotion_codes;
   parameters.discounts=[{coupon:link.couponId}];
-  parameters.metadata={...parameters.metadata,wl_discount_link:link.id,wl_discount_name:link.name};
-  if(parameters.subscription_data) parameters.subscription_data.metadata={...parameters.subscription_data.metadata,wl_discount_link:link.id};
-  if(parameters.payment_intent_data) parameters.payment_intent_data.metadata={...parameters.payment_intent_data.metadata,wl_discount_link:link.id};
+  const campaign={wl_discount_link:link.id,wl_discount_name:link.name,wl_discount_channel:link.channel??'newsletter',wl_discount_percent:String(link.percentOff)};
+  parameters.metadata={...parameters.metadata,...campaign};
+  if(parameters.subscription_data) parameters.subscription_data.metadata={...parameters.subscription_data.metadata,...campaign};
+  if(parameters.payment_intent_data) parameters.payment_intent_data.metadata={...parameters.payment_intent_data.metadata,...campaign};
   const submit=parameters.custom_text?.submit;
   parameters.custom_text={...parameters.custom_text,submit:{message:`${link.name} · −${link.percentOff}%\n\n${submit && typeof submit==="object"?submit.message:""}`}};
   parameters.cancel_url=`${origin}/shop/?campaign=${encodeURIComponent(link.id)}`;

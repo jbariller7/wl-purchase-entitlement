@@ -82,6 +82,9 @@ describe('discount campaigns',()=>{
     applyDiscountToSession(params,created,'https://wonderlang.app',now);
     expect(params.discounts).toEqual([{coupon:created.couponIds![offer]}]);
     expect(params.metadata).toMatchObject({wl_website_offer:offer,wl_discount_link:id,wl_ads_owner:'entitlement-v2',wl_checkout_flow:'website-session-v1'});
+    expect((params.payment_intent_data??params.subscription_data)?.metadata).toMatchObject({
+     wl_discount_link:id,wl_discount_name:created.name,wl_discount_channel:'website',wl_discount_percent:String(projected.percentOff)
+    });
     expect(params.currency).toBe(currency.toLowerCase());
     if(offer==='mobile_monthly')expect(params.subscription_data?.trial_period_days).toBe(3);
    }

@@ -1,3 +1,4 @@
+import {paymentDiscount} from '../../analytics/stripe-sales.js';
 import type Stripe from "stripe";
 import { CatalogService } from "../../catalog/service.js";
 import { deploymentControls, stripeEnv } from "../../config/env.js";
@@ -350,7 +351,8 @@ async function invoicePaid(store: EntitlementStore, invoice: Stripe.Invoice, eve
     if(meta.wl_checkout_flow==='website-session-v1'||meta.wl_storefront){
       await store.firestore().collection('storefrontInvoices').doc(invoice.id).set({
         time:(invoice.status_transitions?.paid_at??event.created)*1000,amount:invoice.amount_paid,
-        currency:invoice.currency,source:meta.wl_storefront??'unknown'
+        currency:invoice.currency,source:meta.wl_storefront??'unknown',
+        discount:paymentDiscount(meta,invoice.total_discount_amounts?.reduce((sum,d)=>sum+d.amount,0))
       });
     }
     await recordExperiment(store.firestore(),synced.subscription.metadata.wl_experiment_token,'purchase',{id:invoice.id,amount:invoice.amount_paid,currency:invoice.currency},event.created*1000);

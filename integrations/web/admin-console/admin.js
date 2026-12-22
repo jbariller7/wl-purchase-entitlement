@@ -203,16 +203,22 @@ function stripeHistory(data){
  const labels={app_A:'.app A',app_B:'.app B',net:'.net',demo:'Demo',unknown:'Unassigned'};
  const esc=escapeHtml;
  const cards=Object.entries(labels).map(([key,title])=>`<button class="button" data-channel="${key}" aria-pressed="false">${title} · ${data.counts[key]}</button>`).join('');
+ const types={link:'Discount link',sale:'Website sale',other:'Other Stripe discount',none:'No discount',unknown:'Unknown'};
+ const choices=Object.entries(types).map(([k,label])=>`<option value="${k}">${label} · ${data.rows.filter(r=>(r.discount?.kind??'unknown')===k).length}</option>`).join('');
  const rows=data.rows.map(r=>{
   const currency=r.currency.toUpperCase();
   const money=currency&&r.amount!=null?new Intl.NumberFormat('en',{style:'currency',currency,currencyDisplay:'code'}).format(r.amount/10**new Intl.NumberFormat('en',{style:'currency',currency}).resolvedOptions().maximumFractionDigits):'—';
-  return `<tr data-origin="${esc(r.source)}"><td>${new Date(r.time).toISOString().slice(0,19).replace('T',' ')}</td><td>${labels[r.source]}</td><td>${esc(r.product)}</td><td>${esc(money)}</td><td>…${esc(r.reference)}</td></tr>`;
+  const d=r.discount??{kind:'unknown'};
+  const discount=[types[d.kind],d.name,d.percent?d.percent+'% off':''].filter(Boolean).join(' · ');
+  return `<tr data-discount="${esc(d.kind)}" data-origin="${esc(r.source)}"><td>${new Date(r.time).toISOString().slice(0,19).replace('T',' ')}</td><td>${labels[r.source]}</td><td>${esc(r.product)}</td><td>${esc(money)}</td><td>${esc(discount)}</td><td>…${esc(r.reference)}</td></tr>`;
  }).join('');
  return `<section class="panel" id="stripe-history"><h2>Paid storefront orders</h2>
- <p>Gross payments before refunds. Includes paid subscription invoices. Excludes free trials and Kickstarter upgrades. Older orders without a reliable source are unassigned.</p>
+ <p>Gross payments before refunds. Includes paid subscription invoices. Excludes free trials and Kickstarter upgrades. Unknown means the discount could not be verified. Older orders without a reliable source are unassigned.</p>
+ <label>Discount <select id="stripe-discount"><option value="">All discounts and regular prices</option>${choices}</select></label>
+ <span id="stripe-count" role="status">${data.rows.length} payments</span>
  <label>Month (UTC) <input type="month" id="stripe-month" value="${esc(data.month)}"></label>
  <div style="display:flex;flex-wrap:wrap;gap:8px;margin:18px 0"><button class="button primary" aria-pressed="true" data-channel="">All · ${data.rows.length}</button>${cards}</div>
- <div style="overflow:auto"><table><thead><tr><th>Paid (UTC)</th><th>Storefront</th><th>Edition</th><th>Amount</th><th>Reference</th></tr></thead><tbody>${rows}</tbody></table></div>
+ <div style="overflow:auto"><table><thead><tr><th>Paid (UTC)</th><th>Storefront</th><th>Edition</th><th>Amount</th><th>Discount</th><th>Reference</th></tr></thead><tbody>${rows}</tbody></table></div>
  <p id="no-sales" ${rows?'hidden':''}>No payments for this selection.</p></section>`;
 }
 let stripeMonth='';
@@ -807,14 +813,21 @@ async function loadView(view) {
     if(view==='stripe'){
       document.querySelector('#stripe-month').onchange=e=>{stripeMonth=e.target.value;loadView('stripe')};
       const filters=document.querySelectorAll('#stripe-history [data-channel]');
-      filters.forEach(button=>button.onclick=()=>{
-        filters.forEach(b=>{b.classList.toggle('primary',b===button);b.setAttribute('aria-pressed',String(b===button))});
+      const discount=document.querySelector('#stripe-discount');
+      const applyFilters=()=>{
+        const source=document.querySelector('#stripe-history [data-channel][aria-pressed="true"]').dataset.channel;
         let count=0;
         document.querySelectorAll('#stripe-history [data-origin]').forEach(row=>{
-          row.hidden=!!button.dataset.channel&&row.dataset.origin!==button.dataset.channel;
+          row.hidden=(!!source&&row.dataset.origin!==source)||(!!discount.value&&row.dataset.discount!==discount.value);
           if(!row.hidden)count++;
         });
         document.querySelector('#no-sales').hidden=count>0;
+        document.querySelector('#stripe-count').textContent=count+' payments';
+      };
+      discount.onchange=applyFilters;
+      filters.forEach(button=>button.onclick=()=>{
+        filters.forEach(b=>{b.classList.toggle('primary',b===button);b.setAttribute('aria-pressed',String(b===button))});
+        applyFilters();
       });
     }
     if(view === "steam") bindSteamAttribution({api,toast,reload:()=>loadView(view)},data);

@@ -1,3 +1,4 @@
+import {paymentDiscount} from '../../analytics/stripe-sales.js';
 import {stripeMajorValue} from '../../domain/regional-pricing.js';
 import { isGrantEffective } from "../../domain/entitlement-projector.js";
 import {WebsiteCatalogService, type DesktopKind} from '../../catalog/website-service.js';
@@ -245,7 +246,7 @@ export async function recordWebsitePayment(store:EntitlementStore,session:Stripe
   const buyerEmail=session.customer_details?.email?.trim().toLowerCase();
   if(!buyerEmail)throw new Error('Website purchase email is missing.');
   const ref=store.firestore().collection('websiteOrders').doc(session.id);
-  await store.firestore().runTransaction(async tx=>{const previous=await tx.get(ref);if(!previous.exists)tx.create(ref,{...quote,sessionId:session.id,buyerEmail,sourceEventId:event.id,sourceEventCreated:event.created,paidAmount:session.amount_total??0,paidCurrency:session.currency??"",paymentStatus:session.payment_status});});
+  await store.firestore().runTransaction(async tx=>{const previous=await tx.get(ref);if(!previous.exists)tx.create(ref,{...quote,sessionId:session.id,buyerEmail,sourceEventId:event.id,sourceEventCreated:event.created,paidAmount:session.amount_total??0,paidCurrency:session.currency??"",paymentStatus:session.payment_status,discount:paymentDiscount(session.metadata,session.total_details?.amount_discount)});});
   const route=websiteDesktopRoute(quote.request);
   if(route){const transactionId=id(session.payment_intent);const order:LegacyOrder={id:session.id,stripeCheckoutSessionId:session.id,...(transactionId?{stripePaymentIntentId:transactionId}:{}),buyerEmail,productCode:route.productCode,playMode:route.playMode,quantity:1,amountTotal:session.amount_total??0,currency:session.currency?.toUpperCase()??'USD',paidAt:new Date(event.created*1000).toISOString()};await store.saveLegacyOrder(order);}
   const token=session.metadata?.wl_experiment_token;
