@@ -1,6 +1,6 @@
 {
   "en": [
-    "Gift or transfer this purchase",
+    "Gift or transfer this access",
     "If you’ve already redeemed the Steam key or itch.io download link, the recipient won’t be able to redeem it again.",
     "Recipient’s email",
     "Confirm email",
@@ -20,12 +20,13 @@
     "One language",
     "Lifetime pass",
     "Expires",
-    "Transfer a purchase to another email",
-    "No eligible purchase found. Sign in with the email used for a one-time purchase on the WonderLang website.",
-    "Couldn’t load transfers. Refresh the page to try again."
+    "Transfer access to another email",
+    "No eligible access found. Check that you’re signed in with the right email.",
+    "Couldn’t load transfers. Refresh the page to try again.",
+    "Granted by WonderLang"
   ],
   "fr": [
-    "Offrir ou transférer cet achat",
+    "Offrir ou transférer cet accès",
     "Si vous avez déjà utilisé la clé Steam ou le lien de téléchargement itch.io, le destinataire ne pourra pas l’utiliser à son tour.",
     "E-mail du destinataire",
     "Confirmer l’adresse",
@@ -45,12 +46,13 @@
     "Une langue",
     "Pass à vie",
     "Expiration",
-    "Transférer un achat à une autre adresse e-mail",
-    "Aucun achat éligible. Connectez-vous avec l’adresse utilisée pour un achat unique sur le site de WonderLang.",
-    "Impossible de charger les transferts. Actualisez la page pour réessayer."
+    "Transférer un accès à une autre adresse e-mail",
+    "Aucun accès transférable. Vérifiez que vous êtes connecté avec la bonne adresse e-mail.",
+    "Impossible de charger les transferts. Actualisez la page pour réessayer.",
+    "Accès accordé par WonderLang"
   ],
   "de": [
-    "Diesen Kauf verschenken oder übertragen",
+    "Diesen Zugang verschenken oder übertragen",
     "Wenn du den Steam-Key oder den itch.io-Downloadlink bereits eingelöst hast, kann die beschenkte Person ihn nicht erneut einlösen.",
     "E-Mail des Empfängers",
     "E-Mail bestätigen",
@@ -70,12 +72,13 @@
     "Eine Sprache",
     "Lebenslanger Zugang",
     "Ablauf",
-    "Kauf an eine andere E-Mail-Adresse übertragen",
-    "Kein übertragbarer Kauf gefunden. Melde dich mit der E-Mail-Adresse an, die du für einen Einmalkauf auf der WonderLang-Website verwendet hast.",
-    "Übertragungen konnten nicht geladen werden. Lade die Seite erneut."
+    "Zugang an eine andere E-Mail-Adresse übertragen",
+    "Kein übertragbarer Zugang gefunden. Prüfe, ob du mit der richtigen E-Mail-Adresse angemeldet bist.",
+    "Übertragungen konnten nicht geladen werden. Lade die Seite erneut.",
+    "Von WonderLang gewährt"
   ],
   "es": [
-    "Regalar o transferir esta compra",
+    "Regalar o transferir este acceso",
     "Si ya has canjeado la clave de Steam o usado el enlace de descarga de itch.io, el destinatario no podrá volver a hacerlo.",
     "Correo del destinatario",
     "Confirmar correo",
@@ -95,12 +98,13 @@
     "Un idioma",
     "Pase vitalicio",
     "Caducidad",
-    "Transferir una compra a otro correo electrónico",
-    "No hay compras que se puedan transferir. Inicia sesión con el correo que usaste para una compra de pago único en la web de WonderLang.",
-    "No se pudieron cargar las transferencias. Actualiza la página para volver a intentarlo."
+    "Transferir el acceso a otro correo electrónico",
+    "No hay ningún acceso que puedas transferir. Comprueba que has iniciado sesión con el correo correcto.",
+    "No se pudieron cargar las transferencias. Actualiza la página para volver a intentarlo.",
+    "Concedido por WonderLang"
   ],
   "es-MX": [
-    "Regalar o transferir esta compra",
+    "Regalar o transferir este acceso",
     "Si ya canjeaste la clave de Steam o usaste el enlace de descarga de itch.io, quien reciba el regalo no podrá volver a hacerlo.",
     "Correo de quien recibe el regalo",
     "Confirmar correo",
@@ -120,12 +124,13 @@
     "Un idioma",
     "Pase de por vida",
     "Vencimiento",
-    "Transferir una compra a otro correo electrónico",
-    "No se encontraron compras que puedas transferir. Inicia sesión con el correo que usaste para una compra de pago único en el sitio web de WonderLang.",
-    "No se pudieron cargar las transferencias. Actualiza la página para volver a intentarlo."
+    "Transferir el acceso a otro correo electrónico",
+    "No hay ningún acceso que puedas transferir. Verifica que hayas iniciado sesión con el correo correcto.",
+    "No se pudieron cargar las transferencias. Actualiza la página para volver a intentarlo.",
+    "Otorgado por WonderLang"
   ],
   "pt-BR": [
-    "Presentear ou transferir esta compra",
+    "Dar este acesso de presente ou transferi-lo",
     "Se você já resgatou o jogo com a chave do Steam ou o link de download do itch.io, quem receber o presente não poderá resgatá-lo de novo com a mesma chave ou link.",
     "E-mail do destinatário",
     "Confirmar e-mail",
@@ -145,12 +150,13 @@
     "Um idioma",
     "Passe vitalício",
     "Validade",
-    "Transferir uma compra para outro e-mail",
-    "Nenhuma compra disponível para transferência. Entre com o e-mail usado em uma compra de pagamento único no site do WonderLang.",
-    "Não foi possível carregar as transferências. Atualize a página para tentar de novo."
+    "Transferir o acesso para outro e-mail",
+    "Nenhum acesso disponível para transferência. Confira se você entrou com o e-mail correto.",
+    "Não foi possível carregar as transferências. Atualize a página para tentar de novo.",
+    "Concedido pelo WonderLang"
   ],
   "pt-PT": [
-    "Oferecer ou transferir esta compra",
+    "Oferecer ou transferir este acesso",
     "Se já obtiveste o jogo com a chave do Steam ou o link de transferência do itch.io, quem receber o presente não poderá voltar a obtê-lo com a mesma chave ou link.",
     "E-mail do destinatário",
     "Confirmar e-mail",
@@ -170,12 +176,13 @@
     "Um idioma",
     "Passe vitalício",
     "Validade",
-    "Transferir uma compra para outro endereço de e-mail",
-    "Não há compras que possas transferir. Inicia sessão com o e-mail que usaste numa compra de pagamento único no site do WonderLang.",
-    "Não foi possível carregar as transferências. Atualiza a página para voltar a tentar."
+    "Transferir o acesso para outro endereço de e-mail",
+    "Não há acessos que possas transferir. Confirma que iniciaste sessão com o e-mail correto.",
+    "Não foi possível carregar as transferências. Atualiza a página para voltar a tentar.",
+    "Concedido pelo WonderLang"
   ],
   "it": [
-    "Regala o trasferisci questo acquisto",
+    "Regala o trasferisci questo accesso",
     "Se hai già usato il codice Steam o il link per scaricare il gioco da itch.io, il destinatario non potrà usarlo di nuovo.",
     "E-mail del destinatario",
     "Conferma e-mail",
@@ -195,12 +202,13 @@
     "Una lingua",
     "Pass a vita",
     "Scadenza",
-    "Trasferisci un acquisto a un altro indirizzo email",
-    "Nessun acquisto trasferibile. Accedi con l’email usata per un acquisto con pagamento unico sul sito di WonderLang.",
-    "Impossibile caricare i trasferimenti. Aggiorna la pagina per riprovare."
+    "Trasferisci l’accesso a un altro indirizzo email",
+    "Nessun accesso trasferibile. Verifica di aver effettuato l’accesso con l’indirizzo email corretto.",
+    "Impossibile caricare i trasferimenti. Aggiorna la pagina per riprovare.",
+    "Concesso da WonderLang"
   ],
   "nl": [
-    "Deze aankoop cadeau doen of overdragen",
+    "Deze toegang cadeau doen of overdragen",
     "Als je de Steam-code of de downloadlink van itch.io al hebt gebruikt, kan de ontvanger die niet opnieuw gebruiken.",
     "E-mailadres van de ontvanger",
     "E-mailadres bevestigen",
@@ -220,12 +228,13 @@
     "Eén taal",
     "Levenslange toegang",
     "Vervaldatum",
-    "Een aankoop overdragen naar een ander e-mailadres",
-    "Geen overdraagbare aankoop gevonden. Meld je aan met het e-mailadres waarmee je een eenmalige aankoop op de WonderLang-website hebt gedaan.",
-    "Kan de overdrachten niet laden. Vernieuw de pagina om het opnieuw te proberen."
+    "Toegang overdragen naar een ander e-mailadres",
+    "Geen overdraagbare toegang gevonden. Controleer of je met het juiste e-mailadres bent aangemeld.",
+    "Kan de overdrachten niet laden. Vernieuw de pagina om het opnieuw te proberen.",
+    "Toegekend door WonderLang"
   ],
   "sv": [
-    "Ge bort eller överför köpet",
+    "Ge bort eller överför den här åtkomsten",
     "Om du redan har använt Steam-nyckeln eller nedladdningslänken från itch.io kan mottagaren inte använda den igen.",
     "Mottagarens e-postadress",
     "Bekräfta e-postadressen",
@@ -245,12 +254,13 @@
     "Ett språk",
     "Livstidspass",
     "Går ut",
-    "Överför ett köp till en annan e-postadress",
-    "Inget köp som kan överföras hittades. Logga in med e-postadressen du använde för ett engångsköp på WonderLangs webbplats.",
-    "Det gick inte att läsa in överföringarna. Uppdatera sidan och försök igen."
+    "Överför åtkomst till en annan e-postadress",
+    "Ingen åtkomst kan överföras. Kontrollera att du är inloggad med rätt e-postadress.",
+    "Det gick inte att läsa in överföringarna. Uppdatera sidan och försök igen.",
+    "Beviljad av WonderLang"
   ],
   "pl": [
-    "Podaruj lub przekaż ten zakup",
+    "Podaruj lub przekaż ten dostęp",
     "Jeśli klucz Steam lub link do pobrania gry z itch.io został już przez Ciebie użyty, odbiorca nie będzie mógł użyć go ponownie.",
     "E-mail odbiorcy",
     "Potwierdź e-mail",
@@ -270,12 +280,13 @@
     "Jeden język",
     "Dożywotni dostęp",
     "Wygasa",
-    "Przekaż zakup na inny adres e-mail",
-    "Nie znaleziono zakupu, który można przekazać. Zaloguj się przy użyciu adresu e-mail podanego podczas jednorazowego zakupu na stronie WonderLang.",
-    "Nie udało się wczytać transferów. Odśwież stronę, aby spróbować ponownie."
+    "Przekaż dostęp na inny adres e-mail",
+    "Nie znaleziono dostępu, który można przekazać. Sprawdź adres e-mail użyty do logowania.",
+    "Nie udało się wczytać transferów. Odśwież stronę, aby spróbować ponownie.",
+    "Dostęp przyznany przez WonderLang"
   ],
   "uk": [
-    "Подарувати або передати покупку",
+    "Подарувати або передати цей доступ",
     "Якщо ви вже використали ключ Steam або посилання для завантаження з itch.io, отримувач не зможе скористатися ним повторно.",
     "Електронна адреса отримувача",
     "Підтвердьте адресу",
@@ -295,12 +306,13 @@
     "Одна мова",
     "Довічний доступ",
     "Дійсно до",
-    "Передати покупку на іншу електронну адресу",
-    "Немає покупок, які можна передати. Увійдіть за адресою електронної пошти, вказаною під час разової покупки на сайті WonderLang.",
-    "Не вдалося завантажити дані про передачу покупок. Оновіть сторінку й спробуйте ще раз."
+    "Передати доступ на іншу електронну адресу",
+    "Немає доступу, який можна передати. Перевірте, чи ви ввійшли з правильною електронною адресою.",
+    "Не вдалося завантажити дані про передачу покупок. Оновіть сторінку й спробуйте ще раз.",
+    "Доступ надано командою WonderLang"
   ],
   "ru": [
-    "Подарить или передать покупку",
+    "Подарить или передать этот доступ",
     "Если вы уже использовали ключ Steam или ссылку для скачивания с itch.io, получатель не сможет воспользоваться ими повторно.",
     "Электронная почта получателя",
     "Подтвердите адрес",
@@ -320,12 +332,13 @@
     "Один язык",
     "Пожизненный доступ",
     "Действует до",
-    "Передать покупку на другой адрес электронной почты",
-    "Нет покупок, которые можно передать. Войдите с адресом электронной почты, указанным при разовой покупке на сайте WonderLang.",
-    "Не удалось загрузить данные о передаче покупок. Обновите страницу и попробуйте снова."
+    "Передать доступ на другой адрес электронной почты",
+    "Нет доступа, который можно передать. Проверьте адрес электронной почты, с которым вы вошли в аккаунт.",
+    "Не удалось загрузить данные о передаче покупок. Обновите страницу и попробуйте снова.",
+    "Доступ предоставлен командой WonderLang"
   ],
   "id": [
-    "Hadiahkan atau alihkan pembelian ini",
+    "Hadiahkan atau alihkan akses ini",
     "Jika kamu sudah menggunakan kunci Steam atau tautan unduhan itch.io, penerima tidak bisa menggunakannya lagi.",
     "Email penerima",
     "Konfirmasi email",
@@ -345,12 +358,13 @@
     "Satu bahasa",
     "Akses seumur hidup",
     "Kedaluwarsa",
-    "Alihkan pembelian ke alamat email lain",
-    "Tidak ada pembelian yang bisa dialihkan. Masuk dengan email yang kamu gunakan untuk pembelian sekali bayar di situs WonderLang.",
-    "Data pengalihan tidak dapat dimuat. Muat ulang halaman untuk mencoba lagi."
+    "Alihkan akses ke alamat email lain",
+    "Tidak ada akses yang dapat dialihkan. Pastikan kamu masuk dengan email yang benar.",
+    "Data pengalihan tidak dapat dimuat. Muat ulang halaman untuk mencoba lagi.",
+    "Diberikan oleh WonderLang"
   ],
   "ko": [
-    "구매한 상품을 선물하거나 양도하기",
+    "이 이용권을 선물하거나 양도하기",
     "이미 Steam 키를 등록했거나 itch.io 다운로드 링크로 게임을 받았다면 받는 사람은 같은 키나 링크로 게임을 다시 받을 수 없습니다.",
     "받는 사람의 이메일",
     "이메일 확인",
@@ -370,12 +384,13 @@
     "언어 한 개",
     "평생 이용권",
     "만료일",
-    "다른 이메일 주소로 구매 항목 양도하기",
-    "양도할 수 있는 구매 항목이 없습니다. WonderLang 웹사이트에서 일회성 결제에 사용한 이메일 주소로 로그인하세요.",
-    "양도 정보를 불러오지 못했습니다. 페이지를 새로고침한 후 다시 시도하세요."
+    "다른 이메일 주소로 이용권 양도하기",
+    "양도할 수 있는 이용권이 없습니다. 올바른 이메일 주소로 로그인했는지 확인하세요.",
+    "양도 정보를 불러오지 못했습니다. 페이지를 새로고침한 후 다시 시도하세요.",
+    "WonderLang에서 지급"
   ],
   "ja": [
-    "購入した商品を贈る・譲渡する",
+    "この利用権を贈る・譲渡する",
     "すでに Steam キーを有効化した場合や itch.io のダウンロードリンクでゲームを受け取った場合、相手は同じキーやリンクでゲームを受け取れません。",
     "受取人のメールアドレス",
     "メールアドレスの確認",
@@ -395,12 +410,13 @@
     "1言語",
     "永久パス",
     "有効期限",
-    "別のメールアドレスに購入商品を譲渡する",
-    "譲渡できる商品がありません。WonderLang のウェブサイトで買い切り商品を購入した際のメールアドレスでログインしてください。",
-    "譲渡情報を読み込めませんでした。ページを再読み込みして、もう一度お試しください。"
+    "別のメールアドレスに利用権を譲渡する",
+    "譲渡できる利用権がありません。正しいメールアドレスでログインしているかご確認ください。",
+    "譲渡情報を読み込めませんでした。ページを再読み込みして、もう一度お試しください。",
+    "WonderLang が付与"
   ],
   "zh-CN": [
-    "赠送或转让此项购买",
+    "赠送或转让此使用权",
     "如果你已用 Steam 密钥或 itch.io 下载链接领取了游戏，收礼人将无法用同一密钥或链接再次领取。",
     "收件人邮箱",
     "确认邮箱",
@@ -420,12 +436,13 @@
     "单语言版",
     "终身通行证",
     "到期时间",
-    "将购买的商品转让到另一个邮箱",
-    "未找到可转让的商品。请使用在 WonderLang 官网一次性购买商品时填写的邮箱登录。",
-    "无法加载转让信息。请刷新页面重试。"
+    "将使用权转让到另一个邮箱",
+    "未找到可转让的使用权。请确认登录时使用的邮箱是否正确。",
+    "无法加载转让信息。请刷新页面重试。",
+    "由 WonderLang 授予"
   ],
   "zh-TW": [
-    "贈送或轉讓這筆購買項目",
+    "贈送或轉讓此使用權",
     "如果你已使用 Steam 序號或 itch.io 下載連結領取遊戲，收禮人就無法使用相同的序號或連結再次領取。",
     "收件人的電子郵件地址",
     "確認電子郵件地址",
@@ -445,12 +462,13 @@
     "單一語言版",
     "終身通行證",
     "到期時間",
-    "將購買的商品轉讓至其他電子信箱",
-    "找不到可轉讓的商品。請使用在 WonderLang 官網購買買斷版時填寫的電子信箱登入。",
-    "無法載入轉讓資訊。請重新整理頁面後再試一次。"
+    "將使用權轉讓至其他電子信箱",
+    "找不到可轉讓的使用權。請確認登入時使用的電子信箱是否正確。",
+    "無法載入轉讓資訊。請重新整理頁面後再試一次。",
+    "由 WonderLang 授予"
   ],
   "ar": [
-    "إهداء هذا الشراء أو نقله",
+    "إهداء حق الوصول هذا أو نقله",
     "إذا سبق لك استخدام مفتاح Steam أو رابط التنزيل من itch.io للحصول على اللعبة، فلن يتمكن المستلم من استخدامه مرة أخرى.",
     "البريد الإلكتروني للمستلم",
     "تأكيد البريد الإلكتروني",
@@ -470,12 +488,13 @@
     "لغة واحدة",
     "بطاقة مدى الحياة",
     "تاريخ الانتهاء",
-    "نقل عملية شراء إلى عنوان بريد إلكتروني آخر",
-    "لم نجد أي عملية شراء قابلة للنقل. سجّل الدخول بالبريد الإلكتروني الذي استخدمته للشراء بدفعة واحدة على موقع WonderLang.",
-    "تعذّر تحميل بيانات النقل. حدّث الصفحة وحاول مجددًا."
+    "نقل حق الوصول إلى عنوان بريد إلكتروني آخر",
+    "لا يوجد حق وصول قابل للنقل. تأكد من تسجيل الدخول بالبريد الإلكتروني الصحيح.",
+    "تعذّر تحميل بيانات النقل. حدّث الصفحة وحاول مجددًا.",
+    "منحته WonderLang"
   ],
   "hy": [
-    "Նվիրել կամ փոխանցել այս գնումը",
+    "Նվիրել կամ փոխանցել այս հասանելիությունը",
     "Եթե արդեն օգտագործել եք Steam-ի բանալին կամ itch.io-ի ներբեռնման հղումը, ստացողը չի կարողանա այն կրկին օգտագործել։",
     "Ստացողի էլ․ հասցեն",
     "Հաստատեք էլ․ հասցեն",
@@ -495,8 +514,9 @@
     "Մեկ լեզու",
     "Ցմահ անցագիր",
     "Վավեր է մինչև",
-    "Գնումը փոխանցել այլ էլեկտրոնային հասցեի",
-    "Փոխանցման ենթակա գնում չի գտնվել։ Մուտք գործեք այն էլեկտրոնային հասցեով, որով միանվագ գնում եք կատարել WonderLang-ի կայքում։",
-    "Չհաջողվեց բեռնել փոխանցումների տվյալները։ Թարմացրեք էջը և կրկին փորձեք։"
+    "Հասանելիությունը փոխանցել այլ էլեկտրոնային հասցեի",
+    "Փոխանցման ենթակա հասանելիություն չկա։ Ստուգեք՝ արդյոք մուտք եք գործել ճիշտ էլեկտրոնային հասցեով։",
+    "Չհաջողվեց բեռնել փոխանցումների տվյալները։ Թարմացրեք էջը և կրկին փորձեք։",
+    "Տրամադրել է WonderLang-ը"
   ]
 }

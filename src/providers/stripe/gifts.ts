@@ -14,6 +14,7 @@ import translations from '../../email/gift-text.json' with {type:'json'};
 
 const schema=z.object({
  action:z.enum(['list','invite','cancel','accept']),
+ grantId:z.string().regex(/^grant_[a-f0-9]{48}$/).optional(),
  id:z.string().uuid().optional(),sessionId:z.string().regex(/^cs_live_[\w]+$/).max(200).optional(),
  recipient:z.string().trim().toLowerCase().email().max(254).optional(),
  locale:z.string().max(12).default('en'),confirmed:z.literal(true).optional()
@@ -31,6 +32,99 @@ async function notify(to:string,subject:string,message:string){
 function ready(g:FirebaseFirestore.DocumentData|undefined,now:number){
  return g?.status==='pending'&&Date.parse(g.expiresAt)>now;
 }
+function manualOffer(g:LedgerGrant|undefined,uid:string){
+ if(!g||g.uid!==uid||g.provider!=='admin'||!g.providerTransactionId?.startsWith('manual-')||
+    g.providerSubscriptionId||g.state!=='active'||!isGrantEffective(g,Date.now()))return null;
+ switch(g.product){
+  case 'premium_lifetime_pass':return 'premium';
+  case 'multiplatform_adventurer':return 'adventurer';
+  case 'mobile_polyglot_permanent':return 'mobile_permanent';
+  default:return null;
+ }
+}
+
+async function manualTransfers(db:FirebaseFirestore.Firestore,uid:string){
+ const grants=await db.collection('grants').where('uid','==',uid).get();
+ const result=await Promise.all(grants.docs.map(async doc=>{
+  const g=doc.data() as LedgerGrant,offer=manualOffer(g,uid);
+  if(!offer)return null;
+  const lock=(await db.collection('manualGiftTransfers').doc(doc.id).get()).data();
+  if(lock?.status==='completed')return null;
+  const pending=lock?.sender===uid&&ready(lock,Date.now());
+  return {grantId:doc.id,offer,orderedAt:g.startsAt,endsAt:g.endsAt??null,
+   gift:pending?{status:'pending',id:lock.id,recipient:lock.recipient,expiresAt:lock.expiresAt}:{status:'available'}};
+ }));
+ return result.filter(Boolean);
+}
+
+async function moveGrant(db:FirebaseFirestore.Firestore,tx:FirebaseFirestore.Transaction,
+ grantRef:FirebaseFirestore.DocumentReference,link:FirebaseFirestore.DocumentReference,
+ g:LedgerGrant,recipientUid:string,now:Date){
+ const sender=g.uid,date=now.toISOString();
+   const moved={...g,uid:recipientUid};delete moved.providerCustomerId;
+   const snapshots=await Promise.all([sender,recipientUid].map(async uid=>{
+    const target=db.collection('entitlements').doc(uid);
+    const previous=await tx.get(target);
+    const grants=(await tx.get(db.collection('grants').where('uid','==',uid))).docs.filter(d=>d.id!==grantRef.id).map(d=>d.data() as LedgerGrant);
+    if(uid===recipientUid)grants.push(moved);
+    return {target,value:projectEntitlements(uid,grants,now,(previous.data()?.revision??0)+1)};
+   }));
+   for(const s of snapshots)tx.set(s.target,s.value);
+
+ tx.update(grantRef,{uid:recipientUid,providerCustomerId:FieldValue.delete(),updatedAt:date});
+ tx.update(link,{uid:recipientUid,updatedAt:date});
+}
+
+async function manualAction(db:FirebaseFirestore.Firestore,user:DecodedIdToken,email:string,
+ input:z.infer<typeof schema>,ref:FirebaseFirestore.DocumentReference,grantId:string){
+ const {action,locale}=input;
+ const grantRef=db.collection('grants').doc(grantId);
+ const lockRef=db.collection('manualGiftTransfers').doc(grantId);
+ const mail=await db.runTransaction(async tx=>{
+  const now=new Date(),date=now.toISOString();
+  const lock=(await tx.get(lockRef)).data();
+  const gift=action==='invite'?undefined:(await tx.get(ref)).data();
+  if(action!=='invite'&&(!gift||gift.grantId!==grantId||lock?.id!==ref.id||
+    lock.sender!==gift.sender||lock.status!=='pending'||gift.status!=='pending'))return fail();
+  if(action==='cancel'){
+   if(gift?.sender!==user.uid)return fail();
+   tx.update(ref,{status:'cancelled',closedAt:date});
+   tx.set(lockRef,{status:'cancelled'});
+   return null;
+  }
+  const sender=gift?.sender??user.uid;
+  if(action==='invite'){
+   if(lock?.status==='completed'||ready(lock,+now))return fail();
+  }else if(!gift||gift.recipient!==email||sender===user.uid||!ready(gift,+now))return fail();
+  const g=(await tx.get(grantRef)).data() as LedgerGrant|undefined;
+  const offer=manualOffer(g,sender);
+  if(!g||!offer||g.id!==grantId||gift&&gift.offer!==offer)return fail();
+  const link=db.collection('providerTransactions').doc(stableDocumentId('admin',g.providerTransactionId));
+  const l=(await tx.get(link)).data();
+  if(!l||l.uid!==sender||l.grantId!==grantId||l.blockedState||l.retainedProduct)return fail();
+  for(const uid of new Set([sender,user.uid])){
+   if((await tx.get(db.collection('accountDeletionRequests').doc(uid))).data()?.state==='scheduled')return fail();
+  }
+  if(action==='invite'){
+   const recipient=input.recipient!;
+   const expiresAt=new Date(Math.min(+now+30*86400000,g.endsAt?Date.parse(g.endsAt):Infinity)).toISOString();
+   const pending={sender,recipient,status:'pending',expiresAt};
+   tx.create(ref,{...pending,grantId,from:email,locale,createdAt:date,offer,endsAt:g.endsAt??null});
+   tx.set(lockRef,{...pending,id:ref.id});
+   return {to:recipient,words:copy(locale)};
+  }
+  await moveGrant(db,tx,grantRef,link,g,user.uid,now);
+  tx.update(ref,{status:'completed',acceptedBy:user.uid,closedAt:date});
+  tx.set(lockRef,{id:ref.id,status:'completed',closedAt:date});
+  return {to:gift!.from as string,words:copy(gift!.locale)};
+ });
+ if(!mail)return {ok:true};
+ const {to,words}=mail;
+ if(action==='invite')return {ok:true,notified:await notify(to,words[10]!,words[11]!)};
+ const sent=await Promise.all([notify(to,words[12]!,words[13]!),notify(email,copy(locale)[12]!,copy(locale)[13]!)]);
+ return {ok:true,notified:sent.every(Boolean)};
+}
+
 export async function giftAction(store:EntitlementStore,user:DecodedIdToken,body:unknown){
  const db=store.firestore(),email=requireVerifiedEmail(user),parsed=schema.safeParse(body);
  if(!parsed.success)return fail();
@@ -38,18 +132,20 @@ export async function giftAction(store:EntitlementStore,user:DecodedIdToken,body
  const gifts=db.collection('purchaseGifts');
  if(action==='list'){
   const rows=await gifts.where('recipient','==',email).get();
-  return {items:rows.docs.flatMap(d=>{
+  return {manual:await manualTransfers(db,user.uid),items:rows.docs.flatMap(d=>{
    const g=d.data();
    if(!ready(g,Date.now())||g.sender===user.uid)return [];
-   return [{id:d.id,offer:g.offer,language:g.language,delivery:g.delivery,expiresAt:g.expiresAt}];
+   return [{id:d.id,manual:!!g.grantId,endsAt:g.endsAt??null,offer:g.offer,language:g.language,delivery:g.delivery,expiresAt:g.expiresAt}];
   })};
  }
  if(action!=='cancel'&&(!user.auth_time||Date.now()/1000-user.auth_time>600))return {errorCode:'login'};
  const inviting=action==='invite';
- if(inviting&&(!sessionId||!recipient||recipient===email||!confirmed))return fail();
+ if(inviting&&(Boolean(sessionId)===Boolean(parsed.data.grantId)||!recipient||recipient===email||!confirmed))return fail();
  const ref=gifts.doc(inviting?randomUUID():id??fail());
  const initial=inviting?undefined:(await ref.get()).data();
  if(!inviting&&!initial)return fail();
+ const manualId=inviting?parsed.data.grantId:initial?.grantId;
+ if(manualId)return manualAction(db,user,email,parsed.data,ref,manualId);
  const sid=inviting?sessionId!:initial!.sessionId;
  const orderRef=db.collection('websiteOrders').doc(sid);
  if(action==='cancel'){
@@ -106,19 +202,9 @@ export async function giftAction(store:EntitlementStore,user:DecodedIdToken,body
    if(action==='accept'&&initial?.assignment!==assignment)return fail();
   }
   if(action==='accept'){
-   const moved={...g,uid:user.uid};delete moved.providerCustomerId;
-   const snapshots=await Promise.all([sender,user.uid].map(async uid=>{
-    const target=db.collection('entitlements').doc(uid);
-    const previous=await tx.get(target);
-    const grants=(await tx.get(db.collection('grants').where('uid','==',uid))).docs.filter(d=>d.id!==grantRef.id).map(d=>d.data() as LedgerGrant);
-    if(uid===user.uid)grants.push(moved);
-    return {target,value:projectEntitlements(uid,grants,now,(previous.data()?.revision??0)+1)};
-   }));
-   for(const s of snapshots)tx.set(s.target,s.value);
+   await moveGrant(db,tx,grantRef,link,g,user.uid,now);
    // The receipt page authenticates against the checkout request independently of the order.
    if(o.request.requestId)tx.update(db.collection('websiteCheckoutRequests').doc(o.request.requestId),{claimHash:FieldValue.delete()});
-   tx.update(grantRef,{uid:user.uid,providerCustomerId:FieldValue.delete(),updatedAt:date});
-   tx.update(link,{uid:user.uid,updatedAt:date});
    if(desktop)tx.update(legacy,{firebaseUid:user.uid,claimedByUid:user.uid,giftTransferred:true});
    tx.update(orderRef,{claimedByUid:user.uid,entitlementEmail:email,transferredAt:date,giftRecipient:FieldValue.delete(),claimHash:FieldValue.delete(),giftStatus:status});
    tx.update(ref,{status,acceptedBy:user.uid,closedAt:date});

@@ -83,6 +83,58 @@ describe('one-time website gifts',()=>{
  });
  it('has a Steam and itch.io disclosure for each account language',()=>{
   expect(Object.keys(words)).toHaveLength(20);
-  for(const row of Object.values(words)){expect(row).toHaveLength(23);for(const i of [1,7])expect(row[i]).toMatch(/Steam.*itch\.io/)}
+  for(const row of Object.values(words)){expect(row).toHaveLength(24);for(const i of [1,7])expect(row[i]).toMatch(/Steam.*itch\.io/)}
+ });
+});
+
+describe('manual access gifts',()=>{
+ function setup(){
+  const {docs,call}=scenario();
+  docs.clear();
+  const ids=['1','2'].map(n=>{
+   const id=stableDocumentId('grant',n);
+   docs.set('grants/'+id,{id,uid:'a',provider:'admin',providerTransactionId:'manual-'+n,product:'premium_lifetime_pass',startsAt:'2026-01-01',state:'active',metadata:{reason:'private',primaryMobilePlatform:'android'}});
+   docs.set('providerTransactions/'+stableDocumentId('admin','manual-'+n),{uid:'a',grantId:id});
+   return id;
+  });
+  const invite=(uid='a')=>call(uid,'invite',{grantId:ids[0],recipient:'b@example.org',confirmed:true});
+  const gift=()=>({id:docs.get('manualGiftTransfers/'+ids[0]).id});
+  return {docs,call,ids,invite,gift};
+ }
+ it('transfers exactly one grant once and keeps the original provider link for revocation',async()=>{
+  const {docs,call,ids,invite,gift}=setup();
+  payment.mockClear();
+  const available=(await call('a','list')).manual;
+  expect(available).toHaveLength(2);
+  expect(JSON.stringify(available)).not.toContain('private');
+  await expect(invite('c')).rejects.toThrow();
+  await invite();
+  await expect(invite()).rejects.toThrow();
+  expect((await call('a','list')).manual[0].gift.status).toBe('pending');
+  expect((await call('b','list')).items[0].manual).toBe(true);
+  await expect(call('c','accept',gift())).rejects.toThrow();
+  await expect(call('b','accept',gift(),{email_verified:false})).rejects.toThrow();
+  await call('b','accept',gift());
+  expect(docs.get('entitlements/a').sourceGrantIds).toEqual([ids[1]]);
+  expect(docs.get('entitlements/b').sourceGrantIds).toEqual([ids[0]]);
+  expect(docs.get('providerTransactions/'+stableDocumentId('admin','manual-1')).uid).toBe('b');
+  expect((await call('b','list')).manual).toHaveLength(0);
+  await expect(call('b','invite',{grantId:ids[0],recipient:'c@example.org',confirmed:true})).rejects.toThrow();
+  await expect(call('b','accept',gift())).rejects.toThrow();
+  expect(payment).not.toHaveBeenCalled();
+ });
+ it('rejects cancelled, revoked and non-manual grants',async()=>{
+  const {docs,call,ids,invite,gift}=setup();
+  await invite();const first=gift();
+  await expect(call('c','cancel',first)).rejects.toThrow();
+  await call('a','cancel',first);
+  await invite();
+  await expect(call('b','accept',first)).rejects.toThrow();
+  const g=docs.get('grants/'+ids[0]);
+  g.state='revoked';
+  await expect(call('b','accept',gift())).rejects.toThrow();
+  g.state='active';g.provider='apple';
+  await expect(call('b','accept',gift())).rejects.toThrow();
+  expect((await call('a','list')).manual).toHaveLength(1);
  });
 });

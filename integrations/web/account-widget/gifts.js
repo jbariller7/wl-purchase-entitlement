@@ -8,11 +8,11 @@ export async function showGifts(root,user){
  };
  const live=()=>root.user===user&&root.auth.currentUser?.uid===user.uid;
  const t=strings.en;
- let items=[],error=false;
- if(root.account.emailVerified)try{items=(await request({},true)).items}catch{error=true}
+ let items=[],manual=[],error=false;
+ if(root.account.emailVerified)try{({items,manual=[]}=await request({},true))}catch{error=true}
  if(!live())return;
  panel.replaceChildren();
- const purchases=root.websitePurchases.filter(p=>p.gift);
+ const purchases=root.websitePurchases.filter(p=>p.gift).concat(manual);
  panel.hidden=false;
  node(panel,'h3',t[20]);
  if(location.hash==='#transfer')panel.scrollIntoView?.({block:'start'});
@@ -33,8 +33,10 @@ export async function showGifts(root,user){
   const language=p.learningLanguage||p.language;
   const code={english:'en',spanish:'es',french:'fr',italian:'it',portuguese:'pt',german:'de',mandarin:'zh',korean:'ko',russian:'ru',arabic:'ar',japanese:'ja'}[language];
   node(parent,'strong',({single:t[17],premium:t[18],adventurer:'Polyglot (PC/Mac + Android + iOS)',polyglot:'Polyglot (PC/Mac)',mobile_permanent:t[16]})[p.offer]);
+  if(p.grantId||p.manual)node(parent,'p',t[23]);
   const details=[code&&new Intl.DisplayNames([root.lang],{type:'language'}).of(code),p.delivery==='steam'?'Steam':p.delivery?'itch.io':null,p.orderedAt&&date(p.orderedAt)].filter(Boolean);
   if(details.length)node(parent,'p',details.join(' · '));
+  if(p.endsAt)expiry(parent,{expiresAt:p.endsAt});
  }
  async function send(b,payload){
   if(!live()||b.disabled)return;
@@ -57,7 +59,7 @@ export async function showGifts(root,user){
  }
  for(const item of items){
   const card=node(panel,'article');node(card,'h4',t[10]);product(card,item);expiry(card,item);
-  if(item.offer!=='mobile_permanent')node(card,'strong',t[7]);
+  if(!item.manual&&item.offer!=='mobile_permanent')node(card,'strong',t[7]);
   node(card,'p',t[13]);
   const b=button(card,8);b.onclick=()=>send(b,{action:'accept',id:item.id});
  }
@@ -80,7 +82,7 @@ export async function showGifts(root,user){
    if(!form.hidden)form.querySelector('input').focus();
   };
   form.className='wl-gift-form';
-  if(p.offer!=='mobile_permanent')node(form,'strong',t[1]);
+  if(!p.grantId&&p.offer!=='mobile_permanent')node(form,'strong',t[1]);
   const inputs=[2,3].map(i=>{
    const label=node(form,'label');node(label,'span',t[i]);
    const input=node(label,'input');input.type='email';input.dir='ltr';input.required=true;input.maxLength=254;input.autocomplete='off';return input;
@@ -96,7 +98,7 @@ export async function showGifts(root,user){
    const [recipient,again]=inputs.map(i=>i.value.trim().toLowerCase());
    if(recipient!==again||recipient===user.email?.toLowerCase()){warning.textContent=t[14];return}
    warning.textContent='';
-   send(b,{action:'invite',sessionId:p.sessionId,recipient,confirmed:check.checked});
+   send(b,{action:'invite',...(p.grantId?{grantId:p.grantId}:{sessionId:p.sessionId}),recipient,confirmed:check.checked});
   };
  }
 }
