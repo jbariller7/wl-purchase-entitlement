@@ -126,6 +126,7 @@ const html = `
         <strong data-field="access">Checking…</strong>
         <span data-field="cloud"></span>
       </div>
+      <section id="transfer" class="wl-profiles" data-gifts hidden></section>
       <div class="wl-account-facts" aria-label="Account summary">
         <div><span>Account email</span><strong data-field="email">—</strong></div>
         <div><span>Login methods</span><strong data-field="providers">—</strong></div>
@@ -135,7 +136,6 @@ const html = `
         <div><span>PC / Mac</span><strong data-field="desktop-access">—</strong></div>
         <div><span>Future content</span><strong data-field="future-content">—</strong></div>
       </div>
-      <section class="wl-profiles" data-gifts hidden></section>
       <section class="wl-profiles" data-section="profiles" aria-label="Save profiles">
         <div class="wl-profiles-header"><div><p class="wl-eyebrow">WONDERLANG CLOUD</p><h3>Save profiles</h3></div><button type="button" data-action="refresh-profiles" class="wl-secondary">Refresh profiles</button></div>
         <p>These are your cloud backups, not the saves currently on this device. Sync from the game to update them.</p>
@@ -587,11 +587,11 @@ class WonderLangAccount extends HTMLElement {
       }
       // Email recovery also works when the buyer closed Stripe's return tab.
       // A delivery/claim retry must not prevent account sign-in from rendering.
-      this.websitePurchases=[];
+      this.websitePurchases=[];this.purchaseLoadFailed=false;
       this.account = await this.request("/api/v1/me");
       this.querySelector("[data-password-verification]").hidden = this.account.emailVerified === true;
-      if(!demoMode && this.account.emailVerified){try{this.websitePurchases=(await this.request('/api/v1/website/purchases',{method:'POST',body:{}})).purchases||[];}catch(error){purchaseError=error;}}
-      if(!demoMode && this.account.emailVerified && this.user===user)void showGifts(this,user);
+      if(!demoMode && this.account.emailVerified){try{this.websitePurchases=(await this.request('/api/v1/website/purchases',{method:'POST',body:{}})).purchases||[];}catch(error){purchaseError=error;this.purchaseLoadFailed=true;}}
+      if(!demoMode && this.user===user)void showGifts(this,user);
       const ent = this.account.entitlements;
       void this.loadCloudProfiles();
       const access = ent.accessKind === "premium_lifetime" ? "Premium Lifetime Pass"

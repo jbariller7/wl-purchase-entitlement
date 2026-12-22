@@ -9,14 +9,22 @@ export async function showGifts(root,user){
  const live=()=>root.user===user&&root.auth.currentUser?.uid===user.uid;
  const t=strings.en;
  let items=[],error=false;
- try{items=(await request({},true)).items}catch{error=true}
+ if(root.account.emailVerified)try{items=(await request({},true)).items}catch{error=true}
  if(!live())return;
  panel.replaceChildren();
  const purchases=root.websitePurchases.filter(p=>p.gift);
- panel.hidden=!items.length&&!purchases.length&&!error;
- if(panel.hidden)return;
- node(panel,'h3','🎁 WonderLang');
- if(error)node(panel,'p',t[14]);
+ panel.hidden=false;
+ node(panel,'h3',t[20]);
+ if(location.hash==='#transfer')panel.scrollIntoView?.({block:'start'});
+ if(!root.account.emailVerified){
+  node(panel,'p','Verify your email to claim purchases. Open the verification email, then refresh your account here.');
+  return;
+ }
+ if(error||root.purchaseLoadFailed)node(panel,'p',t[22]);
+ else if(!items.length&&!purchases.length){
+  node(panel,'p',t[21]);
+  node(panel,'a','support@wonderlang.app').href='mailto:support@wonderlang.app';
+ }
  const button=(parent,index)=>{
   const b=node(parent,'button',t[index]);b.type='button';b.className='wl-secondary';return b;
  };
@@ -61,9 +69,17 @@ export async function showGifts(root,user){
    const b=button(card,6);b.onclick=()=>send(b,{action:'cancel',id:p.gift.id});
    continue;
   }
-  const details=node(card,'details'),summary=node(details,'summary',t[0]);
-  summary.style.cursor='pointer';
-  const form=node(details,'form');form.className='wl-gift-form';
+  const toggle=button(card,0);
+  toggle.className='';
+  const form=node(card,'form');
+  form.hidden=location.hash!=='#transfer'||purchases.length!==1;
+  toggle.setAttribute('aria-expanded',String(!form.hidden));
+  toggle.onclick=()=>{
+   form.hidden=!form.hidden;
+   toggle.setAttribute('aria-expanded',String(!form.hidden));
+   if(!form.hidden)form.querySelector('input').focus();
+  };
+  form.className='wl-gift-form';
   if(p.offer!=='mobile_permanent')node(form,'strong',t[1]);
   const inputs=[2,3].map(i=>{
    const label=node(form,'label');node(label,'span',t[i]);

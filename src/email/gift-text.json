@@ -19,7 +19,10 @@
     "Permanent mobile access",
     "One language",
     "Lifetime pass",
-    "Expires"
+    "Expires",
+    "Transfer a purchase to another email",
+    "No eligible purchase found. Sign in with the email used for a one-time purchase on the WonderLang website.",
+    "Couldn’t load transfers. Refresh the page to try again."
   ],
   "fr": [
     "Offrir ou transférer cet achat",
@@ -41,7 +44,10 @@
     "Accès mobile permanent",
     "Une langue",
     "Pass à vie",
-    "Expiration"
+    "Expiration",
+    "Transférer un achat à une autre adresse e-mail",
+    "Aucun achat éligible. Connectez-vous avec l’adresse utilisée pour un achat unique sur le site de WonderLang.",
+    "Impossible de charger les transferts. Actualisez la page pour réessayer."
   ],
   "de": [
     "Diesen Kauf verschenken oder übertragen",
@@ -63,7 +69,10 @@
     "Dauerhafter mobiler Zugang",
     "Eine Sprache",
     "Lebenslanger Zugang",
-    "Ablauf"
+    "Ablauf",
+    "Kauf an eine andere E-Mail-Adresse übertragen",
+    "Kein übertragbarer Kauf gefunden. Melde dich mit der E-Mail-Adresse an, die du für einen Einmalkauf auf der WonderLang-Website verwendet hast.",
+    "Übertragungen konnten nicht geladen werden. Lade die Seite erneut."
   ],
   "es": [
     "Regalar o transferir esta compra",
@@ -85,7 +94,10 @@
     "Acceso móvil permanente",
     "Un idioma",
     "Pase vitalicio",
-    "Caducidad"
+    "Caducidad",
+    "Transferir una compra a otro correo electrónico",
+    "No hay compras que se puedan transferir. Inicia sesión con el correo que usaste para una compra de pago único en la web de WonderLang.",
+    "No se pudieron cargar las transferencias. Actualiza la página para volver a intentarlo."
   ],
   "es-MX": [
     "Regalar o transferir esta compra",
@@ -107,7 +119,10 @@
     "Acceso móvil permanente",
     "Un idioma",
     "Pase de por vida",
-    "Vencimiento"
+    "Vencimiento",
+    "Transferir una compra a otro correo electrónico",
+    "No se encontraron compras que puedas transferir. Inicia sesión con el correo que usaste para una compra de pago único en el sitio web de WonderLang.",
+    "No se pudieron cargar las transferencias. Actualiza la página para volver a intentarlo."
   ],
   "pt-BR": [
     "Presentear ou transferir esta compra",
@@ -129,7 +144,10 @@
     "Acesso móvel permanente",
     "Um idioma",
     "Passe vitalício",
-    "Validade"
+    "Validade",
+    "Transferir uma compra para outro e-mail",
+    "Nenhuma compra disponível para transferência. Entre com o e-mail usado em uma compra de pagamento único no site do WonderLang.",
+    "Não foi possível carregar as transferências. Atualize a página para tentar de novo."
   ],
   "pt-PT": [
     "Oferecer ou transferir esta compra",
@@ -151,7 +169,10 @@
     "Acesso móvel permanente",
     "Um idioma",
     "Passe vitalício",
-    "Validade"
+    "Validade",
+    "Transferir uma compra para outro endereço de e-mail",
+    "Não há compras que possas transferir. Inicia sessão com o e-mail que usaste numa compra de pagamento único no site do WonderLang.",
+    "Não foi possível carregar as transferências. Atualiza a página para voltar a tentar."
   ],
   "it": [
     "Regala o trasferisci questo acquisto",
@@ -173,7 +194,10 @@
     "Accesso mobile permanente",
     "Una lingua",
     "Pass a vita",
-    "Scadenza"
+    "Scadenza",
+    "Trasferisci un acquisto a un altro indirizzo email",
+    "Nessun acquisto trasferibile. Accedi con l’email usata per un acquisto con pagamento unico sul sito di WonderLang.",
+    "Impossibile caricare i trasferimenti. Aggiorna la pagina per riprovare."
   ],
   "nl": [
     "Deze aankoop cadeau doen of overdragen",
@@ -195,7 +219,10 @@
     "Permanente mobiele toegang",
     "Eén taal",
     "Levenslange toegang",
-    "Vervaldatum"
+    "Vervaldatum",
+    "Een aankoop overdragen naar een ander e-mailadres",
+    "Geen overdraagbare aankoop gevonden. Meld je aan met het e-mailadres waarmee je een eenmalige aankoop op de WonderLang-website hebt gedaan.",
+    "Kan de overdrachten niet laden. Vernieuw de pagina om het opnieuw te proberen."
   ],
   "sv": [
     "Ge bort eller överför köpet",
@@ -217,7 +244,10 @@
     "Permanent mobilåtkomst",
     "Ett språk",
     "Livstidspass",
-    "Går ut"
+    "Går ut",
+    "Överför ett köp till en annan e-postadress",
+    "Inget köp som kan överföras hittades. Logga in med e-postadressen du använde för ett engångsköp på WonderLangs webbplats.",
+    "Det gick inte att läsa in överföringarna. Uppdatera sidan och försök igen."
   ],
   "pl": [
     "Podaruj lub przekaż ten zakup",
@@ -239,7 +269,10 @@
     "Stały dostęp mobilny",
     "Jeden język",
     "Dożywotni dostęp",
-    "Wygasa"
+    "Wygasa",
+    "Przekaż zakup na inny adres e-mail",
+    "Nie znaleziono zakupu, który można przekazać. Zaloguj się przy użyciu adresu e-mail podanego podczas jednorazowego zakupu na stronie WonderLang.",
+    "Nie udało się wczytać transferów. Odśwież stronę, aby spróbować ponownie."
   ],
   "uk": [
     "Подарувати або передати покупку",
@@ -261,7 +294,10 @@
     "Постійний мобільний доступ",
     "Одна мова",
     "Довічний доступ",
-    "Дійсно до"
+    "Дійсно до",
+    "Передати покупку на іншу електронну адресу",
+    "Немає покупок, які можна передати. Увійдіть за адресою електронної пошти, вказаною під час разової покупки на сайті WonderLang.",
+    "Не вдалося завантажити дані про передачу покупок. Оновіть сторінку й спробуйте ще раз."
   ],
   "ru": [
     "Подарить или передать покупку",
@@ -283,7 +319,10 @@
     "Постоянный мобильный доступ",
     "Один язык",
     "Пожизненный доступ",
-    "Действует до"
+    "Действует до",
+    "Передать покупку на другой адрес электронной почты",
+    "Нет покупок, которые можно передать. Войдите с адресом электронной почты, указанным при разовой покупке на сайте WonderLang.",
+    "Не удалось загрузить данные о передаче покупок. Обновите страницу и попробуйте снова."
   ],
   "id": [
     "Hadiahkan atau alihkan pembelian ini",
@@ -305,7 +344,10 @@
     "Akses seluler permanen",
     "Satu bahasa",
     "Akses seumur hidup",
-    "Kedaluwarsa"
+    "Kedaluwarsa",
+    "Alihkan pembelian ke alamat email lain",
+    "Tidak ada pembelian yang bisa dialihkan. Masuk dengan email yang kamu gunakan untuk pembelian sekali bayar di situs WonderLang.",
+    "Data pengalihan tidak dapat dimuat. Muat ulang halaman untuk mencoba lagi."
   ],
   "ko": [
     "구매한 상품을 선물하거나 양도하기",
@@ -327,7 +369,10 @@
     "모바일 영구 이용권",
     "언어 한 개",
     "평생 이용권",
-    "만료일"
+    "만료일",
+    "다른 이메일 주소로 구매 항목 양도하기",
+    "양도할 수 있는 구매 항목이 없습니다. WonderLang 웹사이트에서 일회성 결제에 사용한 이메일 주소로 로그인하세요.",
+    "양도 정보를 불러오지 못했습니다. 페이지를 새로고침한 후 다시 시도하세요."
   ],
   "ja": [
     "購入した商品を贈る・譲渡する",
@@ -349,7 +394,10 @@
     "モバイル版永久利用権",
     "1言語",
     "永久パス",
-    "有効期限"
+    "有効期限",
+    "別のメールアドレスに購入商品を譲渡する",
+    "譲渡できる商品がありません。WonderLang のウェブサイトで買い切り商品を購入した際のメールアドレスでログインしてください。",
+    "譲渡情報を読み込めませんでした。ページを再読み込みして、もう一度お試しください。"
   ],
   "zh-CN": [
     "赠送或转让此项购买",
@@ -371,7 +419,10 @@
     "移动版永久使用权",
     "单语言版",
     "终身通行证",
-    "到期时间"
+    "到期时间",
+    "将购买的商品转让到另一个邮箱",
+    "未找到可转让的商品。请使用在 WonderLang 官网一次性购买商品时填写的邮箱登录。",
+    "无法加载转让信息。请刷新页面重试。"
   ],
   "zh-TW": [
     "贈送或轉讓這筆購買項目",
@@ -393,7 +444,10 @@
     "行動版永久使用權",
     "單一語言版",
     "終身通行證",
-    "到期時間"
+    "到期時間",
+    "將購買的商品轉讓至其他電子信箱",
+    "找不到可轉讓的商品。請使用在 WonderLang 官網購買買斷版時填寫的電子信箱登入。",
+    "無法載入轉讓資訊。請重新整理頁面後再試一次。"
   ],
   "ar": [
     "إهداء هذا الشراء أو نقله",
@@ -415,7 +469,10 @@
     "وصول دائم على الهاتف",
     "لغة واحدة",
     "بطاقة مدى الحياة",
-    "تاريخ الانتهاء"
+    "تاريخ الانتهاء",
+    "نقل عملية شراء إلى عنوان بريد إلكتروني آخر",
+    "لم نجد أي عملية شراء قابلة للنقل. سجّل الدخول بالبريد الإلكتروني الذي استخدمته للشراء بدفعة واحدة على موقع WonderLang.",
+    "تعذّر تحميل بيانات النقل. حدّث الصفحة وحاول مجددًا."
   ],
   "hy": [
     "Նվիրել կամ փոխանցել այս գնումը",
@@ -437,6 +494,9 @@
     "Մշտական հասանելիություն բջջայինում",
     "Մեկ լեզու",
     "Ցմահ անցագիր",
-    "Վավեր է մինչև"
+    "Վավեր է մինչև",
+    "Գնումը փոխանցել այլ էլեկտրոնային հասցեի",
+    "Փոխանցման ենթակա գնում չի գտնվել։ Մուտք գործեք այն էլեկտրոնային հասցեով, որով միանվագ գնում եք կատարել WonderLang-ի կայքում։",
+    "Չհաջողվեց բեռնել փոխանցումների տվյալները։ Թարմացրեք էջը և կրկին փորձեք։"
   ]
 }

@@ -83,6 +83,6 @@ describe('one-time website gifts',()=>{
  });
  it('has a Steam and itch.io disclosure for each account language',()=>{
   expect(Object.keys(words)).toHaveLength(20);
-  for(const row of Object.values(words)){expect(row).toHaveLength(20);for(const i of [1,7])expect(row[i]).toMatch(/Steam.*itch\.io/)}
+  for(const row of Object.values(words)){expect(row).toHaveLength(23);for(const i of [1,7])expect(row[i]).toMatch(/Steam.*itch\.io/)}
  });
 });
