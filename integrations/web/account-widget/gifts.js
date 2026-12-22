@@ -49,6 +49,7 @@ export async function showGifts(root,user){
  }
  for(const item of items){
   const card=node(panel,'article');node(card,'h4',t[10]);product(card,item);expiry(card,item);
+  if(item.offer!=='mobile_permanent')node(card,'strong',t[7]);
   node(card,'p',t[13]);
   const b=button(card,8);b.onclick=()=>send(b,{action:'accept',id:item.id});
  }
@@ -56,14 +57,14 @@ export async function showGifts(root,user){
   const card=node(panel,'article');product(card,p);
   if(p.gift.id){
    node(card,'bdi',p.gift.recipient).setAttribute('data-user-content','');
-   node(card,'p',t[p.gift.status==='review'?7:5]);expiry(card,p.gift);
+   node(card,'p',t[5]);expiry(card,p.gift);
    const b=button(card,6);b.onclick=()=>send(b,{action:'cancel',id:p.gift.id});
    continue;
   }
   const details=node(card,'details'),summary=node(details,'summary',t[0]);
   summary.style.cursor='pointer';
   const form=node(details,'form');form.className='wl-gift-form';
-  if(p.delivery)node(form,'strong',t[1]);
+  if(p.offer!=='mobile_permanent')node(form,'strong',t[1]);
   const inputs=[2,3].map(i=>{
    const label=node(form,'label');node(label,'span',t[i]);
    const input=node(label,'input');input.type='email';input.dir='ltr';input.required=true;input.maxLength=254;input.autocomplete='off';return input;

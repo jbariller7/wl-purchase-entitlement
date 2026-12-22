@@ -4,11 +4,12 @@ import {giftAction} from '../src/providers/stripe/gifts.js';
 import words from '../src/email/gift-text.json' with {type:'json'};
 const payment=vi.hoisted(()=>vi.fn());
 vi.mock('../src/providers/stripe/website-config.js',()=>({websiteStripeClient:()=>({checkout:{sessions:{retrieve:payment}}})}));
-vi.mock('../src/email/transport.js',()=>({confirmationTransport:()=>({sendMail:vi.fn(async()=>({accepted:['test']}))})}));
-function scenario(desktop=false){
+const sendMail=vi.hoisted(()=>vi.fn(async()=>({accepted:['test']})));
+vi.mock('../src/email/transport.js',()=>({confirmationTransport:()=>({sendMail})}));
+function scenario(desktop=false,delivery='steam'){
  const sid='cs_live_1234',pi='pi_example',link='providerTransactions/'+stableDocumentId('stripe',pi);
  const docs=new Map<string,any>(),order='websiteOrders/'+sid;
- docs.set(order,{request:{requestId:'q',offer:desktop?'premium':'mobile_permanent',...(desktop?{delivery:'steam'}:{})},buyerEmail:'a@example.org',claimedByUid:'a'});
+ docs.set(order,{request:{requestId:'q',offer:desktop?'premium':'mobile_permanent',...(desktop?{delivery}:{})},buyerEmail:'a@example.org',claimedByUid:'a'});
  docs.set(link,{uid:'a',grantId:'g'});
  docs.set('grants/g',{id:'g',uid:'a',provider:'stripe',providerTransactionId:pi,state:'active',startsAt:'2026-01-01',product:desktop?'premium_lifetime_pass':'mobile_polyglot_permanent',metadata:{websiteCheckout:true,stripeCheckoutSessionId:sid,mobilePlatform:'android'}});
  docs.set('legacyOrders/'+sid,{firebaseUid:'a'});
@@ -44,12 +45,14 @@ describe('one-time website gifts',()=>{
   await expect(invite()).rejects.toThrow();
   await expect(call('b','accept',id())).rejects.toThrow();
  });
- it('requires staff confirmation for desktop delivery and reuses the same assignment',async()=>{
-  const {call,invite,id,docs}=scenario(true);await invite();
-  expect((await call('b','list')).items).toEqual([]);
-  await expect(call('b','accept',id())).rejects.toThrow();
-  await expect(call('a','approve',{...id(),confirmed:true})).rejects.toThrow();
-  await call('staff','approve',{...id(),confirmed:true});
+ it.each(['steam','direct'])('invites the recipient immediately and preserves the %s assignment',async delivery=>{
+  const {call,invite,id,docs,order}=scenario(true,delivery);
+  vi.stubEnv('ORDER_EMAILS_ENABLED','true');sendMail.mockClear();
+  try{await invite()}finally{vi.unstubAllEnvs()}
+  expect(sendMail).toHaveBeenCalledTimes(1);
+  expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({to:'b@example.org'}));
+  expect(docs.get(order).giftStatus).toBe('pending');
+  expect((await call('b','list')).items).toEqual([expect.objectContaining({delivery})]);
   await call('b','accept',id());
   expect(docs.get('legacyOrders/cs_live_1234').firebaseUid).toBe('b');
   expect(docs.get('legacyFulfillments/cs_live_1234').keys).toEqual([{key:'test'}]);
@@ -57,7 +60,6 @@ describe('one-time website gifts',()=>{
  it('blocks swapped keys, pending deletion and blocked payment links',async()=>{
   const {call,invite,id,docs,link}=scenario(true);
   await invite();
-  await call('staff','approve',{...id(),confirmed:true});
   docs.get('legacyFulfillments/cs_live_1234').keys[0].key='other';
   await expect(call('b','accept',id())).rejects.toThrow();
   docs.get('legacyFulfillments/cs_live_1234').keys[0].key='test';
@@ -81,6 +83,6 @@ describe('one-time website gifts',()=>{
  });
  it('has a Steam and itch.io disclosure for each account language',()=>{
   expect(Object.keys(words)).toHaveLength(20);
-  for(const row of Object.values(words)){expect(row).toHaveLength(20);expect(row[1]).toMatch(/Steam.*itch\.io/)}
+  for(const row of Object.values(words)){expect(row).toHaveLength(20);for(const i of [1,7])expect(row[i]).toMatch(/Steam.*itch\.io/)}
  });
 });
