@@ -142,13 +142,15 @@ export async function startWebsiteCheckout(store:EntitlementStore,request:Websit
   if(request.offer.startsWith('mobile_') && request.mobilePlatform==='ios')throw new HttpError(410,'This mobile platform is not available for purchase yet.');
   if(!/^[A-Za-z0-9_-]{43}$/.test(claimSecret))throw new HttpError(400,'Invalid purchase recovery secret.');
   const liveCatalog=request.offer.startsWith('mobile_')?null:await new WebsiteCatalogService(store.firestore()).get();
-  if(request.offer==='adventurer' && !liveCatalog?.adventurerAvailable)throw new HttpError(410,'WonderLang — Polyglot (Multiplatform) is not available for purchase.');
+  const privateOnly=request.offer==='adventurer' && !liveCatalog?.adventurerAvailable;
+  if(privateOnly && (!request.campaignId||!liveCatalog?.adventurerPriceId))throw new HttpError(410,'WonderLang — Polyglot (Multiplatform) is not available for purchase.');
   const priceId=request.offer==='adventurer'?liveCatalog!.adventurerPriceId:
     request.offer==='mobile_monthly'||request.offer==='mobile_permanent'?websitePriceId(request.offer):liveCatalog!.priceIds[request.offer as DesktopKind];
   if(!priceId)throw new HttpError(503,'This website offer is not configured.');
   const stripe=stripeClient(),origin=websiteStripeConfiguration().origin;
   const campaigns=request.campaignId?new DiscountLinks(store.firestore(),stripe,origin):null;
   const campaign=campaigns?discountForOffer(await campaigns.get(request.campaignId!),request.offer):null;
+  if(privateOnly && (!campaign||campaign.channel==='website'))throw new HttpError(410,'This offer is not available.');
   if(campaign) {assertDiscountAvailable(campaign,new Date(),request);await campaigns!.assertPublished(campaign);}
   const price=await stripe.prices.retrieve(priceId,{expand:['currency_options']});
   assertWebsitePrice(price,request,true,liveCatalog?.prices,liveCatalog?.adventurerPrices);

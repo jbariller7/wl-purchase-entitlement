@@ -1,3 +1,4 @@
+import { WebsiteCatalogService } from "../../src/catalog/website-service.js";
 import { withLambda, type LambdaHandler } from "@netlify/aws-lambda-compat";
 import { DiscountLinks, assertDiscountAvailable, campaignOffers, discountForOffer } from "../../src/providers/stripe/discount-links.js";
 import { firestore } from "../../src/infrastructure/firebase.js";
@@ -16,7 +17,11 @@ export const lambdaHandler: LambdaHandler = async event => {
     }
     const link=await new DiscountLinks(firestore()).get(event.queryStringParameters?.id??"");
     assertDiscountAvailable(link,new Date());
-    return {...json(200,{...publicCampaign(link),...(campaignOffers(link).length>1?{variants:campaignOffers(link).map(offer=>publicCampaign(discountForOffer(link,offer)))}:{})}),headers:{...json(200,{}).headers,...publicDiscountHeaders([link.expiresAt])}};
+    // Private campaigns may sell Multiplatform independently of public visibility.
+    const catalog=link.channel!=='website' && link.offer==='adventurer'
+      ? await new WebsiteCatalogService(firestore()).get() : null;
+    const privatePrices=catalog?.adventurerPriceId?{adventurerPrices:catalog.adventurerPrices}:{};
+    return {...json(200,{...publicCampaign(link),...privatePrices,...(campaignOffers(link).length>1?{variants:campaignOffers(link).map(offer=>publicCampaign(discountForOffer(link,offer)))}:{})}),headers:{...json(200,{}).headers,...publicDiscountHeaders([link.expiresAt])}};
   } catch(error) { const result=errorResponse(error); return {...result,headers:{...result.headers,'netlify-cdn-cache-control':'no-store','netlify-vary':'query=placement|id'}}; }
 };
 export default withLambda(lambdaHandler);

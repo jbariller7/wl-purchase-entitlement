@@ -72,7 +72,7 @@ function updateCountdowns(){
   [...timer.children].forEach((cell,i)=>{const value=numbers.format(values[i]);if(cell.firstChild.textContent!==value)cell.firstChild.textContent=value;cell.lastChild.textContent=units[i];});
  }
 }
-function offerAvailable(offer){return offer!=='adventurer'||adventurer?.available===true;}
+function offerAvailable(offer){return offer!=='adventurer'||adventurer?.available===true||Number(campaign?.adventurerPrices?.[currency])>0;}
 function renderSaleBanners(campaignOffers){
  saleBanners.replaceChildren();
  if(campaign&&!campaignOffers.length){saleBanners.hidden=true;return;}
@@ -128,7 +128,7 @@ function render(){
  const card=document.createElement('article'),heading=document.createElement('h2'),price=document.createElement('div'),description=document.createElement('p'),buy=document.createElement('a'),options=rememberedOptions[offer]||{};rememberedOptions[offer]=options;
  const isMonthly=offer==='mobile_monthly',isMobile=offer.startsWith('mobile_'),index=['single','polyglot','premium'].indexOf(offer);
  heading.textContent=isAdventurer?ADVENTURER_NAME:isMobile?mobile[lang][isMonthly?0:1]:l[offer];
- const amount=isAdventurer?adventurer.prices[currency]:isMonthly?REGIONAL_PRICES.monthly[currency]:isMobile?mobilePermanentPrices[currency]:prices[currency][index];
+ const amount=isAdventurer?(explicitCampaign?.adventurerPrices??adventurer.prices)[currency]:isMonthly?REGIONAL_PRICES.monthly[currency]:isMobile?mobilePermanentPrices[currency]:prices[currency][index];
  price.className='price';price.textContent=new Intl.NumberFormat(lang,{style:'currency',currency}).format(stripeMinorAmount(currency,amount)/10**currencyFractionDigits(currency))+(isMonthly?mobile[lang][6]:'');
  if(campaign){price.classList.add('sale-price');const regular=document.createElement('del');regular.textContent=price.textContent;regular.style.fontSize='0.6em';const minor=stripeMinorAmount(currency,amount);price.textContent=new Intl.NumberFormat(lang,{style:'currency',currency}).format((minor-Math.round(minor*campaign.percentOff/100))/10**currencyFractionDigits(currency))+(isMonthly?mobile[lang][6]:'');price.append(document.createTextNode(` (−${campaign.percentOff}%) `),regular);}
  description.className='description';description.textContent=isAdventurer?adventurerText[lang]:isMobile?mobile[lang][isMonthly?2:3]:l[offer+'Description'];

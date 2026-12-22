@@ -84,6 +84,14 @@ describe('shop Buy navigation',()=>{
   const buy=cards[0].children.find(node=>node.className==='buy');
   expect(buy.href).toMatch(/offer=polyglot.*campaign=example/);
  });
+ it('opens only Multiplatform on its private link with public sales paused',async()=>{
+  const regional=adventurerRegionalPrices(Object.fromEntries(Object.entries(prices).map(([code,amounts])=>[code,amounts[1]])));
+  const {nodes}=await shop('&campaign=example',null,{offer:'adventurer',id:'example',name:'Private',percentOff:25,adventurerPrices:regional});
+  const cards=nodes.get('offers').children;
+  expect(cards).toHaveLength(1);
+  expect(cards[0].children[1].textContent).toContain('29,92');
+  expect(cards[0].children.find(node=>node.className==='buy').href).toMatch(/offer=adventurer.*campaign=example/);
+ });
  it('shows the fourth edition when explicitly available',async()=>{
   const regional=adventurerRegionalPrices(Object.fromEntries(Object.entries(prices).map(([code,amounts])=>[code,amounts[1]])));
   const {nodes}=await shop('',{available:true,prices:regional});

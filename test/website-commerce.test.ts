@@ -101,7 +101,7 @@ describe('website checkout runtime',()=>{
   const quote=docs.get(`websiteCheckoutRequests/${request.requestId}`);
   expect(quote.claimHash).not.toBe(secret);expect(quote.sessionId).toBe('cs_live_new');
  });
- it('requires explicit opt-in and a configured price for Multiplatform checkout',async()=>{
+ it('requires a configured price and either public visibility or a private Multiplatform campaign',async()=>{
   const {store,docs}=database();
   const selection={...request,offer:'adventurer' as const,mobilePlatform:undefined};
   vi.stubEnv('WEBSITE_ADVENTURER_ENABLED','true');
@@ -110,10 +110,20 @@ describe('website checkout runtime',()=>{
    docs.set('configuration/websiteCatalog',{offers:{adventurer:{stripePriceId:'price_adventurer'}}});
    vi.stubEnv('WEBSITE_ADVENTURER_ENABLED',undefined);
    await expect(startWebsiteCheckout(store,selection,secret)).rejects.toMatchObject({status:410});
-   await expect(startWebsiteCheckout(store,{...selection,campaignId:request.requestId},secret)).rejects.toMatchObject({status:410});
+   await expect(startWebsiteCheckout(store,{...selection,campaignId:request.requestId},secret)).rejects.toMatchObject({status:404});
    vi.stubEnv('WEBSITE_ADVENTURER_ENABLED','false');
    await expect(startWebsiteCheckout(store,selection,secret)).rejects.toThrow('not available');
    expect(api.prices.retrieve).not.toHaveBeenCalled();
+   const campaignId='550e8400-e29b-41d4-a716-446655440001';
+   const link={id:campaignId,offer:'adventurer',name:'Private',active:true,ready:true,couponId:'private_coupon',percentOff:25,expiresAt:null};
+   docs.set('websiteDiscountLinks/'+campaignId,{...link,channel:'website'});
+   const privateRequest={...selection,campaignId,requestId:'550e8400-e29b-41d4-a716-446655440003'};
+   await expect(startWebsiteCheckout(store,privateRequest,secret)).rejects.toMatchObject({status:410});
+   docs.set('websiteDiscountLinks/'+campaignId,{...link,channel:'newsletter'});
+   api.prices.retrieve.mockResolvedValueOnce({active:true,livemode:true,type:'one_time',currency_options:{eur:{tax_behavior:'inclusive',unit_amount:3990}}});
+   api.checkout.sessions.create.mockResolvedValueOnce({id:'cs_live_private',expires_at:Math.floor(Date.now()/1000)+1800,url:'https://checkout.stripe.com/test'});
+   await startWebsiteCheckout(store,privateRequest,secret);
+   expect(api.checkout.sessions.create).toHaveBeenCalledWith(expect.objectContaining({discounts:[{coupon:'private_coupon'}],metadata:expect.objectContaining({wl_discount_link:campaignId,wl_website_offer:'adventurer'})}),expect.anything());
    vi.stubEnv('WEBSITE_ADVENTURER_ENABLED','true');
    api.prices.retrieve.mockResolvedValueOnce({active:true,livemode:true,type:'one_time',currency_options:{eur:{tax_behavior:'inclusive',unit_amount:3990}}});
    await expect(startWebsiteCheckout(store,selection,secret)).resolves.toMatchObject({sessionId:'cs_live_new'});
