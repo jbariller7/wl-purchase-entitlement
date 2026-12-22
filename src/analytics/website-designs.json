@@ -1,6 +1,6 @@
 {
   "fallback": "page-9c72f4a43288f55f8c29",
-  "current": "page-fabad4bfdf9b952ae968",
+  "current": "page-3f7e3072c66fd8402e43",
   "designs": [
     {
       "id": "page-67ecf711e23b3d3b17ca",
@@ -123,6 +123,13 @@
     },
     {
       "id": "page-fabad4bfdf9b952ae968",
+      "variants": {
+        "A": "Control — button to demo form",
+        "B": "Control with translated Steam reviews"
+      }
+    },
+    {
+      "id": "page-3f7e3072c66fd8402e43",
       "variants": {
         "A": "Control — button to demo form",
         "B": "Control with translated Steam reviews"

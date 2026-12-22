@@ -1,14 +1,14 @@
 import copy from './player-reviews.json';
 
 const originals=[
- ['01','32803.e45','profiles/76561199668240954',3408810],
- ['02',"Panda's Mama",'profiles/76561198866882375',3599480],
- ['03','terence.mcsweeney','profiles/76561198273935603',3035140],
- ['04','rosiemaloney294','profiles/76561198789764422',3599480],
- ['05','Of The Watch','id/ofthewatch',3428790],
- ['07','Remeran','profiles/76561198058740297',3035140],
- ['12','engone345','profiles/76561198010883677',3506220],
- ['15','Filoén','profiles/76561198056007635',3599480]
+ ['01','profiles/76561199668240954',3408810],
+ ['02','profiles/76561198866882375',3599480],
+ ['03','profiles/76561198273935603',3035140],
+ ['04','profiles/76561198789764422',3599480],
+ ['05','id/ofthewatch',3428790],
+ ['07','profiles/76561198058740297',3035140],
+ ['12','profiles/76561198010883677',3506220],
+ ['15','profiles/76561198056007635',3599480]
 ];
 let dispose;
 export function showReviews(lang,enabled,assets){
@@ -21,10 +21,10 @@ export function showReviews(lang,enabled,assets){
  root.setAttribute('aria-label',title);
  root.innerHTML=`<div class="review-heading"><img alt="" width="34" height="34"><strong></strong></div>
  <div class="review-body"><button type="button" class="review-thumb"><img alt=""></button>
- <div><q></q><div class="review-credit"><bdi></bdi> · Steam</div>
+ <div><q></q>
  <button type="button" class="review-read"></button></div></div>
  <div class="review-tools"><button type="button">‹</button><output dir="ltr"></output><button type="button">›</button><button type="button"></button></div>
- <dialog aria-labelledby="review-author"><form method="dialog"><h2 id="review-author" dir="auto"></h2><button value="close" autofocus>×</button></form>
+ <dialog aria-label="Steam"><form method="dialog"><strong>Steam</strong><button value="close" autofocus>×</button></form>
  <article></article><a target="_blank" rel="noopener noreferrer"></a><img loading="lazy" alt=""></dialog>`;
  const get=s=>root.querySelector(s), modal=get('dialog');
  const [back,forward,toggle]=root.querySelectorAll('.review-tools button');
@@ -47,16 +47,16 @@ export function showReviews(lang,enabled,assets){
  }
  function slide(index){
   i=(index+originals.length)%originals.length;
-  const [id,author,path,app]=originals[i];
+  const [id,path,app]=originals[i];
   const img='/beyondmockup/assets/player-reviews/review-'+id+'.webp';
   get('.review-thumb img').src=img;
   get('q').textContent=reviews[i].split('|')[0];
-  get('bdi').textContent=get('h2').textContent=author;
+
   get('output').textContent=(i+1)+' / '+originals.length;
   get('a').href='https://steamcommunity.com/'+path+'/recommended/'+app+'/';
   get('article').textContent=reviews[i].replace('|','').replaceAll('~','\n\n');
   get('dialog img').src=img;
-  get('dialog img').alt=author+' · Steam';
+  get('dialog img').alt='Steam '+(i+1)+' / '+originals.length;
   schedule();
  }
  get('.review-read').onclick=get('.review-thumb').onclick=()=>{
@@ -75,7 +75,7 @@ export function showReviews(lang,enabled,assets){
  root.onfocusin=e=>{if(e.target!==toggle){paused=true;schedule()}};
  document.addEventListener('visibilitychange',schedule);
  const obs=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule()});
- document.getElementById('hero-actions').after(root);
+ document.getElementById('top').append(root);
  obs.observe(root);slide(0);
  dispose=()=>{obs.disconnect();document.removeEventListener('visibilitychange',schedule);clearTimeout(timer);root.remove();dispose=null};
 }

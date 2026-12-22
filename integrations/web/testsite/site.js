@@ -129,8 +129,8 @@ if(trailer){
 }
 function displayPage(page){
  // Keep the previous inline-form treatment for existing assignments during deployment.
- legacyLayout=page.design!==design;
- if(page.design!==design&&!['page-9dca316dfa7ba9911c7f','page-9c72f4a43288f55f8c29','page-8680a5b29f5adfd5e53b'].includes(page.design)){const target=new URL('/testsite/versions/'+page.design+'/',location.origin);target.search=location.search;target.hash=location.hash;location.replace(target.href);return false;}
+ legacyLayout=page.design!==design&&page.design!=='page-fabad4bfdf9b952ae968';
+ if(legacyLayout&&!['page-9dca316dfa7ba9911c7f','page-9c72f4a43288f55f8c29','page-8680a5b29f5adfd5e53b'].includes(page.design)){const target=new URL('/testsite/versions/'+page.design+'/',location.origin);target.search=location.search;target.hash=location.hash;location.replace(target.href);return false;}
  variant=page.variant;
  window.wlExperiment=enrollment?{experimentId:enrollment.experimentId,variant}:null;
  window.dispatchEvent(new Event('wl-measurement-changed'));
