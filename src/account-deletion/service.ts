@@ -192,7 +192,7 @@ export class AccountDeletionService {
   }
 
   private legacyPersonalDataSubject(orders: QueryDocumentSnapshot[], keys: QueryDocumentSnapshot[]): LegacyPersonalDataSubject {
-    const emails = orders
+    const emails = orders.filter(order=>!order.data().giftTransferred)
       .map((order) => order.data().buyerEmail)
       .filter((email): email is string => typeof email === "string" && email.length > 0);
     const sheetAssignments = keys.map((key) => {
@@ -286,7 +286,7 @@ export class AccountDeletionService {
     const orders=await this.db.collection('websiteOrders').where('claimedByUid','==',uid).get();
     for(const doc of orders.docs){
       const data=doc.data(),batch=this.db.batch();
-      batch.set(doc.ref,{claimedByUid:deletedUid,buyerEmail:FieldValue.delete(),claimHash:FieldValue.delete(),personalDataErasedAt:now.toISOString()},{merge:true});
+      batch.set(doc.ref,{claimedByUid:deletedUid,buyerEmail:FieldValue.delete(),giftRecipient:FieldValue.delete(),entitlementEmail:FieldValue.delete(),claimHash:FieldValue.delete(),personalDataErasedAt:now.toISOString()},{merge:true});
       if(typeof data.request?.requestId==='string')batch.delete(this.db.collection('websiteCheckoutRequests').doc(data.request.requestId));
       batch.set(this.db.collection('legacyFulfillments').doc(doc.id),{keys:FieldValue.delete(),personalDataErasedAt:now.toISOString()},{merge:true});
       await batch.commit();
@@ -300,6 +300,19 @@ export class AccountDeletionService {
     if (!request.exists || request.data()?.state !== "scheduled") return { skipped: true, reason: "not_scheduled" };
     if (Date.parse(String(request.data()?.deleteAfter)) > now.getTime()) return { skipped: true, reason: "recovery_window_active" };
     const deletedUid = `deleted_${sha256(uid)}`;
+    // Remove gift contact details without changing the other party's access.
+    for(const field of ['sender','acceptedBy']){
+      const gifts=await this.db.collection('purchaseGifts').where(field,'==',uid).get();
+      for(const gift of gifts.docs){
+        const g=gift.data();
+        if(field==='sender'&&g.status==='completed'){
+          await this.db.collection('websiteOrders').doc(g.sessionId).update({buyerEmail:FieldValue.delete()});
+          if(g.delivery)await this.db.collection('legacyOrders').doc(g.sessionId).update({buyerEmail:FieldValue.delete()});
+        }
+        await gift.ref.update({[field]:deletedUid,...(field==='sender'?{from:FieldValue.delete()}:{recipient:FieldValue.delete()}),
+          ...(['review','pending'].includes(g.status)?{status:'cancelled',recipient:FieldValue.delete()}:{})});
+      }
+    }
     await this.scrubWebsiteOrders(uid,deletedUid,now);
     const user = await this.db.collection("users").doc(uid).get();
     const storeAccountToken = user.data()?.storeAccountToken as string | undefined;

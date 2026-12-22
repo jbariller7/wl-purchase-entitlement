@@ -70,7 +70,7 @@ export async function accountDirectory(db: Firestore, auth: Auth, f: Filters, no
       const batch = await Promise.all(docs.slice(i, i + 10).map(async doc => {
       const data = doc.data();
       // Only fetch account data for orders matching the buyer email in combined searches.
-      if(f.source==="buyerEmail" && (!f.q || typeof data.buyerEmail!=="string" || !data.buyerEmail.toLowerCase().includes(f.q.toLowerCase()))) return null;
+      if(f.source==="buyerEmail" && (!f.q || typeof data.buyerEmail!=="string" || ![data.buyerEmail,data.entitlementEmail].some(v=>typeof v==="string"&&v.toLowerCase().includes(f.q.toLowerCase())))) return null;
       const product = products[data.request?.offer];
       if (!product) return null;
       const uid = typeof data.claimedByUid === "string" ? data.claimedByUid : null;
@@ -79,8 +79,8 @@ export async function accountDirectory(db: Firestore, auth: Auth, f: Filters, no
       const entitlements = projectEntitlements(uid || "pending", grants, now, 0);
       // Purchase filters describe this order, not unrelated account grants.
       entitlements.pcMacAccess = Boolean(PRODUCT_CAPABILITIES[product].pcMacAccess);
-      const row = { uid, email: typeof data.buyerEmail === "string" ? data.buyerEmail : null, name: account?.displayName || null, disabled: account?.disabled || false, entitlements };
-      return matchesDirectory(row, f) ? { ...row, entitlements: summary(entitlements), emailVerified: account?.emailVerified || false, createdAt: data.createdAt || null, lastSignInAt: account?.metadata.lastSignInTime || null, purchase: { sessionId: doc.id, orderedAt: new Date(data.sourceEventCreated * 1000).toISOString(), offer: data.request.offer, productLabel: PURCHASE_LABELS[data.request.offer], delivery: data.request.delivery || null, claimed: Boolean(uid) } } : null;
+      const row = { uid, ...(data.transferredAt ? {emails:[data.entitlementEmail],transferDate:data.transferredAt} : {}), email: typeof data.buyerEmail === "string" ? data.buyerEmail : null, name: account?.displayName || null, disabled: account?.disabled || false, entitlements };
+      return matchesDirectory(row, f) ? { ...row, entitlements: summary(entitlements), emailVerified: account?.emailVerified || false, createdAt: data.createdAt || null, lastSignInAt: account?.metadata.lastSignInTime || null, purchase: { sessionId: doc.id, orderedAt: new Date(data.sourceEventCreated * 1000).toISOString(), offer: data.request.offer, productLabel: PURCHASE_LABELS[data.request.offer]+(data.transferredAt?' · Gift → '+data.entitlementEmail:''), delivery: data.request.delivery || null, claimed: Boolean(uid) } } : null;
       }));
       rows.push(...batch.filter(row => row !== null));
     }

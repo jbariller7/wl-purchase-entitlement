@@ -1,3 +1,4 @@
+import gifts from '../../../src/email/gift-text.json';
 import {passwordText} from "./password-text.js";
 // Manually authored account-summary translations. Authentication, billing and
 // security workflows still require a separate full localization review.
@@ -127,6 +128,8 @@ for (const [locale, value] of Object.entries(premiumCloudRequirement)) {
   if (dictionaries[locale]) dictionaries[locale]["Cloud save requires a Premium Lifetime Pass."] = value;
 }
 export function translateSummary(value, language) {
+  const giftIndex=gifts.en.indexOf(value);
+  if(giftIndex>=0)return (gifts[language]||gifts.en)[giftIndex];
   const passwordIndex = passwordText.en.indexOf(value);
   if (passwordIndex >= 0) return (passwordText[language] || passwordText.en)[passwordIndex];
   const loginIndex = loginText.en.indexOf(value);

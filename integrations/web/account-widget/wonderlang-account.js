@@ -20,6 +20,7 @@ import {
 } from "firebase/auth";
 import { friendlyAccountError } from "./auth-errors.js";
 import { formatLoginProviders, friendlyLoginProvider } from "./provider-labels.js";
+import {showGifts} from "./gifts.js";
 import { installAccountLanguagePicker, translateSummary } from "./account-languages.js";
 import "./wonderlang-account.css";
 
@@ -134,6 +135,7 @@ const html = `
         <div><span>PC / Mac</span><strong data-field="desktop-access">—</strong></div>
         <div><span>Future content</span><strong data-field="future-content">—</strong></div>
       </div>
+      <section class="wl-profiles" data-gifts hidden></section>
       <section class="wl-profiles" data-section="profiles" aria-label="Save profiles">
         <div class="wl-profiles-header"><div><p class="wl-eyebrow">WONDERLANG CLOUD</p><h3>Save profiles</h3></div><button type="button" data-action="refresh-profiles" class="wl-secondary">Refresh profiles</button></div>
         <p>These are your cloud backups, not the saves currently on this device. Sync from the game to update them.</p>
@@ -522,6 +524,7 @@ class WonderLangAccount extends HTMLElement {
   }
 
   async renderUser(user) {
+    const gifts=this.querySelector("[data-gifts]");gifts.hidden=true;gifts.textContent='';
     this.user = user;
     if (showPasswordState(this, user)) return;
     this.querySelector('[data-section="reviewer-mobile"]').hidden = !user?.emailVerified && !["store-reviewer-apple", "store-reviewer-google"].includes(user?.uid);
@@ -588,6 +591,7 @@ class WonderLangAccount extends HTMLElement {
       this.account = await this.request("/api/v1/me");
       this.querySelector("[data-password-verification]").hidden = this.account.emailVerified === true;
       if(!demoMode && this.account.emailVerified){try{this.websitePurchases=(await this.request('/api/v1/website/purchases',{method:'POST',body:{}})).purchases||[];}catch(error){purchaseError=error;}}
+      if(!demoMode && this.account.emailVerified && this.user===user)void showGifts(this,user);
       const ent = this.account.entitlements;
       void this.loadCloudProfiles();
       const access = ent.accessKind === "premium_lifetime" ? "Premium Lifetime Pass"

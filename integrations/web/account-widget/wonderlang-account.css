@@ -114,3 +114,10 @@ wonderlang-account input, wonderlang-account select { background: #21142e; borde
 .wl-password-form p{margin:0}
 [data-password-verification],[data-password-recovery]{padding:16px;border:1px solid #ffffff40;border-radius:12px;margin-block:18px}
 [data-password-verification][hidden],[data-password-recovery][hidden]{display:none}
+
+[data-gifts] article {margin-block:1rem;padding:1rem;border:1px solid #ffffff40;border-radius:14px;overflow-wrap:anywhere}
+[data-gifts] summary {font-weight:700;color:#ffda70;padding-block:.7rem}
+[data-gifts] .wl-gift-form {display:grid;gap:1rem;margin-top:.75rem}
+[data-gifts] .wl-gift-form input[type=email] {display:block;width:100%;box-sizing:border-box;margin-top:.4rem}
+[data-gifts] p:empty {display:none}
+[data-gifts] button {white-space:normal}

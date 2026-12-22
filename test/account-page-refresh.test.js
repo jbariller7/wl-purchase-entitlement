@@ -6,7 +6,7 @@ import { dictionaries, languages, translateSummary } from "../integrations/web/a
 import { friendlyLoginProvider, formatLoginProviders } from "../integrations/web/account-widget/provider-labels.js";
 const source = readFileSync(new URL("../integrations/web/account-widget/wonderlang-account.js", import.meta.url), "utf8");
 function widget() {
-  const context = vm.createContext({HTMLElement: class {}, location: {href:""}, encodeURIComponent, showPasswordState, demoMode: false, friendlyLoginProvider, formatLoginProviders});
+  const context = vm.createContext({HTMLElement: class {}, location: {href:""}, encodeURIComponent, showGifts:vi.fn(), showPasswordState, demoMode: false, friendlyLoginProvider, formatLoginProviders});
   vm.runInContext(source.slice(source.indexOf("class WonderLangAccount extends"), source.indexOf('customElements.define("wonderlang-account"')) + "\nglobalThis.Widget = WonderLangAccount;", context);
   const page = new context.Widget();
   let status;
@@ -30,6 +30,7 @@ describe("account page refresh", () => {
       cloudSave:{profileCount:0}
     }:{purchases:[]});
     await page.renderUser({uid:'google-account',email:null,emailVerified:false,providerData:[{providerId:'google.com'}]});
+    expect(context.showGifts).toHaveBeenCalledWith(page,page.user);
     expect(page.request.mock.calls.map(([path])=>path)).toEqual(['/api/v1/me','/api/v1/website/purchases']);
     expect(nodes['[data-field="access"]'].textContent).toBe('Premium Lifetime Pass');
     expect(nodes['[data-field="email"]'].textContent).toBe('buyer@gmail.com');

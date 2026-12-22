@@ -1,3 +1,4 @@
+import {giftAction} from "../../src/providers/stripe/gifts.js";
 import { ReviewerAccounts } from "../../src/admin/reviewer-accounts.js";
 import { resolveAccountIdentity } from "../../src/identity/account-email.js";
 import { requestAccountVerification } from "../../src/email/account-verification.js";
@@ -147,6 +148,7 @@ function userRateLimitPolicy(method: string, path: string): RateLimitPolicy {
   if (path === "/v1/reviewer/mobile-link" || path === "/v1/me/mobile-sign-in-link") return { action: "reviewer-mobile-link", limit: 10, windowSeconds: 10 * 60 };
   if (path === "/v1/checkout") return { action: "checkout", limit: 8, windowSeconds: 10 * 60 };
   if (path === "/v1/billing-portal") return { action: "billing-portal", limit: 10, windowSeconds: 10 * 60 };
+  if(path==="/v1/website/gifts")return {action:"website-gifts",limit:20,windowSeconds:3600};
   if (path === "/v1/legacy/claim") return { action: "legacy-claim", limit: 10, windowSeconds: 60 * 60 };
   if (path === "/v1/google-play/claim" || path === "/v1/apple/claim") return { action: "store-claim", limit: 30, windowSeconds: 10 * 60 };
   if (path === "/v1/me/revoke-sessions" || path.startsWith("/v1/me/deletion-")) return { action: "account-security", limit: 10, windowSeconds: 10 * 60 };
@@ -485,6 +487,10 @@ async function dispatch(event: HandlerEvent): Promise<HandlerResponse> {
     return json(200, await claimWebsiteOrder(store, user, body.sessionId, body.claimSecret as string | undefined));
   }
 
+  if(event.httpMethod==="POST" && (path==="/v1/website/gifts"||path==="/v1/website/gifts/list")){
+    const body=path.endsWith("/list")?{action:"list"}:parseJsonBody(event.body);
+    return json(200,await giftAction(store,user,body));
+  }
   if(event.httpMethod === "POST" && path === "/v1/website/purchases")return json(200,{purchases:await discoverWebsitePurchases(store,user)});
   if(event.httpMethod === 'POST' && path === '/v1/website/mobile-platform'){
     const input=z.object({sessionId:z.string().regex(/^cs_[A-Za-z0-9_]+$/),platform:z.enum(['android','ios'])}).strict().parse(parseJsonBody(event.body));

@@ -268,6 +268,9 @@ function renderDirectory() {
   const pending = directory.filters.source === "pending";
   const purchases = directory.filters.source === "purchases";
   return `<section id="customer-directory" class="panel form-panel customer-directory"><header><div><p class="section-kicker">ACCOUNT DIRECTORY</p><h3>${purchases ? "Website purchasers" : pending ? "Pending grants" : "Accounts and website purchases"}</h3></div></header>
+  <details id="gift-reviews"><summary>Gift transfers · Steam and itch.io</summary>
+  <p>Verify the original key or link is unused and can safely pass to the recipient. If you cannot verify this, leave the transfer pending or decline it. Approval sends an invitation and does not issue a replacement key.</p>
+  <button type="button" class="button secondary" data-load-gifts>Review requests</button><div data-gift-list role="status"></div></details>
   <form id="directory-filters" class="stack-form"><label>Search part of an email, name or UID<input name="q" type="search" value="${escapeHtml(directory.filters.q)}" placeholder="e.g. gmail, Alice, or part of an account ID"></label>
   <div class="customer-filter-grid">
   ${directorySelect("source", "List", [["registered", "Accounts + buyer search"], ["pending", "Pending first sign-in"], ["purchases", "Website purchases (all buyers)"]])}
@@ -899,6 +902,39 @@ function bindView() {
     finally { button.disabled=false; }
   });
   document.querySelector('[data-test-order-email]')?.addEventListener('click',async(event)=>{const button=event.currentTarget;button.disabled=true;try{await mutate('/admin-api/v1/order-emails/test',{},'Test accepted by Google. Check jonathan@wonderlang.app for delivery.');}finally{button.disabled=false;}});
+  document.querySelector('[data-load-gifts]')?.addEventListener('click',async()=>{
+    const list=document.querySelector('[data-gift-list]');
+    const call=body=>api('/api/v1/website/gifts',{method:'POST',body});
+    list.textContent='Loading…';
+    try{
+      const {items}=await call({action:'review'});
+      list.textContent=items.length?'':'No pending gift reviews.';
+      for(const row of items){
+        const div=document.createElement('div');
+        div.style.overflowWrap='anywhere';
+        const info=document.createElement('p');
+        info.textContent=[row.from+' → '+row.recipient,row.offer,row.language,row.delivery==='steam'?'Steam':'itch.io',row.sessionId,'Expires '+new Date(row.expiresAt).toLocaleString()].filter(Boolean).join(' · ');
+        div.append(info);
+        const msg=document.createElement('p');
+        for(const action of ['approve','reject']){
+          const b=document.createElement('button');b.type='button';b.className='button secondary';
+          b.textContent=action==='approve'?'Confirm unused and invite':'Decline transfer';
+          b.onclick=async()=>{
+            if(!confirm(action==='approve'?'I verified the key or link is unused. Invite '+row.recipient+'?':'Decline this transfer?'))return;
+            b.disabled=true;
+            try{
+              const response=await call({action,id:row.id,confirmed:true});
+              if(response.errorCode==='login')msg.textContent='Sign out and back in to continue.';
+              else if(response.ok)div.textContent=response.notified===false?'Approved. Email failed. Ask the recipient to sign in directly.':action==='approve'?'Invitation sent.':'Declined.';
+            }catch{msg.textContent='Unable to update. Check the order, key assignment and request status.'}
+            finally{b.disabled=false}
+          };
+          div.append(b);
+        }
+        div.append(msg);list.append(div);
+      }
+    }catch{list.textContent='Unable to load gift reviews.'}
+  });
   document.querySelector("#directory-filters")?.addEventListener("submit", event => {
     event.preventDefault(); directory.filters = Object.fromEntries(new FormData(event.currentTarget));
     directory.cursor = null; directory.history = []; directory.resultPage = 0; state.customer = null; loadView("customers");

@@ -17,7 +17,7 @@ import { DiscountLinks, assertDiscountAvailable, applyDiscountToSession, discoun
 const digest=(s:string)=>createHash('sha256').update(s).digest('hex');
 const id=(v:string|{id:string}|null|undefined)=>typeof v==='string'?v:v?.id;
 interface Quote {request:WebsiteSessionRequest;priceId:string;claimHash:string;conversionTokenHash?:string;sessionId?:string;createdAt:string;experimentToken?:string|null;saleRevision?:string;}
-interface WebsiteOrder extends Quote {sessionId:string;buyerEmail:string;sourceEventId:string;sourceEventCreated:number;claimedByUid?:string;}
+interface WebsiteOrder extends Quote {giftRecipient?:string;giftId?:string;giftStatus?:string;giftExpiry?:string;transferredAt?:string;entitlementEmail?:string;sessionId:string;buyerEmail:string;sourceEventId:string;sourceEventCreated:number;claimedByUid?:string;}
 // Shared by browser purchase discovery and the account refresh used by native apps.
 // Keep delivery/key lookups out of sign-in: only reconcile verified purchases here.
 export async function claimMatchingWebsitePurchases(store:EntitlementStore,user:DecodedIdToken){
@@ -62,7 +62,7 @@ export async function ownedWebsitePurchases(db: FirebaseFirestore.Firestore, uid
     };
   }));
   const entries = purchases.map(({id, order}) => ({
-    id, buyerEmail: order.buyerEmail, offer: order.request.offer, learningLanguage: order.request.learningLanguage ?? null,
+    id, giftOrder:order, buyerEmail: order.buyerEmail, offer: order.request.offer, learningLanguage: order.request.learningLanguage ?? null,
     delivery: order.request.delivery ?? null, mobilePlatform: order.request.mobilePlatform ?? null,
     sheetTab: order.request.delivery ? websiteDesktopRoute(order.request)?.sheetTab : undefined,
     grant: grants.find(item => item.uid === uid && item.metadata?.stripeCheckoutSessionId === id)
@@ -80,7 +80,12 @@ export async function ownedWebsitePurchases(db: FirebaseFirestore.Firestore, uid
         deliveryStatus = "unavailable";
       }
     }
+    const o='giftOrder' in entry ? entry.giftOrder : undefined;
+    const eligible=o && !o.transferredAt && grant?.provider==='stripe' && grant.state==='active' && !grant.providerSubscriptionId &&
+      grant.product===websiteOfferProducts[o.request.offer] && o.request.offer!=='mobile_monthly' && isGrantEffective(grant,+now);
+    const pending=eligible && o.giftId && Date.parse(o.giftExpiry??'')>+now;
     return {
+      ...(eligible?{gift:pending?{id:o.giftId,status:o.giftStatus,expiresAt:o.giftExpiry,recipient:o.giftRecipient}:{status:'available'},orderedAt:o.createdAt}:{}),
       sessionId: id, offer, learningLanguage, delivery, keys, deliveryStatus, state: grant?.state ?? "pending",
       mobilePlatform: offer === "premium" || offer === "adventurer" ? "all" : grant?.metadata?.primaryMobilePlatform ?? entry.mobilePlatform ?? "later",
       mobileSelectionPending: false, subscriptionId: grant?.providerSubscriptionId ?? null
@@ -265,6 +270,7 @@ export async function claimWebsiteOrder(store:EntitlementStore,user:DecodedIdTok
     if(!snap.exists)throw new HttpError(409,'Payment confirmation is pending. Please try again shortly.');
   }
   const order=snap.data() as WebsiteOrder;
+  if(order.transferredAt)throw new HttpError(409,"This purchase has already been transferred.");
   if(order.buyerEmail!==email&&(!claimSecret||digest(claimSecret)!==order.claimHash))throw new HttpError(403,'Sign in with your purchase email or use your private purchase activation link.');
   const session=await stripeClient().checkout.sessions.retrieve(sessionId,{expand:['payment_intent.latest_charge','subscription']});
   if(session.payment_status!=='paid'&&session.payment_status!=='no_payment_required')throw new HttpError(403,'This checkout has not been paid.');
@@ -275,7 +281,7 @@ export async function claimWebsiteOrder(store:EntitlementStore,user:DecodedIdTok
   const transactionId=request.offer==='mobile_monthly'?subscription?.id:id(session.payment_intent)??session.id;
   if(!transactionId)throw new Error('Purchase transaction is missing.');
   // Reserve the order once. A failed later write can retry only for this same UID.
-  await store.firestore().runTransaction(async tx=>{const current=await tx.get(ref);const claimed=current.data()?.claimedByUid;if(claimed&&claimed!==user.uid)throw new HttpError(409,'This purchase is already attached to another account.');tx.update(ref,{claimedByUid:user.uid,claimedAt:new Date().toISOString()});});
+  await store.firestore().runTransaction(async tx=>{const current=await tx.get(ref);const claimed=current.data()?.claimedByUid;if(current.data()?.transferredAt||(claimed&&claimed!==user.uid))throw new HttpError(409,'This purchase is already attached to another account.');tx.update(ref,{claimedByUid:user.uid,claimedAt:new Date().toISOString()});});
   const product=websiteOfferProducts[request.offer];
   const periodEnd=subscription?Math.max(...subscription.items.data.map(x=>x.current_period_end)):undefined;
   const state:LedgerGrant['state']=subscription&&!['active','trialing'].includes(subscription.status)?'expired':'active';
