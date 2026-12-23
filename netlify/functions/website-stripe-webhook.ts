@@ -1,3 +1,4 @@
+import {beyondEvent} from '../../src/beyond-preorders.js';
 import {classicEvent} from '../../src/upgrades/classic.js';
 import {upgradeEvent} from '../../src/upgrades/service.js';
 import {withLambda,type LambdaHandler} from '@netlify/aws-lambda-compat';
@@ -41,6 +42,7 @@ export const lambdaHandler:LambdaHandler=async request=>{
  if(!event.livemode)return {statusCode:400,body:'Website checkout expects live events'};
  const store=new EntitlementStore(firestore());
  try{
+  if(await beyondEvent(firestore(),stripe,event))return {statusCode:200,body:'Beyond preorder recorded'};
   if(await classicEvent(store,event))return {statusCode:200,body:'Classic upgrade acknowledged'};
   if(await upgradeEvent(firestore(),event,stripe))return {statusCode:200,body:'Upgrade acknowledged'};
   if(await isVipStripeEvent(event,stripe)){

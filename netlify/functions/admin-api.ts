@@ -202,6 +202,10 @@ async function dispatch(event: HandlerEvent): Promise<HandlerResponse> {
     }
     if (event.httpMethod === "POST") return json(201, await discounts.create(discountLinkSchema.parse(body(discountLinkSchema, event)), actor, now));
   }
+  if(path==='/v1/beyond-preorders'&&event.httpMethod==='GET'){
+    const orders=await db.collection('beyondPreorders').orderBy('paidAt','desc').get();
+    return json(200,{orders:orders.docs.map(d=>({paymentId:d.id,...d.data()}))});
+  }
   if(path==='/v1/stripe-sales'&&event.httpMethod==='GET')return json(200,await salesMonth(db,event.queryStringParameters?.month));
   if(path==='/v1/experiments'){
     if(event.httpMethod==='GET'){

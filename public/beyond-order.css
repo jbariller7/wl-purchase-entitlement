@@ -1,0 +1,20 @@
+#Beyond{gap:0;background:#f1ebfc}
+#Beyond figure{margin:0;padding:clamp(12px,2vw,28px);text-align:center}
+#Beyond video{display:block;width:100%;aspect-ratio:1656/950;background:#211333;border-radius:14px;box-shadow:0 12px 26px #2c13572b}
+#Beyond figure a,.bp-panel a{display:inline-block;text-decoration:underline;color:#583692;font-weight:700}
+#Beyond figure a{margin-top:16px}
+#Beyond .button{margin:5px 8px 5px 0;white-space:normal;height:auto}
+.bp-panel{background:#f1ebfc;border-radius:20px;margin-top:12px;padding:clamp(16px,3vw,34px);color:#271c43;overflow-wrap:anywhere}
+.bp-panel [hidden],.bp-panel[hidden]{display:none}
+.bp-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.bp-head h3,.bp-editions h4{margin:0;font-size:clamp(20px,2vw,27px);line-height:1.2}
+.bp-panel select{background:#fff;border:1px solid #9687b5;border-radius:10px;padding:12px 8px;font:inherit;color:inherit;max-width:100%}
+.bp-editions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.bp-editions article{display:grid;grid-template-rows:auto auto 1fr auto;gap:14px;background:white;padding:clamp(14px,2vw,26px);border-radius:16px}
+.bp-editions strong{font-size:24px;color:#6931a2}
+.bp-editions label{display:flex;flex-direction:column;justify-content:flex-end;gap:10px;min-width:0}
+.bp-editions .button{white-space:normal;height:auto}
+.bp-terms{line-height:1.6;margin:18px 0}
+.bp-panel [role=status]{font-size:20px;font-weight:700;margin:0}
+.bp-panel [role=alert]:empty{display:none}
+@media(max-width:760px){.bp-editions{grid-template-columns:1fr}#Beyond{grid-template-columns:1fr}}

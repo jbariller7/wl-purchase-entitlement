@@ -60,6 +60,10 @@ export function publicCopy(text){
  if(result.includes('id="funding"')){
   result=result.replaceAll('href="https://www.paypal.com/ncp/payment/J3A526K72ULZS" target="_blank" rel="noopener" data-t="fundAction"','href="https://www.paypal.com/ncp/payment/J3A526K72ULZS" target="_blank" rel="noopener" data-event="paypal_click" data-t="fundAction"');
  }
+ if(result.includes('id="Beyond"')&&!result.includes('/beyond-order.js')){
+  result=result.replace(/<img [^>]*src="[^"]*\/assets\/beyond\.webp"[^>]*>/,'<img src="/beyond-capsule.png" alt="WonderLang Beyond" loading="lazy" width="1656" height="950">')
+   .replace('</head>','<link rel="stylesheet" href="/beyond-order.css"><script defer src="/beyond-order.js"></script></head>');
+ }
  // Update shared media for both active variants without changing experiment IDs.
  if(result.includes('id="hero-trailer"')&&result.includes('id="gallery"')&&!result.includes('/gameplay/showcase.js')){
   result=result.replace(/(<div class="demo-art"><img [^>]*src=")[^"]+forest\.webp"/,'$1/gameplay/windmill-720.webp"');

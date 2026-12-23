@@ -16,7 +16,7 @@ export function assertDesktopKind(kind:string): asserts kind is DesktopKind {
 }
 export type WebsitePriceTable=Record<string,string[]>;
 export interface WebsitePriceChange {unitAmount?:number;currency?:string;percentChange?:number;}
-function stripePriceAmounts(regional:Record<string,string>) {
+export function stripePriceAmounts(regional:Record<string,string>) {
  return {
   currency:'usd',unit_amount:stripeMinorAmount('USD',regional.USD!),tax_behavior:'inclusive' as const,
   currency_options:Object.fromEntries(Object.entries(regional).filter(([code])=>code!=='USD')

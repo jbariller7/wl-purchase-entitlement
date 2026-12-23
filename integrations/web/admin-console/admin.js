@@ -199,6 +199,25 @@ function majorAmount(currency, unitAmount) {
   return (Number(unitAmount) / 10 ** digits).toFixed(digits);
 }
 
+function beyondOrders({orders}){
+ const waiting=orders.filter(o=>o.status==='awaiting_release');
+ const columns=['status','email','edition','platform','mobile','locale','paidAt','amount','paymentId'];
+ const values=o=>[o.status,o.email,o.edition==='multi'?'Multiplatform Adventure':'Single Platform',
+  ({steam:'PC/Mac Steam',itch:'PC/Mac itch.io',ios:'iOS',android:'Android'})[o.platform],
+  o.mobile.join(' + '),o.locale,o.paidAt,new Intl.NumberFormat('en',{style:'currency',currency:o.currency,currencyDisplay:'code'}).format(o.amount/10**new Intl.NumberFormat('en',{style:'currency',currency:o.currency}).resolvedOptions().maximumFractionDigits),o.paymentId];
+ const rows=orders.map(o=>'<tr>'+values(o).map(v=>'<td>'+escapeHtml(String(v))+'</td>').join('')+'</tr>').join('');
+ return {html:`<section class="panel"><h2>WonderLang Beyond preorders</h2>
+  <p>${waiting.length} awaiting release · ${orders.length} total. Refunds and disputes are excluded from the delivery file. Process cancellations in Stripe.</p>
+  <button class="button primary" id="bp-download" ${waiting.length?'':'disabled'}>Download release list (CSV)</button>
+  <div style="overflow:auto"><table><thead><tr><th>Status</th><th>Email</th><th>Edition</th><th>Platform</th><th>Mobile</th><th>Language</th><th>Recorded (UTC)</th><th>Paid</th><th>Stripe payment</th></tr></thead><tbody>${rows}</tbody></table></div></section>`,
+  download(){
+   const quote=v=>'"'+String(v).replace(/^[=+@-]/,"'function stripeHistory").replaceAll('"','""')+'"';
+   const csv=[columns,...waiting.map(values)].map(row=>row.map(quote).join(',')).join('\r\n');
+   const a=document.createElement('a');a.download='wonderlang-beyond-release.csv';
+   a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }};
+}
+
 function stripeHistory(data){
  const labels={app_A:'.app A',app_B:'.app B',net:'.net',demo:'Demo',unknown:'Unassigned'};
  const esc=escapeHtml;
@@ -222,12 +241,13 @@ function stripeHistory(data){
  <p id="no-sales" ${rows?'hidden':''}>No payments for this selection.</p></section>`;
 }
 let stripeMonth='';
-const views = { stripe:"Stripe sales", steam: "Steam attribution", overview: "Overview", customers: "Customers", contacts: "Contacts", vip: "Beyond VIP", discounts: "Discount links", sales: "Website sales", experiments: "Website A/B tests", billing: "Billing & prices", imports: "Imports", operations: "Operations", inventory: "Key inventory", audit: "Audit history", settings: "Settings" };
+const views = { preorders:"Beyond preorders", stripe:"Stripe sales", steam: "Steam attribution", overview: "Overview", customers: "Customers", contacts: "Contacts", vip: "Beyond VIP", discounts: "Discount links", sales: "Website sales", experiments: "Website A/B tests", billing: "Billing & prices", imports: "Imports", operations: "Operations", inventory: "Key inventory", audit: "Audit history", settings: "Settings" };
 const endpoints = {
   steam: "/.netlify/functions/steam-attribution-admin",
   stripe: "/admin-api/v1/stripe-sales",
   experiments: "/admin-api/v1/experiments",
   contacts: "/admin-api/v1/contacts",
+  preorders: "/admin-api/v1/beyond-preorders",
   vip: "/admin-api/v1/beyond-vip",
   discounts: "/admin-api/v1/discount-links",
   sales: "/admin-api/v1/discount-links",
@@ -517,6 +537,7 @@ function demoApi(path, options) {
     };
   }
   if(path==="/.netlify/functions/steam-attribution-admin") {if(options.method==="POST")throw Error("Steam reconciliation requires an authenticated production admin.");return {clicks:[],reports:[],allocations:[],truncated:false};}
+  if(path.startsWith("/admin-api/v1/beyond-preorders"))return {orders:[]};
   if(path.startsWith('/admin-api/v1/beyond-vip'))return {reservations:[],nextCursor:null};
   if(path.startsWith('/admin-api/v1/contacts'))return {messages:[],nextCursor:null};
   if(path.startsWith('/admin-api/v1/experiments'))return demoExperiments(path,options);
@@ -806,10 +827,12 @@ async function loadView(view) {
     }
     else if (view === "imports") data = await api("/admin-api/v1/imports");
     else if(view==='stripe')data=await api(endpoints.stripe+(stripeMonth?'?month='+encodeURIComponent(stripeMonth):''));
-    else if (["steam", "vip", "contacts", "discounts", "sales", "experiments", "billing", "operations", "inventory", "audit", "settings"].includes(view)) data = await api(endpoints[view]);
+    else if (["preorders", "steam", "vip", "contacts", "discounts", "sales", "experiments", "billing", "operations", "inventory", "audit", "settings"].includes(view)) data = await api(endpoints[view]);
     if (revision !== viewLoadRevision || state.view !== view) return;
-    const content = view==='stripe'?stripeHistory(data):view === "steam" ? renderSteamAttribution(data) : view === "vip" ? renderVip(data) : view === "contacts" ? renderContacts(data) : view === "experiments" ? renderExperiments(data) : (view === "discounts" || view === "sales") ? renderDiscountLinks(data,view === "sales") : view === "overview" ? renderOverview(data) : view === "customers" ? renderCustomers() : view === "billing" ? renderBilling(data) : view === "imports" ? renderImports(data) : view === "operations" ? renderOperations(data) : view === "inventory" ? renderInventory(data) : view === "audit" ? renderAudit(data) : renderSettings(data);
+    const preorderView=view==='preorders'?beyondOrders(data):null;
+    const content = preorderView?preorderView.html:view==='stripe'?stripeHistory(data):view === "steam" ? renderSteamAttribution(data) : view === "vip" ? renderVip(data) : view === "contacts" ? renderContacts(data) : view === "experiments" ? renderExperiments(data) : (view === "discounts" || view === "sales") ? renderDiscountLinks(data,view === "sales") : view === "overview" ? renderOverview(data) : view === "customers" ? renderCustomers() : view === "billing" ? renderBilling(data) : view === "imports" ? renderImports(data) : view === "operations" ? renderOperations(data) : view === "inventory" ? renderInventory(data) : view === "audit" ? renderAudit(data) : renderSettings(data);
     appNode.innerHTML = shell(content); bindShell(); bindView();
+    if(preorderView)document.getElementById('bp-download').onclick=preorderView.download;
     if(view==='stripe'){
       document.querySelector('#stripe-month').onchange=e=>{stripeMonth=e.target.value;loadView('stripe')};
       const filters=document.querySelectorAll('#stripe-history [data-channel]');

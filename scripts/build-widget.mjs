@@ -11,6 +11,7 @@ await mkdir(projectPath("public/rmmz-test"), { recursive: true });
 await mkdir(projectPath("public/shop"), { recursive: true });
 await mkdir(projectPath("integrations/android/current-app-mirror/app/src/main/assets/js/plugins"), { recursive: true });
 
+await build({entryPoints:[projectPath('integrations/web/testsite/beyond-order.js')],bundle:true,minify:true,format:'iife',target:['es2020'],outfile:projectPath('public/beyond-order.js')});
 await buildHomepage();
 await buildPages();
 await Promise.all([
