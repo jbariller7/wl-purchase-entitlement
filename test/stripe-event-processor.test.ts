@@ -229,6 +229,11 @@ describe("Stripe provider event processing", () => {
       expect(JSON.stringify(payload)).not.toContain("uid_ads");
     }
     store.enqueue.mockClear();
+    await processStripeEvent(store as unknown as EntitlementStore, stripeEvent("checkout.session.completed",
+      {...session,id:"cs_live_incomplete",currency:null}, "evt_missing_currency"));
+    expect(store.enqueue).toHaveBeenCalledWith("meta_conversion","meta:cs_live_incomplete",
+      expect.objectContaining({recoverStripePrice:true}),expect.any(Date));
+    store.enqueue.mockClear();
     await processStripeEvent(store as unknown as EntitlementStore, {...stripeEvent("checkout.session.completed",session,"evt_test"),livemode:false});
     expect(store.enqueue.mock.calls.filter(([kind])=>kind==='meta_conversion'||kind==='tiktok_conversion')).toHaveLength(0);
   });

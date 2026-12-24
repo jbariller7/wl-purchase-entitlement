@@ -64,3 +64,11 @@ it('cleans up failed script loads so a later attempt can load the pixel',async()
  const first=loadMetaPixel(win,doc);const caught=expect(first).rejects.toThrow('unavailable');scripts[0].onerror();await caught;
  const second=loadMetaPixel(win,doc);expect(scripts).toHaveLength(2);win.fbq.callMethod=vi.fn();scripts[1].onload();await second;
 });
+
+it('does not pass missing or zero paid prices to the Pixel',async()=>{
+ const win=browser();
+ for(const fields of [{value:0},{value:undefined},{currency:''},{currency:'invalid'}]){
+  expect(await reportMetaPurchase({...conversion,...fields},{win,doc:{},nav:{},load:async()=>{}})).toBe(false);
+ }
+ expect(win.fbq).not.toHaveBeenCalled();
+});

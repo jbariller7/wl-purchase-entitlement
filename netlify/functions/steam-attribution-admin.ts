@@ -99,6 +99,7 @@ export const lambdaHandler:LambdaHandler=async event=>{try{
  if(!deploymentControls().AD_CONVERSIONS_ENABLED)throw new HttpError(503,'Ad reporting is disabled.');
  if(now<Date.parse(r.end))throw new HttpError(409,'Review is available after the sales window closes.');
  if(now-Date.parse(r.end)>6*86400000)throw new HttpError(409,'This window is too old to queue reliably within Meta’s event limit.');
+ if(input.eventName==='Purchase'&&(!(r.units>0)||!(r.revenue>0)||!Number.isFinite(r.revenue)))throw new HttpError(400,'A Steam Purchase requires paid units and positive revenue.');
  const chosen=available.filter(c=>input.clickIds.includes(c.click.id));if(chosen.length!==new Set(input.clickIds).size)throw new HttpError(409,'Candidates changed or are no longer eligible. Preview again.');
  if(chosen.some(c=>!c.click.source.fbc&&!c.click.source.fbp))throw new HttpError(400,'Sending requires an actual saved Meta click or browser identifier.');
  // Read every dependency before writing. Receipt, browser/product and report

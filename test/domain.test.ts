@@ -336,6 +336,8 @@ describe("subscription and conversion policy", () => {
   });
 
   it("does not double-report subscription checkout and initial invoice", () => {
+    expect(checkoutAdDecision({ mode:"payment", paymentStatus:"no_payment_required" }).send).toBe(false);
+    expect(checkoutAdDecision({ mode:"payment", paymentStatus:"paid" }).eventName).toBe("Purchase");
     expect(checkoutAdDecision({ mode: "subscription", paymentStatus: "paid" }).send).toBe(false);
     expect(checkoutAdDecision({ mode: "subscription", paymentStatus: "no_payment_required" })).toMatchObject({
       send: true,

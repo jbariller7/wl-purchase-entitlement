@@ -30,5 +30,6 @@ export function checkoutAdDecision(input: { mode: string | null; paymentStatus: 
     }
     return { send: false, reason: "subscription_conversion_comes_from_initial_invoice" };
   }
+  if (input.paymentStatus !== "paid") return { send: false, reason: "free_checkout" };
   return { send: true, eventName: "Purchase", reason: "one_time_purchase" };
 }

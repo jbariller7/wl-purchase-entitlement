@@ -179,7 +179,14 @@ async function enqueueAdConversion(input: {
   };
   const now = new Date(input.event.created * 1000);
   await Promise.all([
-    input.store.enqueue("meta_conversion", `meta:${input.eventSourceId}`, payload, now),
+    // Never let the legacy USD fallback become a reported price. The outbox
+    // worker can retrieve the paid session without delaying fulfillment.
+    input.store.enqueue("meta_conversion", `meta:${input.eventSourceId}`, {
+      ...payload,
+      ...(input.eventName === "Purchase" &&
+          (!(input.event.data.object as Stripe.Checkout.Session).currency || !(payload.value > 0))
+        ? { recoverStripePrice: true } : {})
+    }, now),
     input.store.enqueue("tiktok_conversion", `tiktok:${input.eventSourceId}`, payload, now)
   ]);
 }

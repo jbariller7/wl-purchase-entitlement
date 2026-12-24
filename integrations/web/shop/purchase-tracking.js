@@ -55,6 +55,7 @@ export function restoreMetaCookies(meta,doc,now=Date.now()){
  }
 }
 export async function reportMetaPurchase(conversion,{win=window,doc=document,nav=navigator,load=()=>loadMetaPixel(win,doc),now=Date.now()}={}){
+ if(!Number.isFinite(conversion?.value)||conversion.value<=0||typeof conversion.currency!=='string'||!/^[A-Z]{3}$/.test(conversion.currency))return false;
  const meta=conversion.meta,sessionId=conversion.transactionId;
  const allowed=()=>{
   if(nav.globalPrivacyControl===true||win.wlMarketingConsent===false)return false;

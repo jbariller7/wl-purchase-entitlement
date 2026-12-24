@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetEnvironmentForTests } from "../src/config/env.js";
 import { sendMetaConversion, sendTikTokConversion } from "../src/ads/conversion-senders.js";
 
+const retrieve = vi.hoisted(()=>vi.fn());
+vi.mock("../src/providers/stripe/website-config.js",()=>({websiteStripeClient:()=>({checkout:{sessions:{retrieve}}})}));
 const original = { ...process.env };
 const payload = {
   eventName: "Purchase",
@@ -48,7 +50,7 @@ describe("advertising conversion delivery", () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ code: 0, message: "OK" }), { status: 200 }));
 
     const receipt = await sendMetaConversion(payload);
-    expect(receipt).toMatchObject({provider:"meta",eventsReceived:1,eventId:payload.eventId,testEvent:true});
+    expect(receipt).toMatchObject({provider:"meta",eventsReceived:1,eventId:payload.eventId,testEvent:true,sentValue:59.99,sentCurrency:"USD",valueSource:"stripe_checkout"});
     expect(JSON.stringify(receipt)).not.toContain(payload.emailSha256);
     expect(JSON.stringify(receipt)).not.toContain(payload.ipAddress);
     await sendTikTokConversion(payload);
@@ -136,4 +138,21 @@ it.each(['CompleteRegistration','InitiateCheckout','Purchase'])('sends variant f
  expect(e.custom_data).toMatchObject({experiment_id:'exp',ab_variant:'B'});
  if(eventName==='CompleteRegistration')expect(e.custom_data.value).toBeUndefined();
  else expect(e.custom_data).toMatchObject({currency:'USD',value:59.99});
+});
+
+it("restores an incomplete Stripe amount and keeps the original event ID",async()=>{
+  const id="cs_live_recovery";
+  retrieve.mockResolvedValueOnce({id,livemode:true,status:"complete",mode:"payment",payment_status:"paid",currency:"myr",amount_total:10774});
+  vi.mocked(fetch).mockResolvedValueOnce(new Response('{"events_received":1}',{status:200}));
+  const receipt=await sendMetaConversion({...payload,eventId:id,value:0,recoverStripePrice:true});
+  expect(retrieve).toHaveBeenCalledWith(id);
+  expect(receipt).toMatchObject({sentValue:107.74,sentCurrency:"MYR",eventId:id});
+  expect(JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body)).data[0]).toMatchObject({event_id:id,custom_data:{value:107.74,currency:"MYR"}});
+});
+it("does not submit invalid paid purchases, even if the lookup has a price but the session is unpaid",async()=>{
+  for (const fields of [{value:0},{value:NaN},{currency:undefined},{currency:""}])
+    await expect(sendMetaConversion({...payload,...fields})).rejects.toThrow("Missing paid");
+  retrieve.mockResolvedValueOnce({id:"cs_live_bad",livemode:true,status:"complete",mode:"payment",payment_status:"unpaid",currency:"usd",amount_total:100});
+  await expect(sendMetaConversion({...payload,eventId:"cs_live_bad",recoverStripePrice:true})).rejects.toThrow("Cannot verify");
+  expect(fetch).not.toHaveBeenCalled();
 });

@@ -40,7 +40,24 @@ export async function sendMetaConversion(raw: Record<string, unknown>): Promise<
   const configuration = metaConversionEnv();
   const pixel = configuration.META_PIXEL_ID;
   const token = configuration.META_ACCESS_TOKEN;
-  const event = asConversion(raw);
+  let event = asConversion(raw);
+  const paidPurchase = event.eventName === "Purchase" &&
+    event.conversionKind !== "steam_pdf_proxy" && event.conversionKind !== "desktop_first_launch_proxy";
+  if (paidPurchase) {
+    const validPrice = () => Number.isFinite(event.value) && event.value > 0 &&
+      typeof event.currency === "string" && /^[A-Z]{3}$/.test(event.currency);
+    if (raw.recoverStripePrice === true || !validPrice()) {
+      if (!/^cs_live_[a-zA-Z0-9]+$/.test(event.eventId)) throw new Error("Missing paid Meta Purchase amount or currency.");
+      const { websiteStripeClient } = await import("../providers/stripe/website-config.js");
+      const { stripeMajorValue } = await import("../domain/regional-pricing.js");
+      const session = await websiteStripeClient().checkout.sessions.retrieve(event.eventId);
+      if (session.id !== event.eventId || !session.livemode || session.payment_status !== "paid" ||
+          session.status !== "complete" || session.mode !== "payment" || !session.currency || !session.amount_total)
+        throw new Error("Cannot verify paid Stripe session for Meta Purchase.");
+      event = {...event, value:stripeMajorValue(session.currency,session.amount_total),currency:session.currency.toUpperCase()};
+      if (!validPrice()) throw new Error("Invalid verified Stripe price for Meta Purchase.");
+    }
+  }
   const site = event.eventSourceUrl?.startsWith('https://wonderlang.app/');
   const age = Date.now()-Number(event.fbc?.split('.')[2]);
   const userData: Record<string, unknown> = {
@@ -83,6 +100,9 @@ export async function sendMetaConversion(raw: Record<string, unknown>): Promise<
   const result = await response.json() as { events_received?: number; error?: unknown };
   if (result.error || result.events_received !== 1) throw new Error("Meta did not acknowledge the conversion.");
   return {provider:'meta',eventsReceived:1,pixelId:pixel,eventId:event.eventId,eventName:event.eventName,
+    ...(paidPurchase ? {sentValue:event.value,sentCurrency:event.currency,
+      valueSource:event.conversionKind === 'steam_modelled_purchase' ? 'steam_estimate' :
+        event.eventId.startsWith('cs_') ? 'stripe_checkout' : 'other'} : {}),
     acceptedAt:new Date().toISOString(),matchFields:Object.keys(userData),testEvent:Boolean(configuration.META_TEST_EVENT_CODE)};
 }
 
