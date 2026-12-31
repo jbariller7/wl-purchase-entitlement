@@ -10,6 +10,23 @@ const now = new Date("2026-09-21T12:00:00Z");
 const premium: LedgerGrant = { id: "g", uid: "u", provider: "admin", providerTransactionId: "private-transaction", product: "premium_lifetime_pass", state: "active", startsAt: "2026-01-01T00:00:00Z" };
 afterEach(() => vi.restoreAllMocks());
 describe("account directory", () => {
+  it("finds scheduled deletions and returns deadlines without recovery secrets", async () => {
+    const user = {uid:"u", email:"user@example.com", disabled:true, emailVerified:true, metadata:{}};
+    const auth = {getUsers:vi.fn().mockResolvedValue({users:[user]}), listUsers:async()=>({users:[user]})};
+    vi.spyOn(EntitlementStore.prototype,"grantsForUid").mockResolvedValue([premium]);
+    const deleteAfter = "2026-10-10T00:00:00Z";
+    const doc = {id:"u",data:()=>({state:"scheduled", deleteAfter,receiptHash:"SECRET"})};
+    const query:any = {where:vi.fn(()=>query),orderBy:()=>query,select:()=>query,limit:()=>query,get:async()=>({docs:[doc]}),doc:()=>doc};
+    const orders:any = {where:()=>orders,select:()=>orders,get:async()=>({docs:[]})};
+    const db = {collection:(name:string)=>name==="accountDeletionRequests"?query:orders,getAll:async()=>[doc]};
+    for (const source of ["deletions","registered"]) {
+      const result = await accountDirectory(db as unknown as Firestore,auth as unknown as Auth,directoryQuery.parse({source,q:"user@",status:"disabled"}),now);
+      expect(result.rows).toMatchObject([{uid:"u",deletionScheduled:true,deleteAfter}]);
+      expect(JSON.stringify(result)).not.toContain("SECRET");
+    }
+    expect(query.where).toHaveBeenCalledWith("state","==","scheduled");
+    expect(auth.getUsers).toHaveBeenCalledWith([{uid:"u"}]);
+  });
   it("shows and searches the provider email when Firebase has no primary email", async () => {
     vi.spyOn(EntitlementStore.prototype, "grantsForUid").mockResolvedValue([]);
     const auth={listUsers:async()=>({users:[{uid:"google-account",emailVerified:false,disabled:false,metadata:{},providerData:[{providerId:"google.com",uid:"google-subject",email:"Buyer@gmail.com"}]}]})} as unknown as Auth;

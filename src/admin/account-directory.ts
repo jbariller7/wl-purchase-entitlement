@@ -10,7 +10,7 @@ import type { EffectiveEntitlements, LedgerGrant, Product } from "../domain/mode
 import { websiteOfferProducts } from "../domain/website-offers.js";
 
 export const directoryQuery = z.object({
-  source: z.enum(["registered", "pending", "purchases", "buyerEmail"]).default("registered"),
+  source: z.enum(["registered", "pending", "purchases", "buyerEmail", "deletions"]).default("registered"),
   access: z.enum(["all", "premium_lifetime", "adventurer", "permanent", "subscription", "legacy", "desktop", "none"]).default("all"),
   cloud: z.enum(["all", "yes", "no"]).default("all"),
   platform: z.enum(["all", "android", "ios", "desktop"]).default("all"),
@@ -36,14 +36,39 @@ export async function accountDirectory(db: Firestore, auth: Auth, f: Filters, no
   const rows = [];
   let scanned = 0;
   let nextCursor: string | null = null;
-  if (f.source === "registered") {
-    const page = await auth.listUsers(100, f.cursor);
-    scanned = page.users.length;
-    nextCursor = page.pageToken || null;
+  if (f.source === "registered" || f.source === "deletions") {
+    const scheduled = new Map<string, string>();
+    let users;
+    if (f.source === "deletions") {
+      // Only expose deadlines. Receipts and cancellation reasons stay private.
+      let query = db.collection("accountDeletionRequests").where("state", "==", "scheduled")
+        .orderBy(FieldPath.documentId()).select("deleteAfter").limit(101);
+      if (f.cursor) query = query.startAfter(f.cursor);
+      const page = await query.get();
+      const docs = page.docs.slice(0, 100);
+      scanned = docs.length;
+      nextCursor = page.docs.length > 100 ? docs.at(-1)!.id : null;
+      if (!docs.length) return { rows: [], scanned, nextCursor, source: f.source };
+      for (const doc of docs) scheduled.set(doc.id, doc.data().deleteAfter);
+      users = (await auth.getUsers(docs.map(doc => ({ uid: doc.id })))).users;
+    } else {
+      const page = await auth.listUsers(100, f.cursor);
+      users = page.users;
+      scanned = users.length;
+      nextCursor = page.pageToken || null;
+      const disabled = users.filter(user => user.disabled && !user.customClaims?.wonderlangMergedInto);
+      if (disabled.length) {
+        const requests = await db.getAll(...disabled.map(user => db.collection("accountDeletionRequests").doc(user.uid)),
+          { fieldMask: ["state", "deleteAfter"] });
+        for (const doc of requests) {
+          if (doc.data()?.state === "scheduled") scheduled.set(doc.id, doc.data()!.deleteAfter);
+        }
+      }
+    }
     const matched = [];
     // Bound parallel reads. Compute from current grants without writing snapshots.
-    for (let i = 0; i < page.users.length; i += 10) {
-      const batch = await Promise.all(page.users.slice(i, i + 10).map(async user => {
+    for (let i = 0; i < users.length; i += 10) {
+      const batch = await Promise.all(users.slice(i, i + 10).map(async user => {
         if (user.disabled && user.customClaims?.wonderlangMergedInto) return null;
         const emails = accountEmails(user);
         // Skip expensive grant reads for identities that cannot match the text.
@@ -56,7 +81,8 @@ export async function accountDirectory(db: Firestore, auth: Auth, f: Filters, no
     }
     const unclaimed = await unclaimedWebsitePurchases(db, matched.flatMap(row => row.email ? [row.email] : []));
     rows.push(...matched.map(row => ({
-      ...row, unclaimedPurchaseCount: row.email ? unclaimed.get(row.email)?.length ?? 0 : 0,
+      ...row, ...(scheduled.has(row.uid) ? { deletionScheduled: true, deleteAfter: scheduled.get(row.uid) ?? null } : {}),
+      unclaimedPurchaseCount: row.email ? unclaimed.get(row.email)?.length ?? 0 : 0,
     })));
   } else if (f.source === "purchases" || f.source === "buyerEmail") {
     let query = db.collection("websiteOrders").orderBy(FieldPath.documentId()).limit(101);

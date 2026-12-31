@@ -631,6 +631,12 @@ export class AdminOperationsService {
 
   async updateUserAccess(input: { actor: AdminActor; uid: string; disabled: boolean; reason: string; now: Date }): Promise<Record<string, unknown>> {
     if (input.reason.trim().length < 10) throw new HttpError(400, "A clear audit reason of at least ten characters is required.");
+    if (!input.disabled) {
+      const request = await this.db.collection("accountDeletionRequests").doc(input.uid).get();
+      if (request.data()?.state === "scheduled") {
+        throw new HttpError(409, "Deletion is scheduled. Open the account and cancel deletion to restore sign-in during the recovery window.");
+      }
+    }
     if (input.disabled) await this.auth.updateUser(input.uid, { disabled: true });
     const invalidated = await invalidateDeviceSignInsForUid(this.db, input.uid, input.now);
     await this.auth.revokeRefreshTokens(input.uid);

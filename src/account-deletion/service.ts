@@ -122,7 +122,8 @@ export class AccountDeletionService {
     await this.db.runTransaction(async (transaction) => {
       const [request, outbox] = await Promise.all([transaction.get(requestRef), transaction.get(outboxRef)]);
       if (!request.exists || request.data()?.state !== "scheduled") throw new HttpError(409, "No scheduled deletion request can be canceled.");
-      if (Date.parse(String(request.data()?.deleteAfter)) <= input.now.getTime()) throw new HttpError(410, "The recovery window has ended.");
+      const deadline = Date.parse(String(request.data()?.deleteAfter));
+      if (!Number.isFinite(deadline) || deadline <= input.now.getTime()) throw new HttpError(410, "The recovery window has ended.");
       const receiptHash = request.data()?.receiptHash;
       if (receiptHash) transaction.set(this.db.collection("accountDeletionReceipts").doc(receiptHash), { state: "canceled" });
       transaction.update(requestRef, { state: "canceled", canceledAt: input.now.toISOString(), canceledBy: input.actor.uid, cancellationReason: input.reason.trim() });
